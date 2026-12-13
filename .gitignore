@@ -1,0 +1,10 @@
+build/
+results/
+artifacts/
+.venv/
+.pytest_cache/
+__pycache__/
+.omp_work/
+golden_ref
+golden_ref_fp32
+.DS_Store

@@ -1,0 +1,47 @@
+A=results/p2_holdout_v1_greedy_turbo_v3.jsonl
+B=results/p2_holdout_v1_greedy_omlx.jsonl
+cold: A behavior 16/24 transport 16/24 | B behavior 17/24 transport 17/24
+warm: A behavior 5/6 transport 5/6 | B behavior 5/6 transport 5/6
+warm_cold_control: A behavior 5/6 transport 5/6 | B behavior 5/6 transport 5/6
+
+Disagreements (id, A, B):
+  [cold] reason_1k_01 | A: FAIL/bad (value_mismatch:execute_order) | B: PASS/ok (None)
+
+visible_text byte-identical per task:
+  [cold] code_1k_01: IDENTICAL
+  [cold] code_1k_02: IDENTICAL
+  [cold] code_1k_03: IDENTICAL
+  [cold] code_1k_04: IDENTICAL
+  [cold] code_2k_01: DIFFERENT
+  [cold] code_2k_02: IDENTICAL
+  [cold] code_2k_03: IDENTICAL
+  [cold] code_2k_04: IDENTICAL
+  [cold] reason_1k_01: DIFFERENT
+  [cold] reason_1k_02: DIFFERENT
+  [cold] reason_1k_03: IDENTICAL
+  [cold] reason_1k_04: IDENTICAL
+  [cold] reason_2k_01: IDENTICAL
+  [cold] reason_2k_02: IDENTICAL
+  [cold] reason_2k_03: IDENTICAL
+  [cold] reason_2k_04: IDENTICAL
+  [cold] tool_1k_01: IDENTICAL
+  [cold] tool_1k_02: IDENTICAL
+  [cold] tool_1k_03: DIFFERENT
+  [cold] tool_1k_04: IDENTICAL
+  [cold] tool_2k_01: DIFFERENT
+  [cold] tool_2k_02: IDENTICAL
+  [cold] tool_2k_03: IDENTICAL
+  [cold] tool_2k_04: IDENTICAL
+  [warm] warm_a_01: IDENTICAL
+  [warm] warm_a_02: DIFFERENT
+  [warm] warm_a_03: IDENTICAL
+  [warm] warm_b_01: IDENTICAL
+  [warm] warm_b_02: IDENTICAL
+  [warm] warm_b_03: IDENTICAL
+  [warm_cold_control] warm_a_01: IDENTICAL
+  [warm_cold_control] warm_a_02: DIFFERENT
+  [warm_cold_control] warm_a_03: IDENTICAL
+  [warm_cold_control] warm_b_01: IDENTICAL
+  [warm_cold_control] warm_b_02: IDENTICAL
+  [warm_cold_control] warm_b_03: IDENTICAL
+identical 29/36

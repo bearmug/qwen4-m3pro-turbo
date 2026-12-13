@@ -1,0 +1,142 @@
+{
+  "ok": true,
+  "results": [
+    {
+      "name": "holdout_prefix",
+      "checks": {
+        "r1_ok": true,
+        "r2_ok": true,
+        "source_disk": true,
+        "cached_gt0": true,
+        "identical": true
+      },
+      "pass": true,
+      "r1": {
+        "status": 200,
+        "prompt_tokens": 3834,
+        "cached_tokens": 0,
+        "source": "none",
+        "disk_restore_ms": 0.0,
+        "ttft_s": 8.268782,
+        "completion_tokens": 128,
+        "wall_s": 10.46437887501088
+      },
+      "r2": {
+        "status": 200,
+        "prompt_tokens": 3834,
+        "cached_tokens": 3522,
+        "source": "disk",
+        "disk_restore_ms": 103.405,
+        "ttft_s": 1.097017,
+        "completion_tokens": 128,
+        "wall_s": 3.192032124992693
+      },
+      "entries": [
+        1,
+        1
+      ],
+      "cache_dir": "/var/folders/fm/rwczdnws5j58x7kbyn3vcx_h0000gn/T/q4-prefix-disk-bench-18t7onrs/cache_t1"
+    },
+    {
+      "name": "agent_prefix_19k",
+      "checks": {
+        "r1_ok": true,
+        "r2_ok": true,
+        "source_disk": true,
+        "cached_gt18000": true,
+        "identical": true
+      },
+      "pass": true,
+      "r1": {
+        "status": 200,
+        "prompt_tokens": 22471,
+        "cached_tokens": 0,
+        "source": "none",
+        "disk_restore_ms": 0.0,
+        "ttft_s": 48.204431,
+        "completion_tokens": 64,
+        "wall_s": 49.51541095902212
+      },
+      "r2": {
+        "status": 200,
+        "prompt_tokens": 22471,
+        "cached_tokens": 22446,
+        "source": "disk",
+        "disk_restore_ms": 447.863,
+        "ttft_s": 0.963825,
+        "completion_tokens": 64,
+        "wall_s": 2.0398012090008706
+      },
+      "attempts": [
+        {
+          "n_words": 14074,
+          "seed": 1000,
+          "prompt_tokens": 22471,
+          "status": 200
+        }
+      ],
+      "entries": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "multiturn_restart",
+      "checks": {
+        "r1_ok": true,
+        "r2_ok": true,
+        "turn1_prompt_ge_5600": true,
+        "source_disk": true,
+        "cached_ge5000": true
+      },
+      "pass": true,
+      "r1": {
+        "status": 200,
+        "prompt_tokens": 6233,
+        "cached_tokens": 0,
+        "source": "none",
+        "disk_restore_ms": 0.0,
+        "ttft_s": 13.496134,
+        "completion_tokens": 48,
+        "wall_s": 14.19557516599889
+      },
+      "r2": {
+        "status": 200,
+        "prompt_tokens": 6257,
+        "cached_tokens": 6229,
+        "source": "disk",
+        "disk_restore_ms": 135.046,
+        "ttft_s": 0.425384,
+        "completion_tokens": 32,
+        "wall_s": 1.0720659579965286
+      },
+      "entries": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "corruption",
+      "checks": {
+        "http_200": true,
+        "source_none": true,
+        "server_alive": true,
+        "identical_to_cold": true
+      },
+      "pass": true,
+      "r": {
+        "status": 200,
+        "prompt_tokens": 3834,
+        "cached_tokens": 0,
+        "source": "none",
+        "disk_restore_ms": 0.0,
+        "ttft_s": 8.28189,
+        "completion_tokens": 128,
+        "wall_s": 10.308891084016068
+      },
+      "victim": "63639965e6dd3e91_3522_95f8c3c849893d27.q4pc",
+      "victim_bytes": 159079400
+    }
+  ],
+  "ts": 1796945586.171259
+}
