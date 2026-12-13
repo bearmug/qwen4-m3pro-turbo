@@ -331,6 +331,8 @@ struct Qwen4Engine::Impl {
     PrefillProfile* active_prof = nullptr;
     // MoE calibration capture (run_prefill_with_moe_calib); nullptr => zero extra work.
     const Qwen4Engine::MoeCalibCallback* calib_cb = nullptr;
+    const Qwen4Engine::GdnCalibCallback* gdn_calib_cb = nullptr;
+    GpuBuffer gdn_calib_stage;
 
     bool prof_flush(double& bucket_ms) {
         if (!active_prof || !ok) return ok;
@@ -2342,6 +2344,8 @@ bool Qwen4Engine::Impl::run_chunk_ex(const int32_t* toks, uint32_t M, bool want_
         if (active_prof) prof_flush(active_prof->t_embed);
     }
 
+    const bool capture_gdn = gdn_calib_cb && M > 1;
+    uint32_t gdn_stage_off = 0;
     for (uint32_t l = 0; l < kLayers && ok; ++l) {
         const Layer& L = layers[l];
         if (l == 1) {
@@ -2383,7 +2387,22 @@ bool Qwen4Engine::Impl::run_chunk_ex(const int32_t* toks, uint32_t M, bool want_
         enc_hc(M, L.attn_hc, A(*cur), A(*next), write, true, A(mixed));
         if (write) std::swap(cur, next);
         if (L.is_qsa) enc_qsa(M, L, pos);
-        else enc_gdn(M, L, capture_rb);
+        else {
+            enc_gdn(M, L, capture_rb);
+            if (capture_gdn) {
+                // Copy before MLP HC overwrites mixed and the next GDN overwrites gy.
+                barrier();
+                const SliceCopyParams xp{0, gdn_stage_off, M * kHid, 0};
+                const SliceCopyParams yp{0, gdn_stage_off + xp.count, M * kVdim, 0};
+                const uint64_t dst = A(gdn_calib_stage);
+                disp("gdn_calib_x", pso_slice, {A(mixed), dst}, &xp, sizeof(xp),
+                     MTLSizeMake((xp.count + 255) / 256, 1, 1), MTLSizeMake(256, 1, 1));
+                disp("gdn_calib_y", pso_slice, {A(gy), dst}, &yp, sizeof(yp),
+                     MTLSizeMake((yp.count + 255) / 256, 1, 1), MTLSizeMake(256, 1, 1));
+                barrier();
+                gdn_stage_off += xp.count + yp.count;
+            }
+        }
         enc_hc(M, L.mlp_hc, A(*cur), A(*next), true, true, A(mixed));
         std::swap(cur, next);
         enc_moe(M, L);
@@ -2492,6 +2511,17 @@ bool Qwen4Engine::Impl::run_chunk_ex(const int32_t* toks, uint32_t M, bool want_
     if (!enc_ok) return bad("encode: " + enc_msg);
     if (!pf_ok) return bad("PLE prefetch failed: " + ple.last_error());
     if (!gpu_ok) return bad("GPU: " + ge);
+
+    if (capture_gdn) {
+        const auto* x = static_cast<const float*>(gdn_calib_stage.data());
+        for (uint32_t l = 0; l < kLayers; ++l) {
+            if (layers[l].is_qsa) continue;
+            const auto& w = layers[l].gdn.norm_w;
+            const auto* norm = reinterpret_cast<const uint16_t*>(static_cast<const uint8_t*>(w.buf.contents) + w.byte_offset);
+            gdn_calib_cb->fn(l, pos, M, x, x + M * kHid, norm);
+            x += M * (kHid + kVdim);
+        }
+    }
 
     if (commit) {
         cur_slot ^= 1u;
@@ -2638,6 +2668,38 @@ bool Qwen4Engine::run_prefill_with_moe_calib(const int32_t* prompt_ids, size_t l
     }
     I.calib_cb = nullptr;
     return good;
+}
+
+bool Qwen4Engine::run_prefill_with_gdn_calib(const int32_t* prompt_ids, size_t len, const GdnCalibCallback& cb,
+                                             std::string* err) {
+    Impl& I = *p_;
+    auto bad = [&](const char* msg) { if (err) *err = msg; return false; };
+    if (!prompt_ids || len < 2 || len > I.max_seq || !cb.fn || I.gdn_calib_cb)
+        return bad("GDN calib: invalid prompt or callback");
+    if (I.lora_loaded || I.attn_ov_loaded) return bad("GDN calib requires naked oQ3e");
+    if (!I.gdn_calib_stage.ok()) {
+        size_t count = 0;
+        for (const auto& layer : I.layers) {
+            if (layer.is_qsa) continue;
+            if (layer.gdn.z.bits != 8 || layer.gdn.out.bits != 8 ||
+                layer.gdn.z.gs_shift != 6 || layer.gdn.out.gs_shift != 6)
+                return bad("GDN calib requires Q8/g64 base z/out projections");
+            ++count;
+        }
+        I.gdn_calib_stage = I.ctx.alloc_buffer(count * kGdnCalibChunk * (kHid + kVdim) * sizeof(float));
+        if (!I.gdn_calib_stage.ok()) return bad("GDN calib staging allocation failed");
+    }
+    reset_cache();
+    struct ScopedCallback {
+        const GdnCalibCallback*& slot;
+        ~ScopedCallback() { slot = nullptr; }
+    } reset{I.gdn_calib_cb};
+    I.gdn_calib_cb = &cb;
+    for (size_t off = 0; off < len; off += kGdnCalibChunk) {
+        const auto M = static_cast<uint32_t>(std::min<size_t>(kGdnCalibChunk, len - off));
+        if (!I.run_chunk_ex(prompt_ids + off, M, false, nullptr, nullptr, err, false, false, true)) return false;
+    }
+    return true;
 }
 
 bool Qwen4Engine::decode_one(int32_t token_id, int32_t* out_next_token, double* step_ms, std::string* err,

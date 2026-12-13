@@ -121,6 +121,17 @@ public:
     bool run_prefill_with_moe_calib(const int32_t* prompt_ids, size_t len, const MoeCalibCallback& cb,
                                     std::string* err);
 
+    // GDN-only capture, after each chunk completes. Pointers are valid during fn only.
+    // x: FP32 [M,2048], y: FP32 [M,32,128] before gated RMSNorm, norm_w: raw BF16 [128].
+    struct GdnCalibCallback {
+        std::function<void(uint32_t layer, uint32_t base, uint32_t M, const float* x,
+                           const float* y, const uint16_t* norm_w)> fn;
+    };
+    static constexpr uint32_t kGdnCalibChunk = 256;
+    // Resets cache, prefills in chunks, skips capture for any M=1 tail (no materialized gy).
+    bool run_prefill_with_gdn_calib(const int32_t* prompt_ids, size_t len, const GdnCalibCallback& cb,
+                                    std::string* err);
+
     // Logits of the most recent step that produced a token (valid until the next step). 248320 floats.
     const float* last_logits() const;
     size_t vocab_size() const { return 248320; }
