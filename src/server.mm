@@ -597,6 +597,7 @@ int run_server(const ServerConfig& cfg) {
                 std::string body = "{\"status\":\"healthy\",\"engine_pool\":{\"loaded_count\":1},\"model\":";
                 append_json_escaped(body, model_id);
                 body.append(",\"max_seq_len\":" + std::to_string(engine.max_seq_len()) +
+                            ",\"kv_q8\":" + (engine.kv_q8() ? "true" : "false") +
                             ",\"disk_prefix_cache_entries\":" + std::to_string(engine.disk_prefix_cache_entries()) +
                             ",\"rss_mib\":" + std::to_string(static_cast<long long>(Qwen4Engine::rss_mib())) +
                             ",\"phys_footprint_mib\":" +

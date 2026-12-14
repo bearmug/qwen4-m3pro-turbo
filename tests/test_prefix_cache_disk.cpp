@@ -23,7 +23,7 @@ static int g_fail = 0;
     }                                                                      \
   } while (0)
 
-static PrefixSnapData make_snap(std::vector<int32_t> toks, uint32_t seed, size_t scale = 1) {
+static PrefixSnapData make_snap(std::vector<int32_t> toks, uint32_t seed, size_t scale = 1, bool kv_q8 = false) {
   std::mt19937 rng(seed);
   PrefixSnapData s;
   s.toks = std::move(toks);
@@ -43,11 +43,23 @@ static PrefixSnapData make_snap(std::vector<int32_t> toks, uint32_t seed, size_t
     s.rec.push_back(gdn ? fl(29 * scale) : std::vector<float>());
     s.ikc.push_back(i % 5 == 0 ? u16(11) : std::vector<uint16_t>());
     s.bkeys.push_back(!gdn ? u16(7) : std::vector<uint16_t>());
-    s.kc.push_back(!gdn ? u16(101 * scale) : std::vector<uint16_t>());
-    s.vc.push_back(!gdn ? u16(103 * scale) : std::vector<uint16_t>());
+    s.kc.push_back(!gdn && !kv_q8 ? u16(101 * scale) : std::vector<uint16_t>());
+    s.vc.push_back(!gdn && !kv_q8 ? u16(103 * scale) : std::vector<uint16_t>());
+    if (kv_q8) {  // N3: int8 K/V (512 B/tok) + FP16 group scales (16 B/tok) instead of FP16 kc/vc
+      std::vector<int8_t> k8, v8;
+      if (!gdn) {
+        k8.resize(2 * 256 * scale); v8.resize(2 * 256 * scale);
+        for (auto& x : k8) x = int8_t(rng());
+        for (auto& x : v8) x = int8_t(rng());
+      }
+      s.kc8.push_back(std::move(k8)); s.vc8.push_back(std::move(v8));
+      s.kcs.push_back(!gdn ? u16(2 * 4 * scale) : std::vector<uint16_t>());
+      s.vcs.push_back(!gdn ? u16(2 * 4 * scale) : std::vector<uint16_t>());
+    }
     s.ipos.push_back(i % 5 == 0 ? i32(5) : std::vector<int32_t>());
   }
   s.mtp_kc = fl(17); s.mtp_vc = fl(19); s.mtp_ikc = u16(3); /* mtp_bkeys left empty */
+  s.kv_q8 = kv_q8;
   return s;
 }
 
@@ -57,7 +69,8 @@ static bool same(const PrefixSnapData& a, const PrefixSnapData& b) {
          a.logits == b.logits && a.last_h == b.last_h && a.ple_conv == b.ple_conv && a.conv == b.conv &&
          a.rec == b.rec && a.ikc == b.ikc && a.bkeys == b.bkeys && a.kc == b.kc && a.vc == b.vc &&
          a.ipos == b.ipos && a.mtp_offset == b.mtp_offset && a.mtp_kc == b.mtp_kc && a.mtp_vc == b.mtp_vc &&
-         a.mtp_ikc == b.mtp_ikc && a.mtp_bkeys == b.mtp_bkeys;
+         a.mtp_ikc == b.mtp_ikc && a.mtp_bkeys == b.mtp_bkeys && a.kv_q8 == b.kv_q8 && a.kc8 == b.kc8 &&
+         a.vc8 == b.vc8 && a.kcs == b.kcs && a.vcs == b.vcs;
 }
 
 static std::vector<int32_t> seq(int n, int base = 1) {
@@ -334,6 +347,69 @@ int main() {
     CHECK(c.save(make_snap(seq(7), 7), nullptr, nullptr, &err));
     CHECK(count_ext(d, ".q4pc.tmp.") == 0);
     CHECK(count_ext(d, ".q4pc") == 1);
+  }
+
+  // 7. N3 kv_q8: distinct fingerprints + Q8 round trip (int8 K/V + FP16 scales, header flag) + no FP16/Q8 collision
+  {
+    fs::path m = root / "model_q8";
+    fs::create_directories(m);
+    { std::ofstream f(m / "config.json"); f << "{\"a\":1}"; }
+    { std::ofstream f(m / "w.safetensors", std::ios::binary); f << std::string(4096, 'w'); }
+    const uint64_t f16 = DiskPrefixCache::compute_model_fingerprint(m.string(), "");
+    const uint64_t f16b = DiskPrefixCache::compute_model_fingerprint(m.string(), "", "", 1.0f, "", false);
+    const uint64_t f8 = DiskPrefixCache::compute_model_fingerprint(m.string(), "", "", 1.0f, "", true);
+    CHECK(f16 == f16b);  // kv_q8=0 keeps the legacy fingerprint
+    CHECK(f8 != f16);    // kv_q8=1 must never collide with FP16
+    CHECK(f8 == DiskPrefixCache::compute_model_fingerprint(m.string(), "", "", 1.0f, "", true));
+
+    std::string d = (root / "q8").string();
+    const PrefixSnapData s8 = make_snap(seq(33), 41, 5, true);
+    const PrefixSnapData s16 = make_snap(seq(33), 41, 5, false);
+    {
+      DiskPrefixCache c8;
+      CHECK(c8.init(d, f8, BIG, &err));
+      size_t by = 0;
+      CHECK(c8.save(s8, nullptr, &by, &err));
+      CHECK(by > s8.byte_size());
+      CHECK(c8.entry_count() == 1);
+    }
+    {
+      // reopen (restart): Q8 entry loads under the Q8 fingerprint and is bit-identical
+      DiskPrefixCache c8;
+      CHECK(c8.init(d, f8, BIG, &err));
+      CHECK(c8.entry_count() == 1);
+      auto q = seq(40);
+      size_t idx = 0, ml = 0;
+      CHECK(c8.find_longest_match(q.data(), q.size(), 1000, &idx, &ml) && ml == 33);
+      PrefixSnapData o;
+      CHECK(c8.load_entry(idx, &o, nullptr, nullptr, &err));
+      CHECK(o.kv_q8);
+      CHECK(same(s8, o));
+      CHECK(o.kc.size() == 40 && o.kc8.size() == 40 && o.kcs.size() == 40);
+    }
+    {
+      // FP16 engine (kv_q8=0 fingerprint) sees no Q8 entry in the same directory
+      DiskPrefixCache c16;
+      CHECK(c16.init(d, f16, BIG, &err));
+      CHECK(c16.entry_count() == 0);
+      CHECK(c16.save(s16, nullptr, nullptr, &err));
+      CHECK(c16.entry_count() == 1);
+      PrefixSnapData o;
+      auto q = seq(40);
+      size_t idx = 0, ml = 0;
+      CHECK(c16.find_longest_match(q.data(), q.size(), 1000, &idx, &ml));
+      CHECK(c16.load_entry(idx, &o, nullptr, nullptr, &err));
+      CHECK(!o.kv_q8 && o.kc8.empty() && same(s16, o));
+    }
+    {
+      // both entries coexist (same tokens, different fingerprints) and each cache only loads its own
+      DiskPrefixCache c8;
+      CHECK(c8.init(d, f8, BIG, &err));
+      CHECK(c8.entry_count() == 1);
+      PrefixSnapData o;
+      CHECK(c8.load_entry(0, &o, nullptr, nullptr, &err));
+      CHECK(o.kv_q8 && same(s8, o));
+    }
   }
 
   std::error_code ec;

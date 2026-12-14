@@ -1,5 +1,5 @@
 // bench_longctx.mm - long-context (128K-160K+) speed benchmark + needle-in-a-haystack driver.
-//   bench_longctx [--ctx N] [--model DIR] [--mtp-override PATH] [--decode N]
+//   bench_longctx [--ctx N] [--model DIR] [--mtp-override PATH] [--decode N] [--kv-q8]
 //                 (--synthetic LEN | --prompt-json FILE.jsonl)
 // Synthetic mode prints one "RESULT" line + key=value lines. JSONL mode (one object per line:
 // {"id": "...", "prompt_ids": [...], "needle": "...", "max_new": 64}) prefills each prompt via
@@ -44,9 +44,14 @@ static double swap_used_mib() {
 }
 
 // Approximate KV / indexer cache allocation: 10 QSA layers + the MTP head, FP16 K/V (2 heads x 256), FP16 ikc/bkeys.
+// With --kv-q8 the 10 trunk QSA layers store int8 K/V + FP16 per-64-group scales (1056 B/tok vs 2048); the MTP head
+// cache stays FP16.
+static bool g_kv_q8 = false;
 static double kv_alloc_mib(uint32_t S) {
-    const double per = 2.0 * S * 256 * 2 * 2 + double(S) * 128 * 2 + (double(S) / 4 + 1) * 128 * 2 + double(S) * 4;
-    return per * 11.0 / (1024.0 * 1024.0);
+    const double idx = double(S) * 128 * 2 + (double(S) / 4 + 1) * 128 * 2 + double(S) * 4;
+    const double kv_fp16 = 2.0 * S * 256 * 2 * 2;
+    const double kv_q8 = 2.0 * S * 256 * 2 * 1 + 2.0 * S * 4 * 2 * 2;
+    return (10.0 * ((g_kv_q8 ? kv_q8 : kv_fp16) + idx) + (kv_fp16 + idx)) / (1024.0 * 1024.0);
 }
 
 static std::string json_escape(const std::string& s) {
@@ -190,6 +195,7 @@ int main(int argc, char** argv) {
             else if (!std::strcmp(argv[i], "--prompt-json")) prompt_json = need("--prompt-json");
             else if (!std::strcmp(argv[i], "--model")) model = need("--model");
             else if (!std::strcmp(argv[i], "--mtp-override")) mtp_override = need("--mtp-override");
+            else if (!std::strcmp(argv[i], "--kv-q8")) g_kv_q8 = true;
             else {
                 std::fprintf(stderr, "unknown flag %s\n", argv[i]);
                 return 2;
@@ -198,6 +204,7 @@ int main(int argc, char** argv) {
         ctx = (ctx + 3u) & ~3u;
         if (prompt_json.empty() && synth <= 0) synth = std::min<long>(ctx / 2, 8192);
         if (!mtp_override.empty()) setenv("QWEN4_MTP_OVERRIDE", mtp_override.c_str(), 1);
+        if (g_kv_q8) setenv("QWEN4_KV_Q8", "1", 1);
 
         std::string err;
         Qwen4Engine eng;
@@ -207,6 +214,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         const double load_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - tl0).count();
+        g_kv_q8 = eng.kv_q8();  // also honors QWEN4_KV_Q8=1 from the environment
         std::printf("ctx=%u load_s=%.2f kv_alloc_mib=%.1f rss_after_load_mib=%.1f swap_mib=%.1f\n", ctx, load_s,
                     kv_alloc_mib(ctx), Qwen4Engine::rss_mib(), swap_used_mib());
 

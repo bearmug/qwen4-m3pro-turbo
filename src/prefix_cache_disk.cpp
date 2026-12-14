@@ -22,6 +22,7 @@ namespace fs = std::filesystem;
 
 constexpr char kMagic[8] = {'Q', '4', 'P', 'C', '0', '0', '0', '1'};
 constexpr uint32_t kVersion = 1;
+constexpr uint32_t kFlagKvQ8 = 1u;  // header flag: payload carries Q8/g64 trunk K/V (kc8/vc8/kcs/vcs)
 
 struct FileHeader {
   char magic[8];
@@ -217,7 +218,8 @@ template <class T> uint64_t vvbytes(const std::vector<std::vector<T>>& vv) {
 size_t PrefixSnapData::byte_size() const {
   uint64_t n = vbytes(toks) + vbytes(logits) + vbytes(last_h) + vbytes(ple_conv) + vvbytes(conv) +
                vvbytes(rec) + vvbytes(ikc) + vvbytes(bkeys) + vvbytes(kc) + vvbytes(vc) +
-               vvbytes(ipos) + vbytes(mtp_kc) + vbytes(mtp_vc) + vbytes(mtp_ikc) + vbytes(mtp_bkeys);
+               vvbytes(ipos) + vbytes(mtp_kc) + vbytes(mtp_vc) + vbytes(mtp_ikc) + vbytes(mtp_bkeys) +
+               vvbytes(kc8) + vvbytes(vc8) + vvbytes(kcs) + vvbytes(vcs);
   return size_t(n);
 }
 
@@ -225,7 +227,8 @@ uint64_t DiskPrefixCache::compute_model_fingerprint(const std::string& model_dir
                                                     const std::string& mtp_override_path,
                                                     const std::string& lora_path,
                                                     float lora_scale,
-                                                    const std::string& attn_override_path) {
+                                                    const std::string& attn_override_path,
+                                                    bool kv_q8) {
   constexpr uint64_t kStateLayoutVersion = 1;
   Hasher h(0x51A7C0DEull);
   auto mix_str = [&](const std::string& s) {
@@ -233,6 +236,7 @@ uint64_t DiskPrefixCache::compute_model_fingerprint(const std::string& model_dir
   };
   auto mix_u64 = [&](uint64_t v) { h.update(&v, 8); };
   mix_str("layout_v"); mix_u64(kStateLayoutVersion);
+  if (kv_q8) mix_str("kv_q8=1");  // Q8/g64 and FP16 KV snapshots must never share a fingerprint
   std::error_code ec;
   {
     std::ifstream f(model_dir + "/config.json", std::ios::binary);
@@ -430,6 +434,7 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   // fixed overhead: pos(8) + 14 length words + outer counts for 7 nested groups
   total += 8 + 8 * (3 + 7 + 4) + 8 * (s.conv.size() + s.rec.size() + s.ikc.size() + s.bkeys.size() +
                                       s.kc.size() + s.vc.size() + s.ipos.size());
+  if (s.kv_q8) total += 8 * (4 + s.kc8.size() + s.vc8.size() + s.kcs.size() + s.vcs.size());
   if (total > max_bytes_) return true;
 
   uint64_t tokhash = hash_bytes(s.toks.data(), s.toks.size() * 4);
@@ -450,6 +455,7 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   w.vecs(s.conv); w.vecs(s.rec);
   w.vecs(s.ikc); w.vecs(s.bkeys); w.vecs(s.kc); w.vecs(s.vc); w.vecs(s.ipos);
   w.vec(s.mtp_kc); w.vec(s.mtp_vc); w.vec(s.mtp_ikc); w.vec(s.mtp_bkeys);
+  if (s.kv_q8) { w.vecs(s.kc8); w.vecs(s.vc8); w.vecs(s.kcs); w.vecs(s.vcs); }
   w.flush();
   ok = ok && w.ok;
 
@@ -464,7 +470,7 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   h.ple_hist[0] = s.ple_hist[0];
   h.ple_hist[1] = s.ple_hist[1];
   h.last_tok = s.last_tok;
-  h.flags = 0;
+  h.flags = s.kv_q8 ? kFlagKvQ8 : 0u;
   h.tokens_hash = tokhash;
   h.payload_bytes = w.bytes;
   h.payload_hash = w.hash.finish();
@@ -551,6 +557,7 @@ bool DiskPrefixCache::load_entry(size_t idx, PrefixSnapData* out, double* ms, si
   if (std::memcmp(h.magic, kMagic, 8) != 0) return fail("bad magic");
   if (h.version != kVersion || h.header_bytes != sizeof(FileHeader)) return fail("bad version");
   if (h.model_fingerprint != fp_) return fail("fingerprint mismatch");
+  if (h.flags & ~kFlagKvQ8) return fail("unknown flags");
   if (h.payload_bytes != fsz - sizeof(FileHeader)) return fail("size mismatch");
   if (uint64_t(h.prefix_len) * 4 > h.payload_bytes) return fail("bad prefix_len");
   const uint8_t* payload = buf.data() + sizeof(FileHeader);
@@ -568,6 +575,10 @@ bool DiskPrefixCache::load_entry(size_t idx, PrefixSnapData* out, double* ms, si
   r.vecs(d.conv); r.vecs(d.rec);
   r.vecs(d.ikc); r.vecs(d.bkeys); r.vecs(d.kc); r.vecs(d.vc); r.vecs(d.ipos);
   r.vec(d.mtp_kc); r.vec(d.mtp_vc); r.vec(d.mtp_ikc); r.vec(d.mtp_bkeys);
+  if (h.flags & kFlagKvQ8) {
+    d.kv_q8 = true;
+    r.vecs(d.kc8); r.vecs(d.vc8); r.vecs(d.kcs); r.vecs(d.vcs);
+  }
   if (!r.ok || r.remaining != 0) return fail("malformed payload");
   d.cur_slot = h.cur_slot;
   d.ple_slot = h.ple_slot;

@@ -856,6 +856,189 @@ static void test_gqa8_and_cache_only(Runner& R, const Layer& L, uint32_t M, uint
     CHECK(ik_same, "qsa_indexer_prep_k differs from qsa_indexer_prep K/pos");
 }
 
+// ------------------------------------------------------------------------------------------
+// N3: Q8/g64 symmetric KV cache (qsa_prep_q8 + the 4 Q8 SDPA read kernels) vs the FP16 kernels.
+// ------------------------------------------------------------------------------------------
+static void test_kv_q8(Runner& R, const Layer& L) {
+    MetalCtx& ctx = *R.ctx;
+    std::string err;
+    auto pso_prep_q8 = ctx.pipeline("qsa.metal", "qsa_prep_q8", &err);
+    auto pso_pf_q8 = ctx.pipeline("qsa.metal", "qsa_sdpa_prefill_q8", &err);
+    auto pso_g8_q8 = ctx.pipeline("qsa.metal", "qsa_sdpa_sparse_gqa8_q8", &err);
+    auto pso_m4_q8 = ctx.pipeline("qsa.metal", "qsa_sdpa_m4_q8", &err);
+    auto pso_s_q8 = ctx.pipeline("qsa.metal", "qsa_sdpa_q8", &err);
+    CHECK(pso_prep_q8 && pso_pf_q8 && pso_g8_q8 && pso_m4_q8 && pso_s_q8, "q8 pipelines: %s", err.c_str());
+    if (!pso_prep_q8 || !pso_pf_q8 || !pso_g8_q8 || !pso_m4_q8 || !pso_s_q8) return;
+    auto fb = [&](size_t n) { return ctx.alloc_buffer(n * sizeof(float)); };
+    const size_t kvh = size_t(2) * kCacheStride * kD;  // elements per K or V cache
+    const size_t scn = size_t(2) * kCacheStride * 4;   // scales per K or V cache
+
+    // ---- (A) qsa_prep_q8 vs qsa_prep_qkv_rope: identical Q, K/V within the Q8/g64 quantization bound ----
+    {
+        const uint32_t M = 16, offset = 24;
+        std::printf("== kv-q8 prep parity (M=%u offset=%u)\n", M, offset);
+        GpuBuffer qpo = fb(size_t(M) * kHq * 512), kraw = fb(size_t(M) * 512), vraw = fb(size_t(M) * 512);
+        GpuBuffer Qa = fb(size_t(M) * kHq * kD), Qb = fb(size_t(M) * kHq * kD);
+        GpuBuffer kc16 = ctx.alloc_buffer(kvh * 2), vc16 = ctx.alloc_buffer(kvh * 2);
+        GpuBuffer kc8 = ctx.alloc_buffer(kvh), vc8 = ctx.alloc_buffer(kvh);
+        GpuBuffer ks = ctx.alloc_buffer(scn * 2), vs = ctx.alloc_buffer(scn * 2);
+        CHECK(qpo.ok() && kraw.ok() && vraw.ok() && Qa.ok() && Qb.ok() && kc16.ok() && vc16.ok() && kc8.ok() &&
+                  vc8.ok() && ks.ok() && vs.ok(), "q8 prep alloc");
+        if (g_fail) return;
+        float* qf = static_cast<float*>(qpo.data());
+        for (size_t i = 0; i < size_t(M) * kHq * 512; ++i) qf[i] = hrand(951, uint32_t(i >> 9), uint32_t(i & 511));
+        float* kr = static_cast<float*>(kraw.data());
+        float* vr = static_cast<float*>(vraw.data());
+        for (size_t i = 0; i < size_t(M) * 512; ++i) {
+            kr[i] = 1.3f * hrand(952, uint32_t(i >> 8), uint32_t(i & 255));
+            vr[i] = hrand(953, uint32_t(i >> 8), uint32_t(i & 255));
+        }
+        for (uint32_t d = 0; d < 64; ++d) vr[d] = 0.0f;  // token 0 / head 0 / group 0 all-zero V => scale 0, q 0
+        std::memset(kc16.data(), 0, kc16.size); std::memset(vc16.data(), 0, vc16.size);
+        std::memset(kc8.data(), 0, kc8.size); std::memset(vc8.data(), 0, vc8.size);
+        std::memset(ks.data(), 0, ks.size); std::memset(vs.data(), 0, vs.size);
+        const QsaParams p = R.params(L, M, offset, false);
+        CHECK(R.batch.begin(&err), "begin: %s", err.c_str());
+        R.disp(R.pso_prep, {qpo.gpu_address(), kraw.gpu_address(), vraw.gpu_address(), L.qn.gpu_address, L.kn.gpu_address,
+                            Qa.gpu_address(), kc16.gpu_address(), vc16.gpu_address()}, p, MTLSizeMake(M * 18, 1, 1),
+               MTLSizeMake(256, 1, 1), "prep_fp16");
+        R.disp(pso_prep_q8, {qpo.gpu_address(), kraw.gpu_address(), vraw.gpu_address(), L.qn.gpu_address, L.kn.gpu_address,
+                             Qb.gpu_address(), kc8.gpu_address(), vc8.gpu_address(), ks.gpu_address(), vs.gpu_address()}, p,
+               MTLSizeMake(M * 18, 1, 1), MTLSizeMake(256, 1, 1), "prep_q8");
+        CHECK(R.batch.end_and_wait(nullptr, &err), "end_and_wait: %s", err.c_str());
+        CHECK(std::memcmp(Qa.data(), Qb.data(), Qa.size) == 0, "qsa_prep_q8 Q differs from qsa_prep_qkv_rope");
+        const int8_t* k8 = static_cast<const int8_t*>(kc8.data());
+        const int8_t* v8 = static_cast<const int8_t*>(vc8.data());
+        const _Float16* ksh = static_cast<const _Float16*>(ks.data());
+        const _Float16* vsh = static_cast<const _Float16*>(vs.data());
+        const _Float16* k16 = static_cast<const _Float16*>(kc16.data());
+        const _Float16* v16 = static_cast<const _Float16*>(vc16.data());
+        std::vector<float> dqk, rfk, dqv, rfv;
+        size_t bad = 0, zero_ok = 0;
+        for (uint32_t h = 0; h < 2; ++h)
+            for (uint32_t t = 0; t < M; ++t) {
+                const size_t tok = size_t(h) * kCacheStride + offset + t;
+                for (uint32_t d = 0; d < kD; ++d) {
+                    const float sk = float(ksh[tok * 4 + (d >> 6)]);
+                    const float sv = float(vsh[tok * 4 + (d >> 6)]);
+                    const int qk = k8[tok * kD + d], qv = v8[tok * kD + d];
+                    if (qk < -127 || qk > 127 || qv < -127 || qv > 127 || sk < 0.0f || sv < 0.0f) ++bad;
+                    const float dk = float(qk) * sk, dv = float(qv) * sv;
+                    const float rk = float(k16[tok * kD + d]), rv = float(v16[tok * kD + d]);
+                    // |x - dq| <= scale/2 (+ FP16 rounding of the reference / half-rounded scale)
+                    if (std::fabs(dk - rk) > 0.51f * sk + 2e-3f * std::fabs(rk) + 1e-6f) ++bad;
+                    if (std::fabs(dv - rv) > 0.51f * sv + 2e-3f * std::fabs(rv) + 1e-6f) ++bad;
+                    dqk.push_back(dk); rfk.push_back(rk); dqv.push_back(dv); rfv.push_back(rv);
+                }
+            }
+        {
+            const size_t tok0 = size_t(0) * kCacheStride + offset + 0;  // zero V group => scale 0, q 0
+            bool z = float(vsh[tok0 * 4 + 0]) == 0.0f;
+            for (uint32_t d = 0; d < 64; ++d) z = z && v8[tok0 * kD + d] == 0;
+            zero_ok = z ? 1 : 0;
+        }
+        CHECK(bad == 0, "qsa_prep_q8 quantization bound violated %zu times", bad);
+        CHECK(zero_ok == 1, "all-zero V group must have scale 0 and q 0");
+        check_parity("prep_q8 dequant K vs fp16", dqk.data(), rfk.data(), dqk.size(), 5e-2, 0.999);
+        check_parity("prep_q8 dequant V vs fp16", dqv.data(), rfv.data(), dqv.size(), 2e-2, 0.999);
+    }
+
+    // ---- (B) the 4 Q8 SDPA read kernels vs the FP16 qsa_sdpa_gated reference ----
+    struct SdpaCase { const char* name; uint32_t M, offset; bool sparse, holes; };
+    const SdpaCase cases[] = {
+        {"dense M=1 off=40", 1, 40, false, false},
+        {"dense M=4 off=37", 4, 37, false, false},
+        {"dense M=64 off=0 (prefill)", 64, 0, false, false},
+        {"dense M=40 off=24 (prefill)", 40, 24, false, false},
+        {"sparse M=16 off=2400 holes", 16, 2400, true, true},
+        {"sparse M=9 off=2100", 9, 2100, true, false},
+        {"sparse M=4 off=2556", 4, 2556, true, false},
+    };
+    for (const SdpaCase& c : cases) {
+        const uint32_t M = c.M, offset = c.offset;
+        std::printf("== kv-q8 sdpa parity: %s\n", c.name);
+        GpuBuffer Qb = fb(size_t(M) * kHq * kD), qpo = fb(size_t(M) * kHq * 512), sel = fb(size_t(M) * kTopk),
+                  o_ref = fb(size_t(M) * kHq * kD), o_new = fb(size_t(M) * kHq * kD);
+        GpuBuffer kc = ctx.alloc_buffer(kvh * 2), vc = ctx.alloc_buffer(kvh * 2);
+        GpuBuffer kc8 = ctx.alloc_buffer(kvh), vc8 = ctx.alloc_buffer(kvh);
+        GpuBuffer ks = ctx.alloc_buffer(scn * 2), vs = ctx.alloc_buffer(scn * 2);
+        CHECK(Qb.ok() && qpo.ok() && sel.ok() && o_ref.ok() && o_new.ok() && kc.ok() && vc.ok() && kc8.ok() && vc8.ok() &&
+                  ks.ok() && vs.ok(), "alloc");
+        if (g_fail) return;
+        float* qf = static_cast<float*>(Qb.data());
+        for (size_t i = 0; i < size_t(M) * kHq * kD; ++i) qf[i] = 0.8f * hrand(961, uint32_t(i >> 8), uint32_t(i & 255));
+        float* gf = static_cast<float*>(qpo.data());
+        for (size_t i = 0; i < size_t(M) * kHq * 512; ++i) gf[i] = 2.0f * hrand(962, uint32_t(i >> 9), uint32_t(i & 511));
+        _Float16* kh = static_cast<_Float16*>(kc.data());
+        _Float16* vh = static_cast<_Float16*>(vc.data());
+        int8_t* k8 = static_cast<int8_t*>(kc8.data());
+        int8_t* v8 = static_cast<int8_t*>(vc8.data());
+        _Float16* ksh = static_cast<_Float16*>(ks.data());
+        _Float16* vsh = static_cast<_Float16*>(vs.data());
+        const uint32_t n = offset + M;
+        // FP16 reference cache = the exact values; Q8 cache = CPU Q8/g64 quantization of the same values.
+        auto quant = [&](const float* x, int8_t* q, _Float16* sc) {
+            for (uint32_t g = 0; g < 4; ++g) {
+                float amax = 0.0f;
+                for (uint32_t i = 0; i < 64; ++i) amax = std::max(amax, std::fabs(x[g * 64 + i]));
+                const float s = amax > 0.0f ? amax / 127.0f : 0.0f;
+                sc[g] = static_cast<_Float16>(s);
+                for (uint32_t i = 0; i < 64; ++i)
+                    q[g * 64 + i] = s > 0.0f ? static_cast<int8_t>(std::min(127.0f, std::max(-127.0f, std::rint(x[g * 64 + i] / s)))) : 0;
+            }
+        };
+        float kt[kD], vt[kD];
+        for (uint32_t h = 0; h < 2; ++h)
+            for (uint32_t t = 0; t < n; ++t) {
+                const size_t tok = size_t(h) * kCacheStride + t;
+                for (uint32_t d = 0; d < kD; ++d) {
+                    kt[d] = 1.5f * hrand(963 + h, t, d);
+                    vt[d] = hrand(973 + h, t, d);
+                    kh[tok * kD + d] = static_cast<_Float16>(kt[d]);
+                    vh[tok * kD + d] = static_cast<_Float16>(vt[d]);
+                }
+                quant(kt, k8 + tok * kD, ksh + tok * 4);
+                quant(vt, v8 + tok * kD, vsh + tok * 4);
+            }
+        int* sp = static_cast<int*>(sel.data());
+        for (uint32_t t = 0; t < M; ++t) {
+            for (uint32_t i = 0; i < kTopk; ++i) sp[size_t(t) * kTopk + i] = -1;
+            if (!c.sparse) continue;
+            const uint32_t cc = (offset + t + 1) / 4;
+            const uint32_t cnt = std::min<uint32_t>(cc, kTopk);
+            for (uint32_t i = 0; i < cnt; ++i) sp[size_t(t) * kTopk + i] = int((i * 7u + t) % cc);
+            if (c.holes && (t % 3u == 0u)) {
+                sp[size_t(t) * kTopk + 5] = -1;
+                sp[size_t(t) * kTopk + 100] = -1;
+            }
+        }
+        const QsaParams p = R.params(L, M, offset, c.sparse);
+        auto run = [&](id<MTLComputePipelineState> pso, MTLSize grid, MTLSize tg, const char* what, bool with_sel) {
+            std::memset(o_new.data(), 0, o_new.size);
+            CHECK(R.batch.begin(&err), "begin: %s", err.c_str());
+            if (with_sel)
+                R.disp(pso, {Qb.gpu_address(), qpo.gpu_address(), kc8.gpu_address(), vc8.gpu_address(), sel.gpu_address(),
+                             o_new.gpu_address(), ks.gpu_address(), vs.gpu_address()}, p, grid, tg, what);
+            else
+                R.disp(pso, {Qb.gpu_address(), qpo.gpu_address(), kc8.gpu_address(), vc8.gpu_address(), o_new.gpu_address(),
+                             ks.gpu_address(), vs.gpu_address()}, p, grid, tg, what);
+            CHECK(R.batch.end_and_wait(nullptr, &err), "end_and_wait: %s", err.c_str());
+            check_parity(what, static_cast<const float*>(o_new.data()), static_cast<const float*>(o_ref.data()),
+                         size_t(M) * kHq * kD, 2e-2, 0.999);
+        };
+        CHECK(R.batch.begin(&err), "begin: %s", err.c_str());
+        R.disp(R.pso_sdpa, {Qb.gpu_address(), qpo.gpu_address(), kc.gpu_address(), vc.gpu_address(), sel.gpu_address(),
+                            o_ref.gpu_address()}, p, MTLSizeMake(M * kHq, 1, 1), MTLSizeMake(256, 1, 1), "sdpa_gated(ref)");
+        CHECK(R.batch.end_and_wait(nullptr, &err), "end_and_wait: %s", err.c_str());
+        run(pso_s_q8, MTLSizeMake(M * kHq, 1, 1), MTLSizeMake(256, 1, 1), "qsa_sdpa_q8", true);
+        run(pso_m4_q8, MTLSizeMake(M * 4, 1, 1), MTLSizeMake(256, 1, 1), "qsa_sdpa_m4_q8", true);
+        if (c.sparse && M >= 7)
+            run(pso_g8_q8, MTLSizeMake(M * 2, 1, 1), MTLSizeMake(256, 1, 1), "qsa_sdpa_sparse_gqa8_q8", true);
+        if (!c.sparse && M >= 16)
+            run(pso_pf_q8, MTLSizeMake(16, (M + 15) / 16, 1), MTLSizeMake(128, 1, 1), "qsa_sdpa_prefill_q8", false);
+    }
+}
+
 int main() {
     @autoreleasepool {
         std::string err;
@@ -931,6 +1114,10 @@ int main() {
         test_gqa8_and_cache_only(R, L3, 16, 2100, false);  // cc ~ 525..529 (barely sparse)
         test_gqa8_and_cache_only(R, L39, 9, 1996, true);   // cc < 512 -> trailing -1 sentinels (kernel-level)
         test_gqa8_and_cache_only(R, L3, 64, 2500, false);
+        if (g_fail) return 1;
+
+        // N3: Q8/g64 symmetric KV cache kernels (qsa_prep_q8 + 4 Q8 SDPA kernels) vs the FP16 kernels.
+        test_kv_q8(R, L3);
         if (g_fail) return 1;
 
         // Top-k stress: ties / all-equal / 8K blocks.

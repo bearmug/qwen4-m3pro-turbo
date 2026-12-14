@@ -43,7 +43,7 @@ def parse_usage(text):
 
 def cli(args, timeout):
     p = subprocess.run(["colab", *args], text=True, capture_output=True, timeout=timeout,
-                       env={**os.environ, "COLAB_CLI_RETRIES": "1", "NO_COLOR": "1"})
+                       env={"COLAB_CLI_RETRIES": "1", **os.environ, "NO_COLOR": "1"})
     if p.returncode:
         raise subprocess.CalledProcessError(p.returncode, p.args, p.stdout, p.stderr)
     return p.stdout
@@ -269,12 +269,21 @@ print('SPLIT:' + json.dumps(parts), flush=True)
 
 
 def stop_and_check(session, budget):
-    for _ in range(2):
+    for _ in range(3):
         # Even if stop fails or allocation timed out, usage must be checked.
         try:
             log(cli(["stop", "-s", session], 20).strip())
         except (subprocess.SubprocessError, OSError) as exc:
             log(f"colab stop: {exc}")
+            try:
+                sess_out = cli(["sessions"], 15)
+                for m in re.finditer(r"\[\?\]\s+(\S+)", sess_out):
+                    ep = m.group(1)
+                    log(f"stopping orphan Colab endpoint: {ep}")
+                    log(cli(["stop", "-s", ep], 20).strip())
+            except (subprocess.SubprocessError, OSError) as exc2:
+                log(f"colab sessions/orphan stop: {exc2}")
+        time.sleep(2)
         try:
             usage = cli(["usage"], 15)
             log(usage.strip())

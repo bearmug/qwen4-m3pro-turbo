@@ -115,6 +115,11 @@ target_compile_options(dump_gdn_calib PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(dump_gdn_calib PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
 target_link_libraries(dump_gdn_calib PRIVATE qwen4_core)
 
+add_executable(dump_attn_calib tools/dump_attn_calib.mm)
+target_compile_options(dump_attn_calib PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(dump_attn_calib PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
+target_link_libraries(dump_attn_calib PRIVATE qwen4_core)
+
 add_executable(test_lora tests/test_lora.mm)
 target_compile_options(test_lora PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(test_lora PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")

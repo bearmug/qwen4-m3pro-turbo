@@ -32,6 +32,7 @@ static void print_usage() {
         "               [--mtp-override <path.safetensors>]   (same as env QWEN4_MTP_OVERRIDE)\n"
         "               [--attn-override <path.safetensors>]   (replacement attention projections, zero-copy; env QWEN4_ATTN_OVERRIDE)\n"
         "               [--lora <path.safetensors>] [--lora-scale <float>]   (unmerged FP16 LoRA; env QWEN4_LORA_PATH / QWEN4_LORA_SCALE)\n"
+        "               [--kv-q8]   (trunk QSA K/V cache as Q8/g64 symmetric, saves ~9.92 KB/tok; env QWEN4_KV_Q8=1)\n"
         "               [--prefix-cache-dir <dir>] [--prefix-cache-disk-mib <N>]   (env QWEN4_PREFIX_CACHE_DIR / _DISK_MIB, default 4096)\n");
 }
 
@@ -83,6 +84,8 @@ int main(int argc, char** argv) {
                 ::setenv("QWEN4_MTP_OVERRIDE", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--attn-override") && i + 1 < argc) {
                 ::setenv("QWEN4_ATTN_OVERRIDE", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--kv-q8")) {
+                ::setenv("QWEN4_KV_Q8", "1", 1);
             } else if (!std::strcmp(argv[i], "--lora") && i + 1 < argc) {
                 ::setenv("QWEN4_LORA_PATH", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--lora-scale") && i + 1 < argc) {

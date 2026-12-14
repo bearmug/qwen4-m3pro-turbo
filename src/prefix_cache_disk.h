@@ -15,6 +15,11 @@ struct PrefixSnapData {
   std::vector<float> logits, last_h, ple_conv;
   std::vector<std::vector<float>> conv, rec;
   std::vector<std::vector<uint16_t>> ikc, bkeys, kc, vc;
+  // N3 Q8/g64 trunk K/V (kv_q8 == true): kc/vc above are then per-layer EMPTY; the QSA layers store int8 [2,len,256]
+  // in kc8/vc8 and FP16 scale bits [2,len,4] in kcs/vcs (GDN layers empty). Persisted with header flag bit 0.
+  bool kv_q8 = false;
+  std::vector<std::vector<int8_t>> kc8, vc8;
+  std::vector<std::vector<uint16_t>> kcs, vcs;
   std::vector<std::vector<int32_t>> ipos;
   uint32_t mtp_offset = 0;
   std::vector<float> mtp_kc, mtp_vc;
@@ -28,7 +33,8 @@ class DiskPrefixCache {
                                             const std::string& mtp_override_path,
                                             const std::string& lora_path = "",
                                             float lora_scale = 1.0f,
-                                            const std::string& attn_override_path = "");
+                                            const std::string& attn_override_path = "",
+                                            bool kv_q8 = false);
 
   bool init(const std::string& dir, uint64_t fp, size_t max_bytes, std::string* err);
   bool save(const PrefixSnapData& s, double* ms, size_t* bytes, std::string* err);

@@ -3,6 +3,7 @@
 // Objective-C++ implementation (engine.mm); this header is plain C++ (pimpl) and may be included anywhere.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -132,11 +133,23 @@ public:
     bool run_prefill_with_gdn_calib(const int32_t* prompt_ids, size_t len, const GdnCalibCallback& cb,
                                     std::string* err);
 
+    // Production attention calibration: reset cache and use normal prefill with the loaded
+    // attention override and unit-scale LoRA. Capture sorted, unique token positions.
+    // Once per target layer, fn sees FP32 [32,2048] mixed (before GDN qkv / QSA q)
+    // and/or [32,4096] qgated (before QSA o). A non-target input is null.
+    // Rows follow positions; pointers are valid only during fn.
+    using AttnCalibPositions = std::array<uint32_t, 32>;
+    using AttnCalibCallback = std::function<void(uint32_t layer, const float* mixed, const float* qgated)>;
+    bool run_prefill_with_attn_calib(const int32_t* prompt_ids, size_t len, const AttnCalibPositions& positions,
+                                     const AttnCalibCallback& fn, std::string* err);
+
     // Logits of the most recent step that produced a token (valid until the next step). 248320 floats.
     const float* last_logits() const;
     size_t vocab_size() const { return 248320; }
     uint32_t position() const;  // tokens currently in the caches
     uint32_t max_seq_len() const;
+    // True when trunk QSA K/V are cached as Q8/g64 symmetric (env QWEN4_KV_Q8=1 / --kv-q8; default FP16).
+    bool kv_q8() const;
 
     static constexpr int32_t kEosEndoftext = 248044;
     static constexpr int32_t kEosImEnd = 248046;
@@ -183,7 +196,7 @@ public:
 
     // ---- Disk prefix cache (persists snapshots across restarts; see prefix_cache_disk.h) ----
     // Enabled automatically at init() when env QWEN4_PREFIX_CACHE_DIR is set (size: QWEN4_PREFIX_CACHE_DISK_MIB,
-    // default 4096). Fingerprint = model dir + QWEN4_MTP_OVERRIDE.
+    // default 4096). Fingerprint = model dir + QWEN4_MTP_OVERRIDE (+ LoRA/attn override, + kv_q8).
     bool enable_disk_prefix_cache(const std::string& dir, size_t max_mib, std::string* err = nullptr);
     // Telemetry of the most recent restore_prefix() call: "none" | "ram" | "disk".
     const char* last_prefix_restore_source() const;

@@ -40,6 +40,7 @@ constexpr uint32_t kVocab = 248320;
 constexpr uint32_t kConvDim = 8192, kHk = 16, kHv = 32, kDk = 128;
 constexpr uint32_t kVdim = 4096;
 constexpr uint32_t kQsaHq = 16, kQsaD = 256, kIdxD = 128, kTopk = 512;
+constexpr uint32_t kQsaGroups = 4;  // Q8/g64: 256 / 64 scale groups per K/V head row
 constexpr uint32_t kPleState = 9;
 constexpr int32_t kEos = 248044;
 constexpr uint32_t kLmHeadN = kVocab;
@@ -77,6 +78,11 @@ static_assert(sizeof(MoeHost) == 336, "MoeParams layout");
 struct RollbackParams { uint32_t a, p0, p1, p2; };
 struct SliceCopyParams { uint32_t src_off, dst_off, count, p0; };
 struct ArgmaxBatchParams { uint32_t M, N, parts, p0; };
+struct AttnCalib {
+    const Qwen4Engine::AttnCalibPositions& positions;
+    // Offsets in floats; zero means this projection is not a target.
+    std::array<uint32_t, kLayers> mixed{}, qgated{};
+};
 enum class VerifyOutput { Argmax, Top32, Logits };
 static_assert(sizeof(RollbackParams) == 16, "RollbackParams layout");
 static_assert(sizeof(SliceCopyParams) == 16, "SliceCopyParams layout");
@@ -129,6 +135,8 @@ struct Layer {
     GpuBuffer conv[2], rec[2];
     // QSA caches
     GpuBuffer kc, vc, ikc, ipos, bkeys;
+    // N3 (--kv-q8): kc/vc are int8 [2,S,256]; kc_s/vc_s are FP16 per-64-group scales [2,S,4]. Empty when kv_q8 == false.
+    GpuBuffer kc_s, vc_s;
     // Spec-verify capture (GDN layers only): inputs needed to replay the first `a` tokens on rollback.
     GpuBuffer rb_mixed, rb_qn, rb_kn, rb_conv, rb_g, rb_beta;
     // Unmerged LoRA adapters (all `on == false` unless --lora is given).
@@ -176,6 +184,9 @@ struct Qwen4Engine::Impl {
     id<MTLComputePipelineState> pso_qprep = nil, pso_qiprep = nil, pso_qpool = nil, pso_qscores = nil,
                                 pso_qscores_tiled = nil, pso_qtopk = nil, pso_qsdpa = nil, pso_qsdpa_m4 = nil,
                                 pso_qsdpa_sparse8 = nil;
+    // N3 Q8/g64 KV-cache variants (created only when kv_q8).
+    id<MTLComputePipelineState> pso_qprep_q8 = nil, pso_qsdpa_q8 = nil, pso_qsdpa_m4_q8 = nil,
+                                pso_qsdpa_sparse8_q8 = nil, pso_qsdpa_prefill_q8 = nil;
     id<MTLComputePipelineState> pso_mrouter = nil, pso_mselect = nil, pso_mgateup = nil, pso_mdown = nil,
                                 pso_mshgu = nil, pso_mfin = nil;
     id<MTLComputePipelineState> pso_pnorm = nil, pso_pconv = nil;
@@ -325,6 +336,7 @@ struct Qwen4Engine::Impl {
     bool pf_no_gdn_wy = false;
     bool pf_fp32 = false;
     bool no_sparse_gqa8 = false;  // QWEN4_NO_SPARSE_GQA8=1 -> legacy qsa_sdpa_gated for sparse prefill
+    bool kv_q8 = false;           // QWEN4_KV_Q8=1 / --kv-q8: trunk QSA K/V cached as Q8/g64 symmetric (default FP16)
     uint32_t pf_chunk_override = kPrefillChunk;
     uint32_t scores_rows = kPrefillChunk;  // rows allocated in `scores` (512 at max_seq >= 65536)
     bool pf_profile = false;
@@ -333,6 +345,8 @@ struct Qwen4Engine::Impl {
     const Qwen4Engine::MoeCalibCallback* calib_cb = nullptr;
     const Qwen4Engine::GdnCalibCallback* gdn_calib_cb = nullptr;
     GpuBuffer gdn_calib_stage;
+    const AttnCalib* attn_calib = nullptr;
+    GpuBuffer attn_calib_stage;
 
     bool prof_flush(double& bucket_ms) {
         if (!active_prof || !ok) return ok;
@@ -607,7 +621,8 @@ struct Qwen4Engine::Impl {
     void enc_rb_batch(Metal4Batch& b, uint32_t a, uint32_t in_s, uint32_t ple_in);
     bool flush_pending_rb(std::string* err);
     void enc_gdn(uint32_t M, const Layer& L, bool capture_rb = false);
-    void enc_qsa(uint32_t M, const Layer& L, uint32_t offset);
+    void enc_qsa(uint32_t M, const Layer& L, uint32_t offset, uint32_t calib_qgated = 0);
+    void enc_attn_calib(uint32_t M, uint64_t src, uint32_t width, uint32_t dst_off);
     void enc_moe(uint32_t M, const Layer& L);
     void enc_moe_prefill(uint32_t M, const Layer& L, uint64_t up, uint32_t max_tiles);
     bool ensure_prefill_bufs(std::string* err);
@@ -1003,6 +1018,8 @@ bool Qwen4Engine::Impl::init(const std::string& model_dir, const std::string& sh
     pf_no_gdn_wy = !env_true("QWEN4_PF_GDN_WY");
     pf_fp32 = env_true("QWEN4_PF_FP32");
     no_sparse_gqa8 = env_true("QWEN4_NO_SPARSE_GQA8");
+    kv_q8 = env_true("QWEN4_KV_Q8");
+    if (kv_q8) std::fprintf(stderr, "[kv-q8] enabled: trunk QSA K/V quantized Q8/g64 (saves ~9.92 KB/tok)\n");
     pf_profile = env_true("QWEN4_PF_PROFILE");
     if (const char* cs = std::getenv("QWEN4_PF_CHUNK")) {
         int c = std::atoi(cs);
@@ -1116,6 +1133,15 @@ bool Qwen4Engine::Impl::init(const std::string& model_dir, const std::string& sh
     pso_qsdpa_m4 = P("qsa.metal", "qsa_sdpa_gated_m4");
     pso_qsdpa_sparse8 = P("qsa.metal", "qsa_sdpa_sparse_gqa8");
     if (!pso_qsdpa_m4 || !pso_qsdpa_sparse8) return false;
+    if (kv_q8) {
+        pso_qprep_q8 = P("qsa.metal", "qsa_prep_q8");
+        pso_qsdpa_q8 = P("qsa.metal", "qsa_sdpa_q8");
+        pso_qsdpa_m4_q8 = P("qsa.metal", "qsa_sdpa_m4_q8");
+        pso_qsdpa_sparse8_q8 = P("qsa.metal", "qsa_sdpa_sparse_gqa8_q8");
+        pso_qsdpa_prefill_q8 = P("qsa.metal", "qsa_sdpa_prefill_q8");
+        if (!pso_qprep_q8 || !pso_qsdpa_q8 || !pso_qsdpa_m4_q8 || !pso_qsdpa_sparse8_q8 || !pso_qsdpa_prefill_q8)
+            return false;
+    }
     pso_mrouter = P("moe.metal", "moe_router_logits");
     pso_mselect = P("moe.metal", "moe_select_union");
     pso_mgateup = P("moe.metal", "moe_gate_up_swiglu_q3_union");
@@ -1341,8 +1367,17 @@ bool Qwen4Engine::Impl::init(const std::string& model_dir, const std::string& sh
             if (!load_bf16(a + ".indexer.q_layernorm.weight", kIdxD, &Q.iqn, e)) return false;
             if (!load_bf16(a + ".indexer.k_layernorm.weight", kIdxD, &Q.ikn, e)) return false;
             const size_t S = max_seq;
-            L.kc = ctx.alloc_buffer(2 * S * kQsaD * 2);  // FP16 KV cache
-            L.vc = ctx.alloc_buffer(2 * S * kQsaD * 2);
+            const size_t kv_elem = kv_q8 ? 1 : 2;  // int8 (Q8/g64) vs FP16 KV cache
+            L.kc = ctx.alloc_buffer(2 * S * kQsaD * kv_elem);
+            L.vc = ctx.alloc_buffer(2 * S * kQsaD * kv_elem);
+            if (kv_q8) {
+                L.kc_s = ctx.alloc_buffer(2 * S * kQsaGroups * 2);  // FP16 scale per 64-group
+                L.vc_s = ctx.alloc_buffer(2 * S * kQsaGroups * 2);
+                if (!L.kc_s.ok() || !L.vc_s.ok()) {
+                    *e = "QSA Q8 scale alloc failed";
+                    return false;
+                }
+            }
             L.ikc = ctx.alloc_buffer(S * kIdxD * 2);  // FP16
             L.ipos = ctx.alloc_buffer(S * 4);
             L.bkeys = ctx.alloc_buffer((S / 4 + 1) * kIdxD * 2);  // FP16
@@ -1466,7 +1501,7 @@ bool Qwen4Engine::Impl::init(const std::string& model_dir, const std::string& sh
             }
             std::string de;
             const uint64_t fp = DiskPrefixCache::compute_model_fingerprint(
-                model_dir, mtp_override, lora_loaded ? lora_path : std::string(), lora_scale, attn_override);
+                model_dir, mtp_override, lora_loaded ? lora_path : std::string(), lora_scale, attn_override, kv_q8);
             const size_t mb = static_cast<size_t>(mib) << 20;
             if (disk.init(pd, fp, mb, &de))
                 disk_max_bytes = mb;
@@ -1869,7 +1904,20 @@ void Qwen4Engine::Impl::enc_gdn(uint32_t M, const Layer& L, bool capture_rb) {
     if (active_prof) prof_flush(active_prof->t_gdn_qmm);
 }
 
-void Qwen4Engine::Impl::enc_qsa(uint32_t M, const Layer& L, uint32_t offset) {
+void Qwen4Engine::Impl::enc_attn_calib(uint32_t M, uint64_t src, uint32_t width, uint32_t dst_off) {
+    const auto& positions = attn_calib->positions;
+    // Save only rows in this chunk. The caller has already synchronized the producer;
+    // the copy and the projection both read src, and the next barrier precedes reuse.
+    for (auto it = std::lower_bound(positions.begin(), positions.end(), pos);
+         it != positions.end() && *it < pos + M; ++it) {
+        const auto row = static_cast<uint32_t>(it - positions.begin());
+        const SliceCopyParams p{(*it - pos) * width, dst_off + row * width, width, 0};
+        disp("attn_calib", pso_slice, {src, A(attn_calib_stage)}, &p, sizeof(p),
+             MTLSizeMake((width + 255) / 256, 1, 1), MTLSizeMake(256, 1, 1));
+    }
+}
+
+void Qwen4Engine::Impl::enc_qsa(uint32_t M, const Layer& L, uint32_t offset, uint32_t calib_qgated) {
     const QsaW& Q = L.qsa;
     QsaParams p{};
     p.M = M;
@@ -1902,9 +1950,16 @@ void Qwen4Engine::Impl::enc_qsa(uint32_t M, const Layer& L, uint32_t offset) {
         barrier();
     }
     if (active_prof) prof_flush(active_prof->t_qsa_qmm);
-    disp("qsa_prep", pso_qprep,
-         {A(q_proj_out), A(k_raw), A(v_raw), Q.qn.gpu_address, Q.kn.gpu_address, A(Qb), A(L.kc), A(L.vc)}, &p,
-         sizeof(p), MTLSizeMake(M * 18, 1, 1), MTLSizeMake(256, 1, 1));
+    if (kv_q8) {
+        disp("qsa_prep_q8", pso_qprep_q8,
+             {A(q_proj_out), A(k_raw), A(v_raw), Q.qn.gpu_address, Q.kn.gpu_address, A(Qb), A(L.kc), A(L.vc),
+              A(L.kc_s), A(L.vc_s)},
+             &p, sizeof(p), MTLSizeMake(M * 18, 1, 1), MTLSizeMake(256, 1, 1));
+    } else {
+        disp("qsa_prep", pso_qprep,
+             {A(q_proj_out), A(k_raw), A(v_raw), Q.qn.gpu_address, Q.kn.gpu_address, A(Qb), A(L.kc), A(L.vc)}, &p,
+             sizeof(p), MTLSizeMake(M * 18, 1, 1), MTLSizeMake(256, 1, 1));
+    }
     disp("qsa_indexer_prep", pso_qiprep, {A(idx_qk), Q.iqn.gpu_address, A(idx_q), A(L.ikc), A(L.ipos)}, &p, sizeof(p),
          MTLSizeMake(M * 5, 1, 1), MTLSizeMake(128, 1, 1));
     barrier();
@@ -1942,7 +1997,26 @@ void Qwen4Engine::Impl::enc_qsa(uint32_t M, const Layer& L, uint32_t offset) {
         }
     }
     if (active_prof) prof_flush(active_prof->t_qsa_prep);
-    if (!pf_no_qsa && !pf_fp32 && M >= 16u && (pos + M) >= 64u && p.sparse == 0u) {
+    if (kv_q8) {
+        // Q8/g64 read kernels: same kernel selection as the FP16 path below, dequantizing int8 * half scale on the fly.
+        if (!pf_no_qsa && !pf_fp32 && M >= 16u && (pos + M) >= 64u && p.sparse == 0u) {
+            disp("qsa_sdpa_prefill_q8", pso_qsdpa_prefill_q8,
+                 {A(Qb), A(q_proj_out), A(L.kc), A(L.vc), A(qgated), A(L.kc_s), A(L.vc_s)}, &p, sizeof(p),
+                 MTLSizeMake(16, (M + 15u) / 16u, 1), MTLSizeMake(128, 1, 1));
+        } else if (!pf_no_qsa && !no_sparse_gqa8 && M >= 7u && p.sparse == 1u) {
+            disp("qsa_sdpa_sparse_gqa8_q8", pso_qsdpa_sparse8_q8,
+                 {A(Qb), A(q_proj_out), A(L.kc), A(L.vc), A(selected), A(qgated), A(L.kc_s), A(L.vc_s)}, &p, sizeof(p),
+                 MTLSizeMake(M * 2u, 1, 1), MTLSizeMake(256, 1, 1));
+        } else if (M <= 4u || (fused4 && M <= 6u)) {
+            disp("qsa_sdpa_m4_q8", pso_qsdpa_m4_q8,
+                 {A(Qb), A(q_proj_out), A(L.kc), A(L.vc), A(selected), A(qgated), A(L.kc_s), A(L.vc_s)}, &p, sizeof(p),
+                 MTLSizeMake(M * 4u, 1, 1), MTLSizeMake(256, 1, 1));
+        } else {
+            disp("qsa_sdpa_q8", pso_qsdpa_q8,
+                 {A(Qb), A(q_proj_out), A(L.kc), A(L.vc), A(selected), A(qgated), A(L.kc_s), A(L.vc_s)}, &p, sizeof(p),
+                 MTLSizeMake(M * kQsaHq, 1, 1), MTLSizeMake(256, 1, 1));
+        }
+    } else if (!pf_no_qsa && !pf_fp32 && M >= 16u && (pos + M) >= 64u && p.sparse == 0u) {
         disp("qsa_sdpa_prefill", pso_qsdpa_prefill, {A(Qb), A(q_proj_out), A(L.kc), A(L.vc), A(qgated)}, &p,
              sizeof(p), MTLSizeMake(16, (M + 15u) / 16u, 1), MTLSizeMake(128, 1, 1));
     } else if (!pf_no_qsa && !no_sparse_gqa8 && M >= 7u && p.sparse == 1u) {
@@ -1960,6 +2034,7 @@ void Qwen4Engine::Impl::enc_qsa(uint32_t M, const Layer& L, uint32_t offset) {
     }
     barrier();
     if (active_prof) prof_flush(active_prof->t_qsa_sdpa);
+    if (calib_qgated) enc_attn_calib(M, A(qgated), kQsaHq * kQsaD, calib_qgated);
     qmm(M, Q.o, A(qgated), A(branch));
     lora_a(M, L.lo, A(qgated), 0);
     barrier();
@@ -2386,7 +2461,8 @@ bool Qwen4Engine::Impl::run_chunk_ex(const int32_t* toks, uint32_t M, bool want_
         const bool write = (l >= 2);
         enc_hc(M, L.attn_hc, A(*cur), A(*next), write, true, A(mixed));
         if (write) std::swap(cur, next);
-        if (L.is_qsa) enc_qsa(M, L, pos);
+        if (attn_calib && attn_calib->mixed[l]) enc_attn_calib(M, A(mixed), kHid, attn_calib->mixed[l]);
+        if (L.is_qsa) enc_qsa(M, L, pos, attn_calib ? attn_calib->qgated[l] : 0);
         else {
             enc_gdn(M, L, capture_rb);
             if (capture_gdn) {
@@ -2579,6 +2655,7 @@ bool Qwen4Engine::flush_mtp_prime(std::string* err) { return p_->flush_deferred_
 uint32_t Qwen4Engine::position() const { return p_->pos; }
 
 uint32_t Qwen4Engine::max_seq_len() const { return p_->max_seq; }
+bool Qwen4Engine::kv_q8() const { return p_->kv_q8; }
 
 const float* Qwen4Engine::last_logits() const {
     return static_cast<const float*>(p_->logits.data()) + static_cast<size_t>(p_->logits_row) * kVocab;
@@ -2698,6 +2775,54 @@ bool Qwen4Engine::run_prefill_with_gdn_calib(const int32_t* prompt_ids, size_t l
     for (size_t off = 0; off < len; off += kGdnCalibChunk) {
         const auto M = static_cast<uint32_t>(std::min<size_t>(kGdnCalibChunk, len - off));
         if (!I.run_chunk_ex(prompt_ids + off, M, false, nullptr, nullptr, err, false, false, true)) return false;
+    }
+    return true;
+}
+
+bool Qwen4Engine::run_prefill_with_attn_calib(const int32_t* prompt_ids, size_t len,
+                                              const AttnCalibPositions& positions, const AttnCalibCallback& fn,
+                                              std::string* err) {
+    Impl& I = *p_;
+    auto bad = [&](const char* msg) { if (err) *err = msg; return false; };
+    if (!prompt_ids || len > I.max_seq || positions.back() >= len || !fn || I.attn_calib ||
+        !std::is_sorted(positions.begin(), positions.end()) ||
+        std::adjacent_find(positions.begin(), positions.end()) != positions.end())
+        return bad("attention calib: invalid prompt, positions or callback");
+    if (!I.attn_ov_loaded || !I.lora_loaded || I.lora_scale != 1.0f)
+        return bad("attention calib requires the attention override and unit-scale LoRA");
+    if (I.kv_q8)
+        return bad("attention calib requires FP16 KV cache (disable --kv-q8)");
+
+    AttnCalib capture{positions};
+    uint32_t floats = 1;  // Reserve offset zero as the disabled sentinel.
+    for (uint32_t l = 0; l < kLayers; ++l) {
+        const Layer& L = I.layers[l];
+        if ((L.is_qsa ? L.qsa.q : L.gdn.qkv).bits > 5) {
+            capture.mixed[l] = floats;
+            floats += positions.size() * kHid;
+        }
+        if (L.is_qsa && L.qsa.o.bits > 5) {
+            capture.qgated[l] = floats;
+            floats += positions.size() * kQsaHq * kQsaD;
+        }
+    }
+    if (floats == 1) return bad("attention calib: no >5-bit target projections");
+    if (!I.attn_calib_stage.ok()) {
+        I.attn_calib_stage = I.ctx.alloc_buffer(floats * sizeof(float));
+        if (!I.attn_calib_stage.ok()) return bad("attention calib staging allocation failed");
+    }
+    reset_cache();
+    struct ScopedCapture {
+        const AttnCalib*& slot;
+        ~ScopedCapture() { slot = nullptr; }
+    } reset{I.attn_calib};
+    I.attn_calib = &capture;
+    if (!prefill(prompt_ids, len, nullptr, nullptr, err)) return false;
+
+    const auto* data = static_cast<const float*>(I.attn_calib_stage.data());
+    for (uint32_t l = 0; l < kLayers; ++l) {
+        const uint32_t x = capture.mixed[l], y = capture.qgated[l];
+        if (x || y) fn(l, x ? data + x : nullptr, y ? data + y : nullptr);
     }
     return true;
 }
@@ -3779,7 +3904,8 @@ bool Qwen4Engine::enable_disk_prefix_cache(const std::string& dir, size_t max_mi
         return false;
     }
     const uint64_t fp = DiskPrefixCache::compute_model_fingerprint(
-        I.model_dir, I.mtp_override, I.lora_loaded ? I.lora_path : std::string(), I.lora_scale, I.attn_override);
+        I.model_dir, I.mtp_override, I.lora_loaded ? I.lora_path : std::string(), I.lora_scale, I.attn_override,
+        I.kv_q8);
     const size_t max_bytes = max_mib << 20;
     if (!I.disk.init(dir, fp, max_bytes, err)) return false;
     I.disk_max_bytes = max_bytes;
@@ -3830,6 +3956,13 @@ bool Qwen4Engine::save_prefix(const int32_t* tokens, size_t len, std::string* er
     s.rec.resize(kLayers);
     s.kc.resize(kLayers);
     s.vc.resize(kLayers);
+    s.kv_q8 = I.kv_q8;
+    if (I.kv_q8) {
+        s.kc8.resize(kLayers);
+        s.vc8.resize(kLayers);
+        s.kcs.resize(kLayers);
+        s.vcs.resize(kLayers);
+    }
     s.ikc.resize(kLayers);
     s.bkeys.resize(kLayers);
     s.ipos.resize(kLayers);
@@ -3843,13 +3976,31 @@ bool Qwen4Engine::save_prefix(const int32_t* tokens, size_t len, std::string* er
             s.rec[l].assign(r, r + static_cast<size_t>(kHv) * kDk * kDk);
             continue;
         }
-        const uint16_t* k = static_cast<const uint16_t*>(L.kc.data());
-        const uint16_t* v = static_cast<const uint16_t*>(L.vc.data());
-        s.kc[l].resize(2 * len * kQsaD);
-        s.vc[l].resize(2 * len * kQsaD);
-        for (size_t h = 0; h < 2; ++h) {
-            std::memcpy(s.kc[l].data() + h * len * kQsaD, k + h * S * kQsaD, len * kQsaD * 2);
-            std::memcpy(s.vc[l].data() + h * len * kQsaD, v + h * S * kQsaD, len * kQsaD * 2);
+        if (I.kv_q8) {
+            // int8 K/V [2,S,256] -> [2,len,256] (512 B/tok each) + FP16 scales [2,S,4] -> [2,len,4] (16 B/tok each)
+            const int8_t* k = static_cast<const int8_t*>(L.kc.data());
+            const int8_t* v = static_cast<const int8_t*>(L.vc.data());
+            const uint16_t* ks = static_cast<const uint16_t*>(L.kc_s.data());
+            const uint16_t* vs = static_cast<const uint16_t*>(L.vc_s.data());
+            s.kc8[l].resize(2 * len * kQsaD);
+            s.vc8[l].resize(2 * len * kQsaD);
+            s.kcs[l].resize(2 * len * kQsaGroups);
+            s.vcs[l].resize(2 * len * kQsaGroups);
+            for (size_t h = 0; h < 2; ++h) {
+                std::memcpy(s.kc8[l].data() + h * len * kQsaD, k + h * S * kQsaD, len * kQsaD);
+                std::memcpy(s.vc8[l].data() + h * len * kQsaD, v + h * S * kQsaD, len * kQsaD);
+                std::memcpy(s.kcs[l].data() + h * len * kQsaGroups, ks + h * S * kQsaGroups, len * kQsaGroups * 2);
+                std::memcpy(s.vcs[l].data() + h * len * kQsaGroups, vs + h * S * kQsaGroups, len * kQsaGroups * 2);
+            }
+        } else {
+            const uint16_t* k = static_cast<const uint16_t*>(L.kc.data());
+            const uint16_t* v = static_cast<const uint16_t*>(L.vc.data());
+            s.kc[l].resize(2 * len * kQsaD);
+            s.vc[l].resize(2 * len * kQsaD);
+            for (size_t h = 0; h < 2; ++h) {
+                std::memcpy(s.kc[l].data() + h * len * kQsaD, k + h * S * kQsaD, len * kQsaD * 2);
+                std::memcpy(s.vc[l].data() + h * len * kQsaD, v + h * S * kQsaD, len * kQsaD * 2);
+            }
         }
         const uint16_t* ik = static_cast<const uint16_t*>(L.ikc.data());
         s.ikc[l].assign(ik, ik + len * kIdxD);
@@ -3899,7 +4050,9 @@ size_t Qwen4Engine::restore_prefix(const int32_t* tokens, size_t len, int32_t* o
             d.vc.size() != kLayers || d.ikc.size() != kLayers || d.bkeys.size() != kLayers ||
             d.ipos.size() != kLayers || d.logits.size() != kVocab || d.last_h.size() != kHyper ||
             d.ple_conv.size() != static_cast<size_t>(kPleState) * kHyper || d.pos != n || n > I.max_seq ||
-            d.cur_slot > 1 || d.ple_slot > 1) {
+            d.cur_slot > 1 || d.ple_slot > 1 || d.kv_q8 != I.kv_q8 ||
+            (I.kv_q8 && (d.kc8.size() != kLayers || d.vc8.size() != kLayers || d.kcs.size() != kLayers ||
+                         d.vcs.size() != kLayers))) {
             if (err) *err = "restore_prefix: inconsistent snapshot";
             return false;
         }
@@ -3909,7 +4062,9 @@ size_t Qwen4Engine::restore_prefix(const int32_t* tokens, size_t len, int32_t* o
                     if (err) *err = "restore_prefix: inconsistent GDN snapshot";
                     return false;
                 }
-            } else if (d.kc[l].size() != 2 * n * kQsaD || d.vc[l].size() != 2 * n * kQsaD ||
+            } else if ((I.kv_q8 ? (d.kc8[l].size() != 2 * n * kQsaD || d.vc8[l].size() != 2 * n * kQsaD ||
+                                   d.kcs[l].size() != 2 * n * kQsaGroups || d.vcs[l].size() != 2 * n * kQsaGroups)
+                                : (d.kc[l].size() != 2 * n * kQsaD || d.vc[l].size() != 2 * n * kQsaD)) ||
                        d.ikc[l].size() != n * kIdxD || d.ipos[l].size() != n || d.bkeys[l].size() != (n / 4) * kIdxD) {
                 if (err) *err = "restore_prefix: inconsistent QSA snapshot";
                 return false;
@@ -3941,11 +4096,24 @@ size_t Qwen4Engine::restore_prefix(const int32_t* tokens, size_t len, int32_t* o
                 std::memcpy(L.rec[d.cur_slot].data(), d.rec[l].data(), d.rec[l].size() * 4);
                 continue;
             }
-            uint16_t* k = static_cast<uint16_t*>(L.kc.data());
-            uint16_t* v = static_cast<uint16_t*>(L.vc.data());
-            for (size_t h = 0; h < 2; ++h) {
-                std::memcpy(k + h * S * kQsaD, d.kc[l].data() + h * n * kQsaD, n * kQsaD * 2);
-                std::memcpy(v + h * S * kQsaD, d.vc[l].data() + h * n * kQsaD, n * kQsaD * 2);
+            if (I.kv_q8) {
+                int8_t* k = static_cast<int8_t*>(L.kc.data());
+                int8_t* v = static_cast<int8_t*>(L.vc.data());
+                uint16_t* ks = static_cast<uint16_t*>(L.kc_s.data());
+                uint16_t* vs = static_cast<uint16_t*>(L.vc_s.data());
+                for (size_t h = 0; h < 2; ++h) {
+                    std::memcpy(k + h * S * kQsaD, d.kc8[l].data() + h * n * kQsaD, n * kQsaD);
+                    std::memcpy(v + h * S * kQsaD, d.vc8[l].data() + h * n * kQsaD, n * kQsaD);
+                    std::memcpy(ks + h * S * kQsaGroups, d.kcs[l].data() + h * n * kQsaGroups, n * kQsaGroups * 2);
+                    std::memcpy(vs + h * S * kQsaGroups, d.vcs[l].data() + h * n * kQsaGroups, n * kQsaGroups * 2);
+                }
+            } else {
+                uint16_t* k = static_cast<uint16_t*>(L.kc.data());
+                uint16_t* v = static_cast<uint16_t*>(L.vc.data());
+                for (size_t h = 0; h < 2; ++h) {
+                    std::memcpy(k + h * S * kQsaD, d.kc[l].data() + h * n * kQsaD, n * kQsaD * 2);
+                    std::memcpy(v + h * S * kQsaD, d.vc[l].data() + h * n * kQsaD, n * kQsaD * 2);
+                }
             }
             std::memcpy(L.ikc.data(), d.ikc[l].data(), d.ikc[l].size() * 2);
             std::memcpy(L.ipos.data(), d.ipos[l].data(), d.ipos[l].size() * 4);
