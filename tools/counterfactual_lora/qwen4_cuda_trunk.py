@@ -228,14 +228,25 @@ def unpack_codes(w_i32: torch.Tensor, bits: int, K: int) -> torch.Tensor:
     return torch.stack(cols, dim=-1).reshape(*lead, K)
 
 
-def dequant_packed(w_i32, scales, biases, bits: int, gs: int, K: int, dtype=torch.bfloat16) -> torch.Tensor:
+_COMPILED_DEQUANT = None
+
+
+def _dequant_packed_eager(w_i32, scales, biases, bits: int, gs: int, K: int, dtype=torch.bfloat16) -> torch.Tensor:
     """w = q*scale + bias per group of `gs` along K (fp32 math, then cast). Returns [..., K]."""
     codes = unpack_codes(w_i32, bits, K)
     lead = tuple(codes.shape[:-1])
     t = codes.to(torch.float32).view(*lead, K // gs, gs)
-    t.mul_(scales.to(torch.float32)[..., None])
-    t.add_(biases.to(torch.float32)[..., None])
+    t = t * scales.to(torch.float32)[..., None] + biases.to(torch.float32)[..., None]
     return t.view(*lead, K).to(dtype)
+
+
+def dequant_packed(w_i32, scales, biases, bits: int, gs: int, K: int, dtype=torch.bfloat16) -> torch.Tensor:
+    global _COMPILED_DEQUANT
+    if w_i32.is_cuda and hasattr(torch, "compile"):
+        if _COMPILED_DEQUANT is None:
+            _COMPILED_DEQUANT = torch.compile(_dequant_packed_eager, dynamic=True)
+        return _COMPILED_DEQUANT(w_i32, scales, biases, bits, gs, K, dtype)
+    return _dequant_packed_eager(w_i32, scales, biases, bits, gs, K, dtype)
 
 
 class PackedWeight(nn.Module):
@@ -254,7 +265,15 @@ class PackedWeight(nn.Module):
         self.register_buffer("b", b, persistent=False)
 
     def dequant(self, dtype=torch.bfloat16, idx: Optional[torch.Tensor] = None) -> torch.Tensor:
-        w, s, b = (self.w, self.s, self.b) if idx is None else (self.w.index_select(0, idx), self.s.index_select(0, idx), self.b.index_select(0, idx))
+        if idx is None:
+            w, s, b = self.w, self.s, self.b
+        elif self.w.device != idx.device:
+            idx_c = idx.to(self.w.device)
+            w = self.w.index_select(0, idx_c).to(idx.device, non_blocking=True)
+            s = self.s.index_select(0, idx_c).to(idx.device, non_blocking=True)
+            b = self.b.index_select(0, idx_c).to(idx.device, non_blocking=True)
+        else:
+            w, s, b = self.w.index_select(0, idx), self.s.index_select(0, idx), self.b.index_select(0, idx)
         return dequant_packed(w, s, b, self.bits, self.gs, self.K, dtype)
 
     def dequant_rows(self, rows: torch.Tensor, dtype=torch.float32) -> torch.Tensor:
@@ -791,8 +810,13 @@ def _hc(src, cfg, prefix, inject: bool, name) -> HyperConn:
     return HyperConn(cfg, _bf(src, prefix + ".hc_norm.weight"), down, up, inj)
 
 
+# L4 (22 GiB) policy: layers < 22 keep routed-expert packed tensors on GPU (~12 GiB), layers >= 22 stay pinned on CPU.
+LOW_VRAM_OFFLOAD_FROM = 34
+
+
 def build_trunk(src: TensorSource, cfg: TrunkConfig, device="cpu", with_lora: bool = True, lora_seed: int = 0, log=None) -> Qwen4CudaTrunk:
     dev = torch.device(device)
+    low_vram = (dev.type == "cuda" and torch.cuda.get_device_properties(dev).total_memory < 32 * 2**30)
     layers: List[Block] = []
     for l, kind in enumerate(cfg.layer_types):
         pre = f"{LM}layers.{l}"
@@ -818,6 +842,14 @@ def build_trunk(src: TensorSource, cfg: TrunkConfig, device="cpu", with_lora: bo
                        _plin(src, m + ".shared_expert.down_proj", cfg.moe_inter, f"l{l}.sd"),
                        _plin(src, m + ".shared_expert_gate", cfg.hid, f"l{l}.sgate"))
         blk = Block(l, kind, attn_hc, mlp_hc, attn, moe).to(dev)
+        if low_vram and l >= LOW_VRAM_OFFLOAD_FROM:
+            # Keep routed MoE packed tensors on CPU for upper layers so total GPU VRAM fits comfortably in 22 GiB L4.
+            for pw in (blk.moe.eg, blk.moe.eu, blk.moe.ed):
+                pw.to("cpu")
+                if torch.cuda.is_available():
+                    pw.w = pw.w.pin_memory()
+                    pw.s = pw.s.pin_memory()
+                    pw.b = pw.b.pin_memory()
         layers.append(blk)
         if log and (l % 10 == 9 or l == len(cfg.layer_types) - 1):
             log(f"[load] layer {l} done")

@@ -531,6 +531,51 @@ class TestTinyTrunk(unittest.TestCase):
         lens = torch.tensor([len(s.ids) for s in self.seqs])
         return ids, lens, self.ple.embed([s.ids for s in self.seqs], ids.shape[1], "cpu")
 
+    def test_golden_parity_uses_decode_step0_token_after_prompt(self):
+        """step0_* goldens are decode step 0 of generated_ids[0] (prompt as context), i.e. the LAST row of prompt+[gen0]."""
+        prompt = self.seqs[0].ids[:9]
+        gen0, gen1 = 5, 6
+        seq = prompt + [gen0]
+        self.ple.build_cache([s.ids for s in self.seqs] + [seq])
+        with torch.no_grad():
+            col: list = []
+            h = self.model.forward_hidden(torch.tensor(seq)[None], torch.tensor([len(seq)]), self.ple.embed([seq], len(seq), "cpu"), collect=col)
+            lg = self.model.logits(h[0, -1:], self.W)[0].numpy()
+            col_pre: list = []
+            self.model.forward_hidden(torch.tensor(prompt)[None], torch.tensor([9]), self.ple.embed([prompt], 9, "cpu"), collect=col_pre)
+            lg_pre = self.model.logits(self.model.forward_hidden(torch.tensor(prompt)[None], torch.tensor([9]), self.ple.embed([prompt], 9, "cpu"))[0, -1:], self.W)[0].numpy()
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            np.save(d / "prompt_ids.npy", np.array(prompt, dtype=np.int32))
+            np.save(d / "generated_ids.npy", np.array([int(lg_pre.argmax()), int(lg.argmax())], dtype=np.int32))
+            np.save(d / "prefill_last_logits.npy", lg_pre)
+            np.save(d / "step0_final_mixed.npy", h[0, -1].numpy())
+            for l, c in enumerate(col):
+                np.save(d / f"step0_layer_out_{l:02d}.npy", c[0].numpy())
+            self.assertEqual(CT.golden_sequence(d), [int(x) for x in prompt] + [int(lg_pre.argmax())])
+            # generated_ids[0] differs from the arbitrary gen0 above, so rebuild the golden for the sequence the harness will use
+            seq2 = CT.golden_sequence(d)
+            self.ple.build_cache([s.ids for s in self.seqs] + [seq2])
+            with torch.no_grad():
+                col2: list = []
+                h2 = self.model.forward_hidden(torch.tensor(seq2)[None], torch.tensor([len(seq2)]), self.ple.embed([seq2], len(seq2), "cpu"), collect=col2)
+                lg2 = self.model.logits(h2[0, -1:], self.W)[0].numpy()
+            np.save(d / "generated_ids.npy", np.array([int(lg_pre.argmax()), int(lg2.argmax())], dtype=np.int32))
+            np.save(d / "step0_final_mixed.npy", h2[0, -1].numpy())
+            for l, c in enumerate(col2):
+                np.save(d / f"step0_layer_out_{l:02d}.npy", c[0].numpy())
+            r = CT.golden_parity(self.model, self.ple, self.W, torch.device("cpu"), d)
+            self.assertGreater(r["layer_cos_min"], 0.99999)
+            self.assertGreater(r["final_mixed_cos"], 0.99999)
+            self.assertGreater(r["logit_cosine"], 0.99999)  # step0_logits.npy absent -> rebuilt from final_mixed
+            self.assertTrue(r["top1_match"])
+            self.assertGreater(r["prefill_logit_cosine"], 0.99999)
+            # the old harness (last PROMPT token vs step0 tensors) would not match
+            self.assertLess(CT.cos(col_pre[0][0].numpy(), np.load(d / "step0_layer_out_00.npy")), 0.999)
+
+    def test_low_vram_offload_cutoff(self):
+        self.assertEqual(T.LOW_VRAM_OFFLOAD_FROM, 34)
+
     def test_lora_layout_100_modules_11304960_params_at_real_scale(self):
         cfg = T.TrunkConfig()
         self.assertEqual(cfg.n_layers, 40)

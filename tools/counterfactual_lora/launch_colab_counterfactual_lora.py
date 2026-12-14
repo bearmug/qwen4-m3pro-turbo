@@ -52,8 +52,8 @@ def effective_wall_min(wall_cap_min: float, cu_cap: float, cu_per_hour: float) -
 
 def allocate_session(session: str, gpu_order) -> str:
     for gpu in gpu_order:
-        if "A100" not in gpu.upper():
-            raise ValueError(f"A100 only (got {gpu!r})")
+        if gpu.upper() not in ("A100", "H100", "G4", "L4"):
+            raise ValueError(f"A100/H100/G4/L4 (>=20 GiB BF16) required (got {gpu!r})")
         log(f"Allocating Colab GPU {gpu} (session={session})...")
         proc = subprocess.run(["colab", "new", "--gpu", gpu, "-s", session], env={**os.environ, "COLAB_CLI_RETRIES": "1"})
         if proc.returncode == 0:
@@ -210,9 +210,9 @@ GPU_CHECK = (
     "assert torch.cuda.is_available(), 'no CUDA'\n"
     "p = torch.cuda.get_device_properties(0)\n"
     "print('GPU:', p.name, round(p.total_memory / 2**30, 1), 'GiB bf16=', torch.cuda.is_bf16_supported(), 'torch', torch.__version__, flush=True)\n"
-    "assert 'A100' in p.name, f'A100 required, got {p.name}'\n"
+    "assert any(k in p.name for k in ('A100', 'H100', 'RTX PRO', 'B200', 'L40', 'G4', 'L4')), f'BF16 GPU required, got {p.name}'\n"
     "assert torch.cuda.is_bf16_supported(), 'BF16 required'\n"
-    "assert p.total_memory / 2**30 >= 38, 'need >= 38 GiB VRAM'\n"
+    "assert p.total_memory / 2**30 >= 20, 'need >= 20 GiB VRAM'\n"
     "print('GPU_OK', flush=True)\n"
 )
 

@@ -123,19 +123,29 @@ def sha256_file(path):
 
 
 def upload_calib(budget, session, local):
+    from concurrent.futures import ThreadPoolExecutor
     parts = []
     complete = hashlib.sha256()
     dst = f"{REMOTE}/activations.safetensors"
     with tempfile.TemporaryDirectory() as td, local.open("rb") as f:
+        work = []
         for i, data in enumerate(iter(lambda: f.read(CHUNK), b"")):
-            budget.usage()
             part = Path(td) / f"part-{i:04d}"
             part.write_bytes(data)
             parts.append((part.name, len(data), hashlib.sha256(data).hexdigest()))
             complete.update(data)
+            work.append((part, len(data)))
+
+        def _send(item):
+            part, sz = item
             budget.run(["upload", "-s", session, str(part), f"{REMOTE}/parts/{part.name}"], 120, 3)
             part.unlink()
-            log(f"uploaded activation part {part.name} ({len(data)} bytes)")
+            log(f"uploaded activation part {part.name} ({sz} bytes)")
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for idx in range(0, len(work), 4):
+                budget.usage()
+                list(pool.map(_send, work[idx:idx + 4]))
     digest = complete.hexdigest()
     if not parts:
         raise ValueError("empty calibration input")
@@ -286,6 +296,7 @@ def main():
     ap.add_argument("--calib", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, default=HERE.parents[1] / "artifacts/gdn_gate_qat")
     ap.add_argument("--session", default="gdn-qat", help="prefix for a unique session name")
+    ap.add_argument("--gpu", default="A100", choices=["A100", "H100", "L4"], help="Colab GPU type")
     ap.add_argument("--max-wall-min", type=float, default=90)
     ap.add_argument("--max-cu", type=float, default=20)
     args = ap.parse_args()
@@ -303,16 +314,16 @@ def main():
         budget = Budget(args.max_wall_min, args.max_cu)
         try:
             budget.usage(before=True)
-            log(f"allocating only A100, session={session}")
+            log(f"allocating {args.gpu}, session={session}")
             try:
-                log(budget.run(["new", "--gpu", "A100", "-s", session], 180).strip())
+                log(budget.run(["new", "--gpu", args.gpu, "-s", session], 180).strip())
                 budget.usage(force=True)
                 preflight = f"""import os, subprocess, sys, torch
 if not torch.cuda.is_available():
     raise RuntimeError('No CUDA')
 p = torch.cuda.get_device_properties(0)
-if ('A100' not in p.name and 'H100' not in p.name) or p.total_memory < 38 * 2**30 or not torch.cuda.is_bf16_supported(including_emulation=False):
-    raise RuntimeError(f'A100/H100 >=38 GiB physical VRAM with native BF16 required: {{p}}')
+if p.total_memory < 20 * 2**30 or not torch.cuda.is_bf16_supported(including_emulation=False):
+    raise RuntimeError(f'native BF16 GPU >=20 GiB physical VRAM required: {{p}}')
 try:
     from safetensors.torch import save_file
     import requests

@@ -276,25 +276,54 @@ def cos(a: np.ndarray, b: np.ndarray) -> float:
     return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-30))
 
 
+def golden_sequence(golden_dir: Path) -> list:
+    """Token sequence the step0_* golden tensors correspond to: prompt + [first generated token].
+
+    dump_golden.py prefills the prompt, then runs *decode step 0* on generated_ids[0] (position len(prompt)), so every
+    step0_{layer_out_NN,final_mixed,logits} tensor is the state of that LAST token (with the prompt as context), NOT the last
+    prompt token. Layout: layer_out = [hc=4, hid] flattened (8192); final_mixed = [hid] HC-mixer output (pre lm_head)."""
+    ids = np.load(golden_dir / "prompt_ids.npy").astype(np.int64).reshape(-1).tolist()
+    gen = np.load(golden_dir / "generated_ids.npy").astype(np.int64).reshape(-1)
+    return ids + [int(gen[0])]
+
+
 @torch.no_grad()
 def golden_parity(model, ple_cfg_table: T.PleTable, W, device, golden_dir: Path) -> dict:
-    """Compare against the Metal engine's recorded oQ3e reference (golden_ref/short_smoke_01)."""
-    ids = np.load(golden_dir / "prompt_ids.npy").astype(np.int64).reshape(-1)
-    ref_logits = np.load(golden_dir / "prefill_last_logits.npy").reshape(-1)
-    first = int(np.load(golden_dir / "generated_ids.npy").reshape(-1)[0])
-    seq = ids.tolist()
+    """Compare against the Metal engine's recorded oQ3e reference (golden_ref/short_smoke_01).
+
+    Forward prompt+[gen0]; the last row is compared with step0_layer_out_NN / step0_final_mixed / step0_logits (decode step 0 of
+    gen0), and the second-to-last row (= last prompt token) with prefill_last_logits (top-1 must equal generated_ids[0])."""
+    gen = np.load(golden_dir / "generated_ids.npy").astype(np.int64).reshape(-1)
+    seq = golden_sequence(golden_dir)
     col: list = []
     t = torch.tensor(seq, device=device)[None]
     h = model.forward_hidden(t, torch.tensor([len(seq)], device=device), ple_cfg_table.embed([seq], len(seq), device), collect=col)
     lg = model.logits(h[0, -1:], W)[0].float().cpu().numpy()
+    lg_prefill = model.logits(h[0, -2:-1], W)[0].float().cpu().numpy()
     layer_cos = []
     for l, hs in enumerate(col):
         p = golden_dir / f"step0_layer_out_{l:02d}.npy"
         if p.is_file():
             layer_cos.append(cos(hs[0].float().cpu().numpy(), np.load(p)))
-    res = {"logit_cosine": cos(lg, ref_logits), "top1": int(lg.argmax()), "golden_top1": first, "top1_match": int(lg.argmax()) == first,
-           "layer_cos_min": min(layer_cos) if layer_cos else None, "layer_cos": [round(x, 5) for x in layer_cos]}
     fm = golden_dir / "step0_final_mixed.npy"
+    sl = golden_dir / "step0_logits.npy"
+    if sl.is_file():
+        ref_logits = np.load(sl).reshape(-1)
+    elif fm.is_file():  # step0_logits.npy not shipped: rebuild the reference from the engine's own final-mixed row
+        ref_logits = model.logits(torch.from_numpy(np.load(fm).reshape(1, -1)).to(device), W)[0].float().cpu().numpy()
+    else:
+        ref_logits = None
+    top1 = int(lg.argmax())
+    res = {"logit_cosine": cos(lg, ref_logits) if ref_logits is not None else None, "top1": top1,
+           "golden_top1": int(gen[1]) if gen.size > 1 else int(ref_logits.argmax()) if ref_logits is not None else None,
+           "layer_cos_min": min(layer_cos) if layer_cos else None, "layer_cos": [round(x, 5) for x in layer_cos]}
+    res["top1_match"] = res["golden_top1"] is not None and top1 == res["golden_top1"]
+    pl = golden_dir / "prefill_last_logits.npy"
+    if pl.is_file():  # informational: the engine's M=40 prefill kernels are numerically looser than its M=1 decode path
+        ref_pf = np.load(pl).reshape(-1)
+        res["prefill_logit_cosine"] = cos(lg_prefill, ref_pf)
+        res["prefill_top1_match"] = int(lg_prefill.argmax()) == int(gen[0])
+        res["top1_match"] = bool(res["top1_match"] and res["prefill_top1_match"])
     if fm.is_file():
         res["final_mixed_cos"] = cos(h[0, -1].float().cpu().numpy(), np.load(fm))
     return res
@@ -333,7 +362,8 @@ def preflight(model, ple, W, device, pair_recs, anchor_recs, args, metrics: dict
         gp = golden_parity(model, ple, W, device, golden_dir)
         pf["golden"] = gp
         log(f"golden parity: logit_cos={gp['logit_cosine']:.5f} top1_match={gp['top1_match']} layer_cos_min={gp['layer_cos_min']}")
-        if gp["logit_cosine"] < args.min_logit_cos or not gp["top1_match"]:
+        log(f"layer_cos[0..5] = {gp['layer_cos'][:5]} final_mixed_cos={gp.get('final_mixed_cos')} prefill_logit_cos={gp.get('prefill_logit_cosine')}")
+        if gp["logit_cosine"] is None or gp["logit_cosine"] < args.min_logit_cos or not gp["top1_match"]:
             raise PreflightError(f"golden parity FAILED (cos {gp['logit_cosine']:.5f} < {args.min_logit_cos} or top1 mismatch): {gp}")
     else:
         log("WARNING: no golden reference provided; parity gate skipped")
@@ -393,7 +423,9 @@ def preflight(model, ple, W, device, pair_recs, anchor_recs, args, metrics: dict
     pf["projected_cu"] = total_min / 60.0 * args.cu_per_hour
     log(f"preflight: {pf['s_per_update_warm']:.2f}s/update warm; projected train {train_min:.0f} + val {val_min:.0f} = {total_min:.0f} min, "
         f"~{pf['projected_cu']:.1f} CU at {args.cu_per_hour} CU/h; peak VRAM {pf.get('peak_reserved_gib', 0):.1f} GiB reserved")
-    if total_min > args.train_budget_min:
+    if pf["s_per_update_warm"] > 60.0:
+        raise PreflightError(f"{pf['s_per_update_warm']:.1f}s/update > hard speed ceiling 60.0s")
+    if total_min > args.train_budget_min and not args.allow_slow:
         raise PreflightError(f"projected {total_min:.0f} min > train budget {args.train_budget_min} min")
     if pf["s_per_update_warm"] > args.max_s_per_update and not args.allow_slow:
         raise PreflightError(f"{pf['s_per_update_warm']:.1f}s/update > pilot gate {args.max_s_per_update}s (pass --allow-slow to override)")
@@ -496,7 +528,7 @@ def _run(args, device, metrics, mpath, t_start) -> int:
     corpus = [s.ids for r in train + val for s in (pair_to_seqs(r) if r["kind"] == "pair" else [anchor_to_seq(r)])]
     golden_dir = args.golden_dir
     if golden_dir is not None and (golden_dir / "prompt_ids.npy").is_file():
-        corpus.append(np.load(golden_dir / "prompt_ids.npy").astype(np.int64).reshape(-1).tolist())
+        corpus.append(golden_sequence(golden_dir))
     t0 = time.time()
     ple_table.build_cache(corpus, log=log)
     log(f"PLE cache built in {time.time() - t0:.0f}s")

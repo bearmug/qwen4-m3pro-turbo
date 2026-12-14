@@ -32,9 +32,9 @@ def require_a100():
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is required (no CPU/GPU fallback)")
     prop = torch.cuda.get_device_properties(0)
-    if ("A100" not in prop.name or prop.total_memory < 75 * 2**30 or
+    if (prop.total_memory < 20 * 2**30 or
             not torch.cuda.is_bf16_supported(including_emulation=False)):
-        raise RuntimeError(f"need native CUDA BF16 on A100 with >=75 GiB physical VRAM, got {prop}")
+        raise RuntimeError(f"need native CUDA BF16 GPU with >=20 GiB physical VRAM, got {prop}")
     return prop.name, prop.total_memory
 
 
@@ -53,6 +53,10 @@ def atomic_json(path, data):
     os.replace(tmp, path)
 
 
+def teacher_key(layer, proj):
+    return f"model.language_model.layers.{layer}.linear_attn.{proj}.weight"
+
+
 class Teacher:
     """Range reader patterned on Swift Delta, never accepts a fallback full shard response."""
     def __init__(self, http):
@@ -60,7 +64,7 @@ class Teacher:
         resp = http.get(f"{TEACHER_URL}/model.safetensors.index.json", timeout=(10, 45))
         resp.raise_for_status()
         self.wmap = resp.json()["weight_map"]
-        self.allowed = {"model." + projection_key(l, p) + ".weight" for l in GDN_LAYERS for p in PROJECTIONS}
+        self.allowed = {teacher_key(l, p) for l in GDN_LAYERS for p in PROJECTIONS}
         if not self.allowed <= self.wmap.keys():
             raise ValueError(f"pinned teacher is missing requested weights: {sorted(self.allowed - self.wmap.keys())}")
         self.headers = {}
@@ -97,7 +101,7 @@ class Teacher:
 
     def fetch(self, layer, proj):
         shape = PROJECTIONS[proj]
-        key = "model." + projection_key(layer, proj) + ".weight"
+        key = teacher_key(layer, proj)
         if key not in self.allowed:
             raise ValueError(f"not a GDN teacher projection: {key}")
         shard = self.wmap[key]
