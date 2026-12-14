@@ -38,6 +38,7 @@ class MockUpstream:
     def __init__(self):
         self.queue = []          # dicts returned in order for POST /v1/chat/completions
         self.requests = []       # (path, raw_bytes)
+        self.request_headers = []
         self._lock = threading.Lock()
         mock = self
 
@@ -64,6 +65,7 @@ class MockUpstream:
                 raw = self.rfile.read(n)
                 with mock._lock:
                     mock.requests.append((self.path, raw))
+                    mock.request_headers.append({k.lower(): v for k, v in self.headers.items()})
                     item = mock.queue.pop(0) if mock.queue else completion(PASSTHROUGH_TEXT)
                 self._send(200, json.dumps(item).encode())
 
@@ -81,10 +83,11 @@ class MockUpstream:
         return [json.loads(raw) for path, raw in self.requests if path == "/v1/chat/completions"]
 
 
-def post(url, obj=None, raw=None):
+def post(url, obj=None, raw=None, headers=None):
     data = raw if raw is not None else json.dumps(obj).encode()
-    req = urllib.request.Request(url, data=data, method="POST",
-                                 headers={"Content-Type": "application/json"})
+    hdrs = {"Content-Type": "application/json"}
+    hdrs.update(headers or {})
+    req = urllib.request.Request(url, data=data, method="POST", headers=hdrs)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status, r.read()
@@ -220,6 +223,7 @@ class RouterTests(unittest.TestCase):
     def setUp(self):
         self.mock.queue.clear()
         self.mock.requests.clear()
+        self.mock.request_headers.clear()
         self.router = R.Router(R.RouterConfig(upstream=self.mock.url))
 
     def route(self, obj=None, raw=None):
@@ -395,6 +399,7 @@ class ServerE2ETests(unittest.TestCase):
     def setUp(self):
         self.mock.queue.clear()
         self.mock.requests.clear()
+        self.mock.request_headers.clear()
 
     def test_health_reports_counters(self):
         with urllib.request.urlopen(self.base + "/health", timeout=10) as r:
@@ -440,6 +445,87 @@ class ServerE2ETests(unittest.TestCase):
         self.assertEqual(json.loads(body)["id"], "x")
         self.assertEqual(self.mock.requests[-1][1], raw)
         self.assertNotIn(b"x_execution_certificate", body)
+
+    def test_cache_disable_header_forwarded_across_all_routes(self):
+        hdrs = {"X-oMLX-Cache-Store": "off"}
+        # 1. passthrough
+        raw = json.dumps(chat_payload("hi", tools=[{"type": "function",
+                                                    "function": {"name": "f"}}])).encode()
+        status, _ = post(self.base + "/v1/chat/completions", raw=raw, headers=hdrs)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.mock.request_headers[-1].get("x-omlx-cache-store"), "off")
+
+        # 2. direct_trace
+        self.mock.queue.append(completion('{"output": 14}'))
+        status, _ = post(self.base + "/v1/chat/completions", chat_payload(TRACE_PROMPT), headers=hdrs)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.mock.request_headers[-1].get("x-omlx-cache-store"), "off")
+
+        # 3. program_aided (2 turns)
+        c1 = completion("```python\nassert False\nprint(1)\n```")
+        c1["usage"] = {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110,
+                       "prompt_tokens_per_second": 400.0, "generation_tokens_per_second": 50.0,
+                       "completion_tokens_details": {"reasoning_tokens": 3},
+                       "mtp_drafts_proposed": 8, "mtp_drafts_accepted": 6}
+        c2 = completion("```python\nprint(8)\n```")
+        c2["usage"] = {"prompt_tokens": 200, "completion_tokens": 20, "total_tokens": 220,
+                       "prompt_tokens_per_second": 550.0, "generation_tokens_per_second": 80.0,
+                       "completion_tokens_details": {"reasoning_tokens": 5},
+                       "mtp_drafts_proposed": 12, "mtp_drafts_accepted": 10}
+        self.mock.queue.append(c1)
+        self.mock.queue.append(c2)
+        status, raw_pa = post(self.base + "/v1/chat/completions", chat_payload(ROUND_ROBIN_PROMPT), headers=hdrs)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.mock.request_headers[-2].get("x-omlx-cache-store"), "off")
+        self.assertEqual(self.mock.request_headers[-1].get("x-omlx-cache-store"), "off")
+        pa_obj = json.loads(raw_pa)
+        self.assertEqual(pa_obj["usage"]["completion_tokens_details"]["reasoning_tokens"], 8)
+        self.assertEqual(pa_obj["usage"]["mtp_drafts_proposed"], 20)
+        self.assertEqual(pa_obj["usage"]["mtp_drafts_accepted"], 16)
+        self.assertAlmostEqual(pa_obj["usage"]["prompt_tokens_per_second"], 500.0, places=3)
+        self.assertAlmostEqual(pa_obj["usage"]["generation_tokens_per_second"], 70.0, places=3)
+
+    def test_chat_certified_stream_preserves_usage_and_details(self):
+        rich = completion('{"output": 14}')
+        rich["usage"] = {
+            "prompt_tokens": 120,
+            "completion_tokens": 12,
+            "total_tokens": 132,
+            "prompt_tokens_details": {"cached_tokens": 0},
+            "completion_tokens_details": {"reasoning_tokens": 4},
+            "prompt_tokens_per_second": 480.5,
+            "generation_tokens_per_second": 64.25,
+            "mtp_drafts_proposed": 9,
+            "mtp_drafts_accepted": 8,
+            "mtp_rounds": 3,
+            "prefix_cache_source": "none",
+        }
+        self.mock.queue.append(rich)
+        status, raw = post(
+            self.base + "/v1/chat/completions",
+            chat_payload(TRACE_PROMPT, stream=True, stream_options={"include_usage": True}),
+        )
+        self.assertEqual(status, 200)
+        events = [json.loads(line[6:]) for line in raw.decode().splitlines()
+                  if line.startswith("data: {")]
+        self.assertEqual(len(events), 2)
+        usage = events[-1].get("usage")
+        self.assertIsNotNone(usage)
+        self.assertEqual(usage["completion_tokens_details"]["reasoning_tokens"], 4)
+        self.assertEqual(usage["generation_tokens_per_second"], 64.25)
+        self.assertEqual(usage["mtp_drafts_accepted"], 8)
+        self.assertEqual(usage["prefix_cache_source"], "none")
+
+        # Respect explicit include_usage=False
+        self.mock.queue.append(rich)
+        status, raw2 = post(
+            self.base + "/v1/chat/completions",
+            chat_payload(TRACE_PROMPT, stream=True, stream_options={"include_usage": False}),
+        )
+        self.assertEqual(status, 200)
+        events2 = [json.loads(line[6:]) for line in raw2.decode().splitlines()
+                   if line.startswith("data: {")]
+        self.assertNotIn("usage", events2[-1])
 
 
 if __name__ == "__main__":

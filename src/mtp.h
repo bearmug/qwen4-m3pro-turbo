@@ -19,6 +19,11 @@ struct MtpSharedWeights {
     uint32_t lm_bits = 6, lm_gs_shift = 6, lm_w_stride = 384, lm_s_stride = 32, lm_N = 248320;
     float inv_freq[32]{};
 };
+struct DraftLmView {
+    TensorGpuView w, s, b;
+    uint32_t N = 0, remap_cut = 0, spec_base = 248044u;
+    uint32_t bits = 0, gs_shift = 6, w_stride = 0, s_stride = 0;
+};
 // kc/vc: [2 heads][offset][256] float; ikc: [offset][128] FP16 bits; bkeys: [offset/4][128] FP16 bits.
 struct MtpStateSnapshot {
     uint32_t offset = 0;
@@ -30,6 +35,7 @@ struct MtpStateSnapshot {
 class MtpHead {
 public:
     enum class DraftOutput { None, Argmax, Top32, Logits };
+    enum class DraftVocabTier { T64K = 0, T98K = 1, TFull = 2 };
 
     MtpHead();
     ~MtpHead();
@@ -41,6 +47,11 @@ public:
     void reset();
     uint32_t offset() const;
     void set_offset(uint32_t off);
+    void reset_vocab_monitor();
+    void observe_tokens(const int32_t* toks, size_t n);
+    uint32_t active_draft_vocab() const;
+    uint32_t vocab_switches() const;
+    DraftLmView draft_lm_view() const;
 
     // Encodes M in [1..512] steps into `batch` (caller owns begin/end_and_wait). M >= 9 uses the batched
     // prefill paths (GEMM prefill, dense prefill SDPA, grouped MoE).

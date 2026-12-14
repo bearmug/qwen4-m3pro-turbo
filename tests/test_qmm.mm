@@ -146,12 +146,16 @@ struct Env {
 static bool run_matmul(Env& env, const char* kernel, const GpuBuffer& x, const QTensor& q, const GpuBuffer& y,
                        const QmmParams& p, int iters, double* ms_total) {
     std::string err;
-    id<MTLComputePipelineState> pso = env.ctx->pipeline(kShader, kernel, &err);
+    const bool is_sk4 = (std::strncmp(kernel, "qmm_gemm_m8_sk4", 15) == 0);
+    const char* shader = is_sk4 ? "moe_prefill_qmm.metal" : kShader;
+    id<MTLComputePipelineState> pso = env.ctx->pipeline(shader, kernel, &err);
     if (!pso) { fail(std::string("pipeline ") + kernel + ": " + err); return false; }
     uint64_t addrs[5] = {x.gpu_address(), q.w.gpu_address, q.s.gpu_address, q.b.gpu_address, y.gpu_address()};
     MTLSize grid, tg;
     if (std::strcmp(kernel, "qmm_gemm_tiled") == 0) {
         grid = MTLSizeMake((p.N + 31) / 32, (p.M + 31) / 32, 1);
+    } else if (is_sk4) {
+        grid = MTLSizeMake((p.N + 15) / 16, 1, 1);
     } else {
         grid = MTLSizeMake((p.N + 3) / 4, 1, 1);
     }
@@ -180,6 +184,18 @@ static void fill_random(float* x, size_t n, uint32_t seed) {
 // ------------------------------------------------------------------------------------------
 // Check 3: real-weight CPU reference
 // ------------------------------------------------------------------------------------------
+static const char* sk4_kernel_name(uint32_t bits, bool hilo) {
+    switch (bits) {
+        case 0: return hilo ? "qmm_gemm_m8_sk4_hilo_q0" : "qmm_gemm_m8_sk4_q0";
+        case 3: return hilo ? "qmm_gemm_m8_sk4_hilo_q3" : "qmm_gemm_m8_sk4_q3";
+        case 4: return hilo ? "qmm_gemm_m8_sk4_hilo_q4" : "qmm_gemm_m8_sk4_q4";
+        case 5: return hilo ? "qmm_gemm_m8_sk4_hilo_q5" : "qmm_gemm_m8_sk4_q5";
+        case 6: return hilo ? "qmm_gemm_m8_sk4_hilo_q6" : "qmm_gemm_m8_sk4_q6";
+        case 8: return hilo ? "qmm_gemm_m8_sk4_hilo_q8" : "qmm_gemm_m8_sk4_q8";
+        default: return nullptr;
+    }
+}
+
 static void check_tensor(Env& env, const SafetensorsModel& model, const std::string& prefix, const char* label,
                          uint32_t expert, bool is_expert, bool do_m2048) {
     QTensor q;
@@ -194,6 +210,10 @@ static void check_tensor(Env& env, const SafetensorsModel& model, const std::str
 
     struct Case { const char* kernel; uint32_t M; };
     std::vector<Case> cases = {{"qmm_gemv_m1", 1}, {"qmm_gemv_m4", 4}};
+    if ((q.K % 32u) == 0u) {
+        if (const char* k = sk4_kernel_name(q.bits, false)) cases.push_back({k, 8});
+        if (const char* k = sk4_kernel_name(q.bits, true)) cases.push_back({k, 8});
+    }
     if (do_m2048) cases.push_back({"qmm_gemm_tiled", 2048});
 
     for (const Case& c : cases) {

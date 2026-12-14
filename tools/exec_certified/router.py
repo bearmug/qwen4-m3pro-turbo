@@ -183,10 +183,50 @@ def _choice_text(resp: Dict[str, Any]) -> str:
         return ""
 
 
-def _add_usage(total: Dict[str, int], resp: Dict[str, Any]) -> None:
+def _add_usage(total: Dict[str, Any], resp: Dict[str, Any]) -> None:
     usage = resp.get("usage") or {}
-    for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
-        total[k] = total.get(k, 0) + int(usage.get(k, 0) or 0)
+    for k in ("prompt_tokens", "completion_tokens", "total_tokens",
+              "mtp_drafts_proposed", "mtp_drafts_accepted", "mtp_rounds"):
+        if k in usage:
+            total[k] = total.get(k, 0) + int(usage.get(k, 0) or 0)
+    for outer, inner in (("prompt_tokens_details", "cached_tokens"),
+                         ("completion_tokens_details", "reasoning_tokens")):
+        sub = usage.get(outer) or {}
+        if inner in sub:
+            dst = total.setdefault(outer, {})
+            dst[inner] = dst.get(inner, 0) + int(sub.get(inner, 0) or 0)
+    # telemetry fields: exact copy on single call; on multiple calls keep the
+    # latest non-null value, or a token-weighted average for rate fields.
+    calls = total.get("_upstream_calls", 0) + 1
+    total["_upstream_calls"] = calls
+    rate_weights = {
+        "prompt_tokens_per_second": int(usage.get("prompt_tokens", 0) or 0),
+        "generation_tokens_per_second": int(usage.get("completion_tokens", 0) or 0),
+    }
+    telemetry_fields = (
+        "prompt_tokens_per_second", "generation_tokens_per_second",
+        "time_to_first_token", "time_to_first_visible_token",
+        "prefix_cache_source", "prefix_disk_restore_ms",
+    )
+    for f in telemetry_fields:
+        if f not in usage:
+            continue
+        val = usage[f]
+        if f in rate_weights:
+            w = rate_weights[f]
+            rate_acc = total.setdefault("_rate_acc", {})
+            prev_sum, prev_w = rate_acc.get(f, (0.0, 0))
+            try:
+                fval = float(val)
+                new_sum = prev_sum + fval * w
+                new_w = prev_w + w
+                rate_acc[f] = (new_sum, new_w)
+                total[f] = (new_sum / new_w) if (calls > 1 and new_w > 0) else (val if calls == 1 else val)
+            except (TypeError, ValueError):
+                if calls == 1 or val is not None:
+                    total[f] = val
+        elif calls == 1 or val is not None:
+            total[f] = val
 
 
 def _cert_meta(cert: sandbox.ExecutionCertificate, attempts: int = 1) -> Dict[str, Any]:
@@ -196,7 +236,8 @@ def _cert_meta(cert: sandbox.ExecutionCertificate, attempts: int = 1) -> Dict[st
 
 
 def build_completion(model: str, content: str, cert_meta: Dict[str, Any],
-                     usage: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+                     usage: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    usage = {k: v for k, v in (usage or {}).items() if not k.startswith("_")} or None
     return {
         "id": "chatcmpl-exc-" + uuid.uuid4().hex[:20],
         "object": "chat.completion",
@@ -235,11 +276,16 @@ class Router:
             self._counts[key] += 1
 
     # -- upstream ---------------------------------------------------------- #
-    def upstream_post(self, path: str, body: Dict[str, Any]) -> Dict[str, Any]:
+    def upstream_post(self, path: str, body: Dict[str, Any],
+                      headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         data = json.dumps(body).encode("utf-8")
+        hdrs = {"Content-Type": "application/json"}
+        for k, v in (headers or {}).items():
+            if k.lower() != "content-type":  # keep our canonical Content-Type
+                hdrs[k] = v
         req = urllib.request.Request(
             self.cfg.upstream.rstrip("/") + path, data=data, method="POST",
-            headers={"Content-Type": "application/json"},
+            headers=hdrs,
         )
         try:
             with urllib.request.urlopen(req, timeout=self.cfg.upstream_timeout_s) as r:
@@ -248,7 +294,8 @@ class Router:
             raise UpstreamError(str(exc)) from exc
 
     def _chat(self, payload: Dict[str, Any], messages: List[Dict[str, Any]],
-              max_tokens: int, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+              max_tokens: int, extra: Optional[Dict[str, Any]] = None,
+              headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         body: Dict[str, Any] = {
             "model": payload.get("model"),
             "messages": messages,
@@ -262,10 +309,11 @@ class Router:
             body["chat_template_kwargs"] = payload["chat_template_kwargs"]
         if extra:
             body.update(extra)
-        return self.upstream_post("/v1/chat/completions", body)
+        return self.upstream_post("/v1/chat/completions", body, headers=headers)
 
     # -- main entry -------------------------------------------------------- #
-    def route(self, payload: Any, raw_request: bytes) -> Outcome:
+    def route(self, payload: Any, raw_request: bytes,
+              headers: Optional[Dict[str, str]] = None) -> Outcome:
         self._bump("total")
         if not isinstance(payload, dict) or not isinstance(payload.get("messages"), list):
             return self._passthrough(raw_request, "not a chat request")
@@ -281,7 +329,7 @@ class Router:
             return self._passthrough(raw_request, "no user message")
 
         if "direct_trace" in self.cfg.modes and self._is_trace_request(user):
-            out = self._direct_trace(payload, messages, user)
+            out = self._direct_trace(payload, messages, user, headers=headers)
             if out is not None:
                 return out
             return self._passthrough(raw_request, "direct_trace fallback",
@@ -289,7 +337,7 @@ class Router:
 
         if ("program_aided" in self.cfg.modes and self._is_solver_request(user)
                 and self._single_turn_no_system(messages)):
-            out = self._program_aided(payload, user)
+            out = self._program_aided(payload, user, headers=headers)
             if out is not None:
                 return out
             return self._passthrough(raw_request, "program_aided fallback",
@@ -330,7 +378,7 @@ class Router:
 
     # -- Route A ----------------------------------------------------------- #
     def _direct_trace(self, payload: Dict[str, Any], messages: List[Dict[str, Any]],
-                      user: str) -> Optional[Outcome]:
+                      user: str, headers: Optional[Dict[str, str]] = None) -> Optional[Outcome]:
         code = _extract_code(user)
         cert = sandbox.execute(code, mode="direct_trace")
         if not cert.ok or not cert.stdout.strip():
@@ -348,7 +396,7 @@ class Router:
         req_max = payload.get("max_tokens") or payload.get("max_completion_tokens")
         max_tokens = min(int(req_max), self.cfg.cert_max_tokens) if isinstance(req_max, int) else self.cfg.cert_max_tokens
         try:
-            resp = self._chat(payload, fmt_msgs, max_tokens, extra)
+            resp = self._chat(payload, fmt_msgs, max_tokens, extra, headers=headers)
         except UpstreamError:
             return None
 
@@ -365,7 +413,8 @@ class Router:
                        reason="verified trace output")
 
     # -- Route B ----------------------------------------------------------- #
-    def _program_aided(self, payload: Dict[str, Any], user: str) -> Optional[Outcome]:
+    def _program_aided(self, payload: Dict[str, Any], user: str,
+                       headers: Optional[Dict[str, str]] = None) -> Optional[Outcome]:
         json_req = bool(JSON_RE.search(user))
         json_note = " (valid JSON only)" if json_req else ""
         history: List[Dict[str, Any]] = [{
@@ -377,7 +426,7 @@ class Router:
         for turn in range(1 + max(0, self.cfg.max_repairs)):
             attempts += 1
             try:
-                resp = self._chat(payload, history, self.cfg.synth_max_tokens)
+                resp = self._chat(payload, history, self.cfg.synth_max_tokens, headers=headers)
             except UpstreamError:
                 return None
             _add_usage(usage, resp)

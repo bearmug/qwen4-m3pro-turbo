@@ -152,7 +152,7 @@ struct MtpHead::Impl {
     id<MTLComputePipelineState> pso_requant_lm_q3 = nil, pso_g1_q3 = nil;
     bool use_q4_lm = true;  // default 4-bit draft lm_head; QWEN4_DRAFT_LM_BITS=3 -> 3-bit
     id<MTLComputePipelineState> pso_am2_remap = nil;
-    id<MTLComputePipelineState> pso_top1 = nil, pso_top2 = nil, pso_sample = nil;
+    id<MTLComputePipelineState> pso_top1 = nil, pso_top2 = nil, pso_top2_sf = nil, pso_sample = nil;
     id<MTLComputePipelineState> pso_gemm_prefill = nil, pso_qsdpa_prefill = nil, pso_mrouter8 = nil;
     id<MTLComputePipelineState> pso_gemm_prefill_q0 = nil, pso_gemm_prefill_q4 = nil, pso_gemm_prefill_q5 = nil,
                                 pso_gemm_prefill_q6 = nil, pso_gemm_prefill_q8 = nil;
@@ -164,7 +164,41 @@ struct MtpHead::Impl {
                                 pso_m_prefix64 = nil, pso_m_scatter = nil, pso_m_gu_q4 = nil, pso_m_dn_q4 = nil,
                                 pso_m_gu_bf16_q4 = nil, pso_m_dn_bf16_q4 = nil, pso_m_shsw = nil, pso_m_sh_gu_q8 = nil,
                                 pso_m_sh_gu_bf16_q8 = nil, pso_m_sh_egate = nil, pso_m_red = nil;
-    uint32_t draft_N = 0, remap_cut = 0;
+    uint32_t draft_N = 0, remap_cut = 0, spec_count = 0;
+    bool tier_auto = false, tier_pinned_full = false, using_full_trunk_lm = false;
+    DraftVocabTier tier_init = DraftVocabTier::T64K;
+    DraftVocabTier tier = DraftVocabTier::T64K;
+    uint32_t vocab_switches = 0;
+    uint8_t win[64]{};
+    uint32_t win_pos = 0, win_len = 0, miss64 = 0, miss98 = 0;
+    void apply_tier() {
+        switch (tier) {
+            case DraftVocabTier::T64K:
+                draft_N = 65536u + spec_count;
+                remap_cut = spec_count;
+                using_full_trunk_lm = false;
+                break;
+            case DraftVocabTier::T98K:
+                draft_N = 98304u + spec_count;
+                remap_cut = spec_count;
+                using_full_trunk_lm = false;
+                break;
+            case DraftVocabTier::TFull:
+                draft_N = sh.lm_N;
+                remap_cut = 0u;
+                using_full_trunk_lm = !tier_pinned_full && (sh.lm_N > kBpeSpecialBase);
+                break;
+        }
+    }
+    void reset_vocab_monitor() {
+        std::memset(win, 0, sizeof(win));
+        win_pos = 0;
+        win_len = 0;
+        miss64 = 0;
+        miss98 = 0;
+        tier = tier_init;
+        apply_tier();
+    }
     GpuBuffer draft_lm_w, draft_lm_s, draft_lm_b;
 
     // weights
@@ -573,8 +607,9 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
     I.pso_am2_remap = P("mtp_verify.metal", "argmax_stage2_remap");
     I.pso_top1 = P("mtp_verify.metal", "topk32_remap_stage1");
     I.pso_top2 = P("mtp_verify.metal", "topk32_remap_stage2");
+    I.pso_top2_sf = P("mtp_verify.metal", "topk32_specfirst_stage2");
     I.pso_sample = P("mtp_verify.metal", "sample_top32_gpu");
-    if (!I.pso_top1 || !I.pso_top2 || !I.pso_sample) return false;
+    if (!I.pso_top1 || !I.pso_top2 || !I.pso_top2_sf || !I.pso_sample) return false;
     I.pso_g1_q4_g64 = P("mtp_verify.metal", "qmm_gemv_q4_m1_g64");
     I.pso_requant_lm_q3 = P("mtp_verify.metal", "requant_lm_q6_to_q3");
     I.pso_g1_q3 = P("mtp_verify.metal", "qmm_gemv_q3_m1");
@@ -708,29 +743,51 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
     I.lm_head.b = shared.lm_b;
 
     // ---- draft-only low-bit (group 64) lm_head (requantized once from the exact 6-bit weights; main engine untouched) ----
-    // BPE-frequency shortlist: rows [0, remap_cut) + special rows [kBpeSpecialBase, lm_N) packed after the cut.
+    // BPE-frequency shortlist with specials FIRST: rows [0, spec_count) hold [kBpeSpecialBase, lm_N),
+    // followed by BPE [0, max_cut). Packing specials first lets T64K and T98K share one 98K buffer,
+    // while dynamic TFull escalation falls back to zero-copy trunk I.lm_head (`pso_g1_q6`).
+    I.spec_count = (shared.lm_N > kBpeSpecialBase) ? (shared.lm_N - kBpeSpecialBase) : 0u;
+    uint32_t alloc_draft_N = shared.lm_N;
+    uint32_t alloc_pad = 0u;
     {
         const char* env_v = std::getenv("QWEN4_DRAFT_VOCAB");
         if (shared.lm_N <= kBpeSpecialBase || (env_v && std::strcmp(env_v, "full") == 0)) {
-            I.draft_N = shared.lm_N;
-            I.remap_cut = 0u;
+            I.tier_auto = false;
+            I.tier_pinned_full = true;
+            I.tier_init = DraftVocabTier::TFull;
+            alloc_draft_N = shared.lm_N;
+            alloc_pad = 0u;
         } else if (env_v && std::strcmp(env_v, "64k") == 0) {
-            I.remap_cut = 65536u;
-            I.draft_N = I.remap_cut + (shared.lm_N - kBpeSpecialBase);
+            I.tier_auto = false;
+            I.tier_pinned_full = false;
+            I.tier_init = DraftVocabTier::T64K;
+            alloc_draft_N = 65536u + I.spec_count;
+            alloc_pad = I.spec_count;
+        } else if (env_v && std::strcmp(env_v, "98k") == 0) {
+            I.tier_auto = false;
+            I.tier_pinned_full = false;
+            I.tier_init = DraftVocabTier::T98K;
+            alloc_draft_N = 98304u + I.spec_count;
+            alloc_pad = I.spec_count;
         } else {
-            I.remap_cut = 98304u;
-            I.draft_N = I.remap_cut + (shared.lm_N - kBpeSpecialBase);
+            I.tier_auto = true;
+            I.tier_pinned_full = false;
+            I.tier_init = (env_v && std::strcmp(env_v, "auto64") == 0) ? DraftVocabTier::T64K : DraftVocabTier::T98K;
+            alloc_draft_N = 98304u + I.spec_count;
+            alloc_pad = I.spec_count;
         }
+        I.tier = I.tier_init;
+        I.apply_tier();
     }
     if (shared.lm_bits != 6u || shared.lm_gs_shift != 6u || I.lm_head.K != 2048u) {
         *e = "MtpHead: draft lm_head requant requires 6-bit, group 64, K == 2048";
         return false;
     }
     {
-        const size_t w_bytes = static_cast<size_t>(I.draft_N) * (I.use_q4_lm ? 256u : 192u) * 4u;
+        const size_t w_bytes = static_cast<size_t>(alloc_draft_N) * (I.use_q4_lm ? 256u : 192u) * 4u;
         I.draft_lm_w = ctx.alloc_buffer(w_bytes);
-        I.draft_lm_s = ctx.alloc_buffer(static_cast<size_t>(I.draft_N) * 32 * 2);
-        I.draft_lm_b = ctx.alloc_buffer(static_cast<size_t>(I.draft_N) * 32 * 2);
+        I.draft_lm_s = ctx.alloc_buffer(static_cast<size_t>(alloc_draft_N) * 32 * 2);
+        I.draft_lm_b = ctx.alloc_buffer(static_cast<size_t>(alloc_draft_N) * 32 * 2);
     }
     if (!I.draft_lm_w.ok() || !I.draft_lm_s.ok() || !I.draft_lm_b.ok()) {
         *e = "MtpHead: draft lm_head alloc failed";
@@ -738,14 +795,14 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
     }
     {
         RequantLmParams rp{};
-        rp.N = I.draft_N;
+        rp.N = alloc_draft_N;
         rp.K = I.lm_head.K;
         rp.w_rem = shared.lm_w.byte_rem;
         rp.s_rem = shared.lm_s.byte_rem;
         rp.b_rem = shared.lm_b.byte_rem;
         rp.w_stride_u32 = shared.lm_w_stride;
         rp.s_stride_u16 = shared.lm_s_stride;
-        rp.pad = I.remap_cut;
+        rp.pad = alloc_pad;
         Metal4Batch req_batch;
         if (!req_batch.init(&ctx, 4096, e)) return false;
         if (!req_batch.begin(e)) return false;
@@ -755,7 +812,7 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
                I.use_q4_lm ? I.pso_requant_lm : I.pso_requant_lm_q3,
                {shared.lm_w.gpu_address, shared.lm_s.gpu_address, shared.lm_b.gpu_address, A(I.draft_lm_w),
                 A(I.draft_lm_s), A(I.draft_lm_b)},
-               &rp, sizeof(rp), MTLSizeMake((static_cast<size_t>(I.draft_N) * 32u + 255u) / 256u, 1, 1),
+               &rp, sizeof(rp), MTLSizeMake((static_cast<size_t>(alloc_draft_N) * 32u + 255u) / 256u, 1, 1),
                MTLSizeMake(256, 1, 1));
         if (!I.ok) {
             *e = I.enc_err;
@@ -814,8 +871,8 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
     fb(I.m_sact, static_cast<size_t>(kMaxM) * 512);
     fb(I.m_sscale, kMaxM);
     fb(I.final_mixed, kHid);
-    fb(I.logits, I.draft_N);  // lm_head only runs for M == 1
-    I.top32_partial = ctx.alloc_buffer(top32_parts(I.draft_N) * kTop32PartialStride * sizeof(TopKItem));
+    fb(I.logits, shared.lm_N);  // allocate full vocab so dynamic tier escalation to TFull is bounded
+    I.top32_partial = ctx.alloc_buffer(top32_parts(shared.lm_N) * kTop32PartialStride * sizeof(TopKItem));
     I.top32_out = ctx.alloc_buffer(kTop32 * sizeof(TopKItem));
     I.top32_saved = ctx.alloc_buffer(8 * kTop32 * sizeof(TopKItem));  // one slot per draft step (K <= 5)
     all_ok = all_ok && I.top32_partial.ok() && I.top32_out.ok() && I.top32_saved.ok();
@@ -846,12 +903,91 @@ bool MtpHead::init(MetalCtx& ctx, const SafetensorsModel& model, const MtpShared
     return true;
 }
 
-void MtpHead::reset() { p_->offset = 0; }
+void MtpHead::reset() {
+    p_->offset = 0;
+    p_->vocab_switches = 0;
+    p_->reset_vocab_monitor();
+}
 uint32_t MtpHead::offset() const { return p_->offset; }
 void MtpHead::set_offset(uint32_t off) { p_->offset = off; }
+void MtpHead::reset_vocab_monitor() { p_->reset_vocab_monitor(); }
+uint32_t MtpHead::active_draft_vocab() const { return p_->draft_N; }
+uint32_t MtpHead::vocab_switches() const { return p_->vocab_switches; }
+DraftLmView MtpHead::draft_lm_view() const {
+    const Impl& I = *p_;
+    DraftLmView v{};
+    if (!I.ctx) return v;
+    v.spec_base = kBpeSpecialBase;
+    v.N = I.draft_N;
+    v.remap_cut = I.remap_cut;
+    v.gs_shift = 6u;
+    if (I.using_full_trunk_lm) {
+        v.w = I.lm_head.w;
+        v.s = I.lm_head.s;
+        v.b = I.lm_head.b;
+        v.bits = I.lm_head.bits;
+        v.gs_shift = I.lm_head.gs_shift;
+        v.w_stride = I.lm_head.w_stride;
+        v.s_stride = I.lm_head.s_stride;
+    } else {
+        auto view_of = [](const GpuBuffer& buf) {
+            TensorGpuView tv{};
+            tv.buf = buf.buf;
+            tv.gpu_address = buf.gpu_address();
+            tv.byte_rem = 0;
+            tv.nbytes = buf.size;
+            tv.ok = buf.ok();
+            return tv;
+        };
+        v.w = view_of(I.draft_lm_w);
+        v.s = view_of(I.draft_lm_s);
+        v.b = view_of(I.draft_lm_b);
+        v.bits = I.use_q4_lm ? 4u : 3u;
+        v.w_stride = I.use_q4_lm ? 256u : 192u;
+        v.s_stride = 32u;
+    }
+    return v;
+}
+
+void MtpHead::observe_tokens(const int32_t* toks, size_t n) {
+    Impl& I = *p_;
+    if (!toks || n == 0 || !I.tier_auto) return;
+    for (size_t i = 0; i < n; ++i) {
+        const int32_t t = toks[i];
+        if (t < 0 || static_cast<uint32_t>(t) >= I.sh.lm_N) continue;
+        const uint32_t u = static_cast<uint32_t>(t);
+        const uint8_t f = (u < kBpeSpecialBase) ? static_cast<uint8_t>((u >= 65536u ? 1u : 0u) | (u >= 98304u ? 2u : 0u)) : 0u;
+        if (I.win_len == 64u) {
+            const uint8_t old = I.win[I.win_pos];
+            I.miss64 -= (old & 1u);
+            I.miss98 -= ((old >> 1) & 1u);
+        } else {
+            ++I.win_len;
+        }
+        I.win[I.win_pos] = f;
+        I.win_pos = (I.win_pos + 1u) & 63u;
+        I.miss64 += (f & 1u);
+        I.miss98 += ((f >> 1) & 1u);
+        const DraftVocabTier prev = I.tier;
+        if (I.tier == DraftVocabTier::T64K) {
+            if (I.miss98 >= 6u) I.tier = DraftVocabTier::TFull;
+            else if (I.win_len >= 16u && I.miss64 >= 3u) I.tier = DraftVocabTier::T98K;
+        } else if (I.tier == DraftVocabTier::T98K) {
+            if (I.miss98 >= 6u) I.tier = DraftVocabTier::TFull;
+            else if (I.tier_init == DraftVocabTier::T64K && I.win_len == 64u && I.miss64 == 0u) I.tier = DraftVocabTier::T64K;
+        } else {
+            if (I.tier_init == DraftVocabTier::T64K && I.win_len == 64u && I.miss64 == 0u) I.tier = DraftVocabTier::T64K;
+            else if (I.win_len == 64u && I.miss98 <= 1u) I.tier = DraftVocabTier::T98K;
+        }
+        if (I.tier != prev) {
+            ++I.vocab_switches;
+            I.apply_tier();
+        }
+    }
+}
 
 SparseDist MtpHead::read_sparse_distribution(const SamplingParams& sp) const {
-    return build_sparse_distribution(static_cast<const TopKItem*>(p_->top32_out.data()), kTop32, sp, p_->draft_N);
+    return build_sparse_distribution(static_cast<const TopKItem*>(p_->top32_out.data()), kTop32, sp, p_->sh.lm_N);
 }
 
 void MtpHead::read_top32_raw(int32_t* ids, float* vals) const {
@@ -866,7 +1002,8 @@ CandidateDist MtpHead::read_full_distribution(const SamplingParams& sp) const {
     auto dist = build_distribution(static_cast<const float*>(p_->logits.data()), p_->draft_N, sp);
     if (p_->remap_cut != 0u) {
         for (Candidate& c : dist.items) {
-            if (static_cast<uint32_t>(c.id) >= p_->remap_cut) c.id += kBpeSpecialBase - p_->remap_cut;
+            const uint32_t u = static_cast<uint32_t>(c.id);
+            c.id = (u < p_->remap_cut) ? static_cast<int32_t>(kBpeSpecialBase + u) : static_cast<int32_t>(u - p_->remap_cut);
         }
     }
     return dist;
@@ -1296,7 +1433,25 @@ bool MtpHead::encode_step(Metal4Batch& batch, uint32_t M, uint64_t h_in_addr, ui
     // 8. optional logits, compact candidates, or greedy token
     if (output != DraftOutput::None) {
         I.enc_hc(batch, 1, I.mixer, h_out_addr, A(I.hyper_a), false, A(I.final_mixed));
-        {
+        if (I.using_full_trunk_lm) {
+            QmmParams q{};
+            q.M = 1;
+            q.K = kHid;
+            q.N = I.lm_head.N;
+            q.bits = I.lm_head.bits;
+            q.gs_shift = I.lm_head.gs_shift;
+            q.w_rem = I.lm_head.w.byte_rem;
+            q.s_rem = I.lm_head.s.byte_rem;
+            q.b_rem = I.lm_head.b.byte_rem;
+            q.w_stride_u32 = I.lm_head.w_stride;
+            q.s_stride_u16 = I.lm_head.s_stride;
+            q.expert_offset_rows = 0;
+            q._pad = 0;
+            I.disp(batch, "qmm_gemv_q6_m1(full_lm)", I.pso_g1_q6,
+                   {A(I.final_mixed), I.lm_head.w.gpu_address, I.lm_head.s.gpu_address, I.lm_head.b.gpu_address,
+                    A(I.logits)},
+                   &q, sizeof(q), MTLSizeMake((I.draft_N + 7u) / 8u, 1, 1), MTLSizeMake(128, 1, 1));
+        } else {
             QmmParams q{};
             q.M = 1;
             q.K = kHid;
@@ -1321,7 +1476,7 @@ bool MtpHead::encode_step(Metal4Batch& batch, uint32_t M, uint64_t h_in_addr, ui
             I.disp(batch, "argmax_stage1", I.pso_am1, {A(I.logits), A(I.part_val), A(I.part_idx)}, &ap, sizeof(ap),
                    MTLSizeMake(256, 1, 1), MTLSizeMake(256, 1, 1));
             I.barrier(batch);
-            ArgmaxRemapParams rmp{I.remap_cut, kBpeSpecialBase, 0u, 0u};
+            ArgmaxRemapParams rmp{I.remap_cut, kBpeSpecialBase, 1u, 0u};
             I.disp(batch, "argmax_stage2_remap", I.pso_am2_remap,
                    {A(I.part_val), A(I.part_idx), out_tok_addr, A(I.out_val)}, &rmp, sizeof(rmp),
                    MTLSizeMake(1, 1, 1), MTLSizeMake(256, 1, 1));
@@ -1333,7 +1488,7 @@ bool MtpHead::encode_step(Metal4Batch& batch, uint32_t M, uint64_t h_in_addr, ui
             I.disp(batch, "topk32_remap_stage1", I.pso_top1, {A(I.logits), A(I.top32_partial)}, &tp, sizeof(tp),
                    MTLSizeMake(tp.parts, 1, 1), tg);
             I.barrier(batch);
-            I.disp(batch, "topk32_remap_stage2", I.pso_top2, {A(I.top32_partial), A(I.top32_out), A(I.logits)},
+            I.disp(batch, "topk32_specfirst_stage2", I.pso_top2_sf, {A(I.top32_partial), A(I.top32_out), A(I.logits)},
                    &tp, sizeof(tp), MTLSizeMake(1, 1, 1), tg);
         }
     }
@@ -1373,7 +1528,7 @@ bool MtpHead::encode_step_sampled_gpu(Metal4Batch& batch, uint64_t h_in_addr, ui
 
 SparseDist MtpHead::read_saved_sparse(uint32_t saved_slot, const SamplingParams& sp) const {
     const TopKItem* items = static_cast<const TopKItem*>(p_->top32_saved.data()) + size_t(saved_slot) * kTop32;
-    return build_sparse_distribution(items, kTop32, sp, p_->draft_N);
+    return build_sparse_distribution(items, kTop32, sp, p_->sh.lm_N);
 }
 
 }  // namespace qwen4

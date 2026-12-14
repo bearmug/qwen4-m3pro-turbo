@@ -140,24 +140,35 @@ kernel void gdn_recurrent_step(
         const float bt = beta[t * GDN_HV + hv];
         const float vt = conv_out[t * GDN_CONV_DIM + 4096u + hv * GDN_D + dv];
         float kr[4], qr[4];
+        #pragma unroll
         for (uint i = 0; i < 4u; ++i) {
             kr[i] = k_norm[kq + 32u * i];
-            qr[i] = q_norm[kq + 32u * i];
+            qr[i] = (p._pad0 == 0u) ? q_norm[kq + 32u * i] : 0.0f;
         }
         float part = 0.0f;
+        #pragma unroll
         for (uint i = 0; i < 4u; ++i) {
             s[i] *= gt;
             part += s[i] * kr[i];
         }
         const float kv_mem = simd_sum(part);
         const float delta = (vt - kv_mem) * bt;
-        float part_y = 0.0f;
-        for (uint i = 0; i < 4u; ++i) {
-            s[i] += kr[i] * delta;
-            part_y += s[i] * qr[i];
+        if (p._pad0 == 0u) {
+            float part_y = 0.0f;
+            #pragma unroll
+            for (uint i = 0; i < 4u; ++i) {
+                s[i] += kr[i] * delta;
+                part_y += s[i] * qr[i];
+            }
+            const float yv = simd_sum(part_y);
+            if (lane == 0u) y[(t * GDN_HV + hv) * GDN_D + dv] = yv;
+        } else {
+            // Rollback state-only replay (enc_rb_batch): neither q_norm nor unused y is needed.
+            #pragma unroll
+            for (uint i = 0; i < 4u; ++i) {
+                s[i] += kr[i] * delta;
+            }
         }
-        const float yv = simd_sum(part_y);
-        if (lane == 0u) y[(t * GDN_HV + hv) * GDN_D + dv] = yv;
     }
 
     for (uint i = 0; i < 4u; ++i) state_out[s_base + lane + 32u * i] = s[i];

@@ -19,11 +19,11 @@ try:
 except ImportError:
     import router as router_mod  # type: ignore
 
-FORWARD_REQ_HEADERS = ("Content-Type", "Authorization", "Accept")
+FORWARD_REQ_HEADERS = ("Content-Type", "Authorization", "Accept", "X-oMLX-Cache-Store", "Cache-Control")
 UPSTREAM_TIMEOUT_S = 300.0
 
 
-def _sse_bytes(completion: Dict[str, Any]) -> bytes:
+def _sse_bytes(completion: Dict[str, Any], include_usage: bool = True) -> bytes:
     """Render a certified completion as a minimal OpenAI-style SSE stream."""
     base = {
         "id": completion["id"], "object": "chat.completion.chunk",
@@ -34,6 +34,8 @@ def _sse_bytes(completion: Dict[str, Any]) -> bytes:
                                  "finish_reason": None}],
                  x_execution_certificate=completion.get("x_execution_certificate"))
     last = dict(base, choices=[{"index": 0, "delta": {}, "finish_reason": "stop"}])
+    if include_usage and completion.get("usage") is not None:
+        last["usage"] = completion["usage"]
     return (f"data: {json.dumps(first)}\n\n"
             f"data: {json.dumps(last)}\n\n"
             "data: [DONE]\n\n").encode("utf-8")
@@ -59,7 +61,12 @@ def make_handler(router: router_mod.Router, upstream: str):
             self.wfile.write(body)
 
         def _forward_headers(self) -> Dict[str, str]:
-            return {h: self.headers[h] for h in FORWARD_REQ_HEADERS if self.headers.get(h)}
+            out: Dict[str, str] = {}
+            for h in FORWARD_REQ_HEADERS:
+                vals = self.headers.get_all(h)
+                if vals:
+                    out[h] = ", ".join(vals)
+            return out
 
         def _proxy(self, method: str, path: str, body: Optional[bytes]) -> Tuple[int, str, bytes]:
             req = urllib.request.Request(upstream + path, data=body, method=method,
@@ -132,7 +139,7 @@ def make_handler(router: router_mod.Router, upstream: str):
             except ValueError:
                 payload = None
             try:
-                outcome = router.route(payload, raw)
+                outcome = router.route(payload, raw, headers=self._forward_headers())
             except Exception as exc:  # never fail a request because certification broke
                 sys.stderr.write(f"[exec-certified] router error, passthrough: {exc!r}\n")
                 outcome = router_mod.Outcome(mode="passthrough", raw_request=raw,
@@ -142,7 +149,13 @@ def make_handler(router: router_mod.Router, upstream: str):
                 return self._relay("POST", self.path, outcome.raw_request)
 
             if isinstance(payload, dict) and payload.get("stream"):
-                body = _sse_bytes(outcome.completion)
+                stream_options = payload.get("stream_options")
+                include_usage = (
+                    stream_options.get("include_usage", True) is not False
+                    if isinstance(stream_options, dict)
+                    else True
+                )
+                body = _sse_bytes(outcome.completion, include_usage=include_usage)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Content-Length", str(len(body)))

@@ -13,9 +13,13 @@ int main(int argc, char** argv) {
         std::string err;
         qwen4::Qwen4Engine eng;
         const char* model_dir = qwen4::test_model_dir();
-        const char* prompt_path = (argc > 1 && argv[1][0])
-            ? argv[1]
-            : qwen4::test_golden_smoke_prompt();
+        bool all_m = false;
+        const char* prompt_arg = nullptr;
+        for (int i = 1; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--all-m") == 0) all_m = true;
+            else if (!prompt_arg && argv[i][0]) prompt_arg = argv[i];
+        }
+        const char* prompt_path = prompt_arg ? prompt_arg : qwen4::test_golden_smoke_prompt();
         if (!eng.init(model_dir, std::string(QWEN4_SHADERS_DIR), 4096, &err)) {
             std::printf("init failed: %s\n", err.c_str());
             return 1;
@@ -35,12 +39,31 @@ int main(int argc, char** argv) {
         } else {
             std::memcpy(ids.data(), arr.raw.data(), ids.size() * 4);
         }
-        std::string rep;
-        if (!eng.profile_b4(ids.data(), ids.size(), &rep, &err)) {
-            std::printf("profile_b4 failed: %s\n", err.c_str());
-            return 1;
+        std::vector<std::string> ms;
+        if (all_m) {
+            ms = {"1", "4", "8"};
+        } else {
+            const char* env_m = std::getenv("QWEN4_PROF_M");
+            if (env_m && std::strchr(env_m, ',')) {
+                std::string cur;
+                for (const char* c = env_m; *c; ++c) {
+                    if (*c == ',') { if (!cur.empty()) ms.push_back(cur); cur.clear(); }
+                    else cur.push_back(*c);
+                }
+                if (!cur.empty()) ms.push_back(cur);
+            } else {
+                ms.push_back((env_m && env_m[0]) ? env_m : "4");
+            }
         }
-        std::printf("%s", rep.c_str());
+        for (const std::string& m : ms) {
+            ::setenv("QWEN4_PROF_M", m.c_str(), 1);
+            std::string rep;
+            if (!eng.profile_b4(ids.data(), ids.size(), &rep, &err)) {
+                std::printf("profile_b4 (M=%s) failed: %s\n", m.c_str(), err.c_str());
+                return 1;
+            }
+            std::printf("%s\n", rep.c_str());
+        }
         return 0;
     }
 }

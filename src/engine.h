@@ -37,6 +37,11 @@ struct SpecStats {
     double rollback_ms = 0.0;
     double total_ms = 0.0;
     double sampling_ms = 0.0;  // host time spent building distributions and drawing/accepting tokens
+    uint32_t lookup_rounds = 0;
+    uint32_t lookup_proposed = 0;
+    uint32_t lookup_accepted = 0;
+    uint32_t vocab_switches = 0;
+    uint32_t active_draft_vocab = 0;
 };
 
 // One on-policy MTP-distillation training record (see tools/dump_mtp_traces.mm for the binary layout).

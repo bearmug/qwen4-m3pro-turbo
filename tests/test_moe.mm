@@ -292,7 +292,8 @@ static void deq_row(const TensorInfo* w, const TensorInfo* s, const TensorInfo* 
 }
 
 static void cpu_moe(const SafetensorsModel& model, int L, const float* x, uint32_t M, std::vector<float>& out,
-                    std::vector<int>& idx, std::vector<float>& wts, std::vector<float>& logits) {
+                    std::vector<int>& idx, std::vector<float>& wts, std::vector<float>& logits,
+                    float modes_tau = 0.0f, uint32_t modes_min_k = TOPK, bool modes_renorm = false) {
     std::string pre = "language_model.model.layers." + std::to_string(L) + ".mlp.";
     auto T = [&](const std::string& n) { return model.find(pre + n); };
     out.assign(size_t(M) * HID, 0.f);
@@ -328,12 +329,25 @@ static void cpu_moe(const SafetensorsModel& model, int L, const float* x, uint32
         std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return pr[a] > pr[b]; });
         double s8 = 0;
         for (uint32_t k = 0; k < TOPK; ++k) s8 += pr[order[k]];
+        bool keep_mask[TOPK];
+        double kept_sum = 0.0;
+        for (uint32_t k = 0; k < TOPK; ++k) {
+            const double w_raw = pr[order[k]] / s8;
+            const bool keep = (modes_tau <= 0.0f) || (k < modes_min_k) || (float(w_raw) >= modes_tau);
+            keep_mask[k] = keep;
+            if (keep) kept_sum += w_raw;
+        }
         std::vector<double> acc(HID, 0.0);
         for (uint32_t k = 0; k < TOPK; ++k) {
             int e = order[k];
-            double w = pr[e] / s8;
+            double w = 0.0;
+            if (keep_mask[k]) {
+                const double w_raw = pr[e] / s8;
+                w = (modes_tau > 0.0f && modes_renorm) ? (w_raw / std::max(kept_sum, 1e-12)) : w_raw;
+            }
             idx[m * TOPK + k] = e;
             wts[m * TOPK + k] = float(w);
+            if (!keep_mask[k]) continue;
             std::vector<float> act(INTER);
             for (uint32_t r = 0; r < INTER; ++r) {
                 deq_row(gate_w, gate_s, gate_b, size_t(e) * INTER + r, HID, 3, 64, row);
@@ -457,6 +471,139 @@ int main() {
             CHECK(ok, "L39 M=%u run_moe failed", M);
             if (!ok) return 1;
             compare_case("L39 synth", M, B, ri, rw, ro, &rl, true);
+        }
+
+        // ---- fused M=8 verify parity (L0 & L39 synth, covers shared-expert & multi-token union >2) ----
+        {
+            id<MTLComputePipelineState> p_r8 = ctx.pipeline("mtp_verify.metal", "moe_router_logits_m8", &err);
+            id<MTLComputePipelineState> p_s8 = ctx.pipeline("mtp_verify.metal", "moe_shared_gate_up_q8_m8", &err);
+            id<MTLComputePipelineState> p_g8 = ctx.pipeline("mtp_verify.metal", "moe_gate_up_swiglu_q3_m8", &err);
+            id<MTLComputePipelineState> p_d8 = ctx.pipeline("mtp_verify.metal", "moe_down_fused_m8", &err);
+            CHECK(p_r8 && p_s8 && p_g8 && p_d8, "load m8 MoE pipelines: %s", err.c_str());
+            if (p_r8 && p_s8 && p_g8 && p_d8) {
+                for (int L : {0, 39}) {
+                    constexpr uint32_t M = 8u;
+                    std::vector<float> x(size_t(M) * HID);
+                    uint32_t st = 0xCAFEBABEu + uint32_t(L);
+                    for (float& v : x) {
+                        st = st * 1664525u + 1013904223u;
+                        v = (float(st >> 8) / float(1 << 24)) * 2.0f - 1.0f;
+                    }
+                    std::vector<float> ro, rw, rl;
+                    std::vector<int> ri;
+                    cpu_moe(model, L, x.data(), M, ro, ri, rw, rl);
+                    std::memcpy(B.x.data(), x.data(), size_t(M) * HID * 4);
+                    std::memset(B.out.data(), 0, size_t(M) * HID * 4);
+                    std::memset(B.act.data(), 0xFF, B.act.size);
+                    CHECK(batch.begin(&err), "m8 begin");
+                    HParams hp{};
+                    std::memcpy(hp.t, layers[L].t, sizeof(hp.t));
+                    hp.M = M;
+                    hp.u_max = TOPK * M;
+                    uint64_t up = batch.alloc_uniform(&hp, sizeof(hp));
+                    bool ok = (up != 0);
+                    {
+                        uint64_t a[] = {B.x.gpu_address(), B.logits.gpu_address(), up};
+                        ok &= batch.dispatch(p_r8, a, 3, MTLSizeMake(64, 1, 1), MTLSizeMake(128, 1, 1));
+                    }
+                    {
+                        uint64_t a[] = {B.x.gpu_address(), B.s_act.gpu_address(), B.s_scale.gpu_address(), up};
+                        ok &= batch.dispatch(p_s8, a, 4, MTLSizeMake(129, 1, 1), MTLSizeMake(128, 1, 1));
+                    }
+                    batch.barrier();
+                    {
+                        uint64_t a[] = {B.logits.gpu_address(), B.tk_idx.gpu_address(), B.tk_w.gpu_address(),
+                                        B.uniq.gpu_address(),   B.union_w.gpu_address(), B.nuniq.gpu_address(), up};
+                        ok &= batch.dispatch(pso.select, a, 7, MTLSizeMake(1, 1, 1), MTLSizeMake(256, 1, 1));
+                    }
+                    batch.barrier();
+                    {
+                        uint64_t a[] = {B.uniq.gpu_address(), B.nuniq.gpu_address(), B.x.gpu_address(),
+                                        B.act.gpu_address(),  up,                    B.union_w.gpu_address()};
+                        ok &= batch.dispatch(p_g8, a, 6, MTLSizeMake(128, hp.u_max, 1), MTLSizeMake(128, 1, 1));
+                    }
+                    batch.barrier();
+                    {
+                        uint64_t a[] = {B.uniq.gpu_address(), B.nuniq.gpu_address(), B.union_w.gpu_address(),
+                                        B.act.gpu_address(),  B.s_act.gpu_address(), B.s_scale.gpu_address(),
+                                        B.out.gpu_address(),  up};
+                        ok &= batch.dispatch(p_d8, a, 8, MTLSizeMake(256, 1, 1), MTLSizeMake(64, 1, 1));
+                    }
+                    CHECK(ok && batch.end_and_wait(nullptr, &err), "L%d M=8 fused run: %s", L, err.c_str());
+                    char tag[32];
+                    std::snprintf(tag, sizeof(tag), "L%d fused_m8", L);
+                    compare_case(tag, M, B, ri, rw, ro, &rl, true);
+                }
+                // ---- MoDES pruning verification (M=8 fused, noren & renorm) ----
+                for (bool renorm : {false, true}) {
+                    for (int L : {0, 39}) {
+                        constexpr uint32_t M = 8u;
+                        constexpr float kTau = 0.09f;
+                        constexpr uint32_t kMinK = 4u;
+                        std::vector<float> x(size_t(M) * HID);
+                        uint32_t st = 0xDEADBEEFu + uint32_t(L) + (renorm ? 99u : 0u);
+                        for (float& v : x) {
+                            st = st * 1664525u + 1013904223u;
+                            v = (float(st >> 8) / float(1 << 24)) * 2.0f - 1.0f;
+                        }
+                        std::vector<float> ro, rw, rl;
+                        std::vector<int> ri;
+                        cpu_moe(model, L, x.data(), M, ro, ri, rw, rl, kTau, kMinK, renorm);
+                        std::set<uint32_t> expected_uniq;
+                        for (size_t i = 0; i < ri.size(); ++i)
+                            if (rw[i] != 0.0f) expected_uniq.insert(uint32_t(ri[i]));
+                        std::memcpy(B.x.data(), x.data(), size_t(M) * HID * 4);
+                        std::memset(B.out.data(), 0, size_t(M) * HID * 4);
+                        std::memset(B.act.data(), 0xFF, B.act.size);
+                        CHECK(batch.begin(&err), "modes begin");
+                        HParams hp{};
+                        std::memcpy(hp.t, layers[L].t, sizeof(hp.t));
+                        hp.M = M;
+                        hp.u_max = TOPK * M;
+                        std::memcpy(&hp.p0, &kTau, sizeof(float));
+                        hp.p1 = (renorm ? 16u : 0u) | kMinK;
+                        uint64_t up = batch.alloc_uniform(&hp, sizeof(hp));
+                        bool ok = (up != 0);
+                        {
+                            uint64_t a[] = {B.x.gpu_address(), B.logits.gpu_address(), up};
+                            ok &= batch.dispatch(p_r8, a, 3, MTLSizeMake(64, 1, 1), MTLSizeMake(128, 1, 1));
+                        }
+                        {
+                            uint64_t a[] = {B.x.gpu_address(), B.s_act.gpu_address(), B.s_scale.gpu_address(), up};
+                            ok &= batch.dispatch(p_s8, a, 4, MTLSizeMake(129, 1, 1), MTLSizeMake(128, 1, 1));
+                        }
+                        batch.barrier();
+                        {
+                            uint64_t a[] = {B.logits.gpu_address(), B.tk_idx.gpu_address(), B.tk_w.gpu_address(),
+                                            B.uniq.gpu_address(),   B.union_w.gpu_address(), B.nuniq.gpu_address(), up};
+                            ok &= batch.dispatch(pso.select, a, 7, MTLSizeMake(1, 1, 1), MTLSizeMake(256, 1, 1));
+                        }
+                        batch.barrier();
+                        {
+                            uint64_t a[] = {B.uniq.gpu_address(), B.nuniq.gpu_address(), B.x.gpu_address(),
+                                            B.act.gpu_address(),  up,                    B.union_w.gpu_address()};
+                            ok &= batch.dispatch(p_g8, a, 6, MTLSizeMake(128, hp.u_max, 1), MTLSizeMake(128, 1, 1));
+                        }
+                        batch.barrier();
+                        {
+                            uint64_t a[] = {B.uniq.gpu_address(), B.nuniq.gpu_address(), B.union_w.gpu_address(),
+                                            B.act.gpu_address(),  B.s_act.gpu_address(), B.s_scale.gpu_address(),
+                                            B.out.gpu_address(),  up};
+                            ok &= batch.dispatch(p_d8, a, 8, MTLSizeMake(256, 1, 1), MTLSizeMake(64, 1, 1));
+                        }
+                        CHECK(ok && batch.end_and_wait(nullptr, &err), "L%d MoDES run: %s", L, err.c_str());
+                        const uint32_t gpu_nu = reinterpret_cast<const uint32_t*>(B.nuniq.data())[0];
+                        const uint32_t* gpu_u = reinterpret_cast<const uint32_t*>(B.uniq.data());
+                        std::set<uint32_t> gpu_uset(gpu_u, gpu_u + std::min(gpu_nu, M * TOPK));
+                        CHECK(gpu_nu == expected_uniq.size() && gpu_uset == expected_uniq,
+                              "L%d MoDES(%s) unique mismatch: gpu_nu=%u cpu_nu=%zu",
+                              L, renorm ? "renorm" : "noren", gpu_nu, expected_uniq.size());
+                        char tag[40];
+                        std::snprintf(tag, sizeof(tag), "L%d MoDES_%s", L, renorm ? "renorm" : "noren");
+                        compare_case(tag, M, B, ri, rw, ro, &rl, true);
+                    }
+                }
+            }
         }
 
         // ---- benchmark: layer 0 MoE (warmup 5, 20 timed iterations) ----

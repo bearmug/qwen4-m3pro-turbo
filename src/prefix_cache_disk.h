@@ -24,6 +24,8 @@ struct PrefixSnapData {
   uint32_t mtp_offset = 0;
   std::vector<float> mtp_kc, mtp_vc;
   std::vector<uint16_t> mtp_ikc, mtp_bkeys;
+  uint32_t dflash_ctx_len = 0;
+  std::vector<uint16_t> dflash_kc, dflash_vc;
   size_t byte_size() const;
 };
 
@@ -34,7 +36,8 @@ class DiskPrefixCache {
                                             const std::string& lora_path = "",
                                             float lora_scale = 1.0f,
                                             const std::string& attn_override_path = "",
-                                            bool kv_q8 = false);
+                                            bool kv_q8 = false,
+                                            const std::string& dflash_dir = "");
 
   bool init(const std::string& dir, uint64_t fp, size_t max_bytes, std::string* err);
   bool save(const PrefixSnapData& s, double* ms, size_t* bytes, std::string* err);

@@ -102,12 +102,17 @@ kernel void moe_select_union(device const float* logits [[buffer(0)]],
                              uint lane [[thread_index_in_simdgroup]]) {
     threadgroup uint s_idx[64];
     threadgroup float s_w[64];     // un-normalized exp(l - max) of the selected experts
-    threadgroup float s_wn[64];    // normalized weights
+    threadgroup float s_wn[64];    // normalized (and optionally MoDES-pruned) weights
+    threadgroup uint s_keep[64];   // MoDES keep mask (1=keep, 0=prune)
     threadgroup uint s_first[64];
     threadgroup uint s_rank[64];
     threadgroup float s_uw[64 * 8];
 
     const uint M = p.M;
+    const bool modes_on = (p._p0 != 0u);
+    const float tau = modes_on ? as_type<float>(p._p0) : 0.0f;
+    const uint min_k = modes_on ? min(p._p1 & 15u, MOE_TOPK) : MOE_TOPK;
+    const bool renorm = modes_on && ((p._p1 & 16u) != 0u);
     for (uint i = tid; i < 64u * 8u; i += 256u) s_uw[i] = 0.0f;
 
     if (sg < M) {
@@ -142,16 +147,40 @@ kernel void moe_select_union(device const float* logits [[buffer(0)]],
     const uint nslots = M * MOE_TOPK;
     if (tid < nslots) {
         uint row = tid >> 3;
+        uint kslot = tid & 7u;
         float sum = 0.0f;
         for (uint k = 0; k < MOE_TOPK; ++k) sum += s_w[row * 8u + k];
         float w = s_w[tid] / sum;
-        s_wn[tid] = w;
+        uint keep = (!modes_on || (kslot < min_k) || (w >= tau)) ? 1u : 0u;
+        s_keep[tid] = keep;
+        s_wn[tid] = keep ? w : 0.0f;
         topk_idx[tid] = int(s_idx[tid]);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    if (tid < nslots) {
+        uint row = tid >> 3;
+        float w = s_wn[tid];
+        if (renorm) {
+            float full_sum = 0.0f;
+            float kept_sum = 0.0f;
+            for (uint k = 0; k < MOE_TOPK; ++k) {
+                float ek = s_w[row * 8u + k];
+                full_sum += ek;
+                if (s_keep[row * 8u + k] != 0u) kept_sum += ek;
+            }
+            float kept_norm = kept_sum / full_sum;
+            w = (s_keep[tid] != 0u) ? ((s_w[tid] / full_sum) / max(kept_norm, 1e-12f)) : 0.0f;
+            s_wn[tid] = w;
+        }
         topk_w[tid] = w;
-        uint e = s_idx[tid];
-        uint first = 1u;
-        for (uint j = 0; j < tid; ++j) {
-            if (s_idx[j] == e) first = 0u;
+        uint first = 0u;
+        if (s_keep[tid] != 0u) {
+            uint e = s_idx[tid];
+            first = 1u;
+            for (uint j = 0; j < tid; ++j) {
+                if (s_keep[j] != 0u && s_idx[j] == e) { first = 0u; break; }
+            }
         }
         s_first[tid] = first;
     }
@@ -164,11 +193,11 @@ kernel void moe_select_union(device const float* logits [[buffer(0)]],
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    if (tid < nslots) {
+    if (tid < nslots && s_keep[tid] != 0u) {
         uint e = s_idx[tid];
         uint u = 0u;
         for (uint j = 0; j <= tid; ++j) {
-            if (s_idx[j] == e && s_first[j] != 0u) { u = s_rank[j]; break; }
+            if (s_keep[j] != 0u && s_idx[j] == e && s_first[j] != 0u) { u = s_rank[j]; break; }
         }
         if (s_first[tid] != 0u) unique_experts[u] = e;
         s_uw[u * 8u + (tid >> 3)] = s_wn[tid];

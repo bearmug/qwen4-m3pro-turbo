@@ -1063,10 +1063,11 @@ int run_server(const ServerConfig& cfg) {
                     ? (static_cast<double>(spec_stats.tokens_emitted) / static_cast<double>(spec_stats.rounds))
                     : 1.0;
             std::fprintf(stderr,
-                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f\n",
+                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u samd=%u/%u/%ur vocab=%u sw=%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f\n",
                          prompt_ids.size(), cached_tokens, completion_tokens, prefill_tok_s, decode_tok_s,
-                         spec_stats.drafts_accepted, spec_stats.drafts_proposed, tok_per_cycle, spec_stats.rounds,
-                         restore_src, restore_disk_ms);
+                         spec_stats.drafts_accepted, spec_stats.drafts_proposed, spec_stats.lookup_accepted,
+                         spec_stats.lookup_proposed, spec_stats.lookup_rounds, spec_stats.active_draft_vocab,
+                         spec_stats.vocab_switches, tok_per_cycle, spec_stats.rounds, restore_src, restore_disk_ms);
             std::fflush(stderr);
         }
         ::close(cfd);

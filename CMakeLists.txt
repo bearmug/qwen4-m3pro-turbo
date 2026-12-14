@@ -18,10 +18,10 @@ set(Q4_OBJCXX_FLAGS ${Q4_COMMON_FLAGS} -fobjc-arc)
 # NOTE: shaders are compiled at RUNTIME (newLibraryWithSource:); `xcrun metal` is never invoked.
 set(QWEN4_SHADERS_DIR_PATH "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
 
-add_library(qwen4_core STATIC src/safetensors.cpp src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/engine.mm src/tokenizer.cpp src/server.mm src/prefix_cache_disk.cpp)
+add_library(qwen4_core STATIC src/safetensors.cpp src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/dflash.mm src/engine.mm src/tokenizer.cpp src/server.mm src/prefix_cache_disk.cpp)
 target_include_directories(qwen4_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(qwen4_core PRIVATE ${Q4_COMMON_FLAGS})
-set_source_files_properties(src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/engine.mm src/server.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/dflash.mm src/engine.mm src/server.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 # runtime shader path; metal_ctx.mm falls back to ./shaders if this directory is missing
 target_compile_definitions(qwen4_core PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}" QWEN4_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(qwen4_core PUBLIC "-framework Metal" "-framework Foundation")
@@ -85,6 +85,11 @@ target_compile_options(test_mtp_accept PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(test_mtp_accept PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
 target_link_libraries(test_mtp_accept PRIVATE qwen4_core)
 
+add_executable(test_samd_vocab tests/test_samd_vocab.mm)
+target_compile_options(test_samd_vocab PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(test_samd_vocab PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
+target_link_libraries(test_samd_vocab PRIVATE qwen4_core)
+
 add_executable(bench_b4_profile tests/bench_b4_profile.mm)
 target_compile_options(bench_b4_profile PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(bench_b4_profile PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
@@ -124,3 +129,8 @@ add_executable(test_lora tests/test_lora.mm)
 target_compile_options(test_lora PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(test_lora PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
 target_link_libraries(test_lora PRIVATE qwen4_core)
+
+add_executable(test_dflash tests/test_dflash.mm)
+target_compile_options(test_dflash PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(test_dflash PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
+target_link_libraries(test_dflash PRIVATE qwen4_core)

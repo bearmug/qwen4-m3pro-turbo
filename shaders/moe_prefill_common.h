@@ -592,7 +592,27 @@ inline void mp_dequant_16_tg_f16(device const uint* w, uint w_rem,
     const uint g = row_sb + (col0 >> gs_shift);
     const float sc = load_bf16_rem(s, s_rem, g);
     const float bi = load_bf16_rem(b, b_rem, g);
-    if (BITS == 4u) {
+    if (BITS == 3u) {
+        const uint k_half = (col0 >> 4) & 1u;
+        const uint wi = row_w + (col0 >> 5) * 3u + k_half;
+        const uint base_bit = k_half ? 16u : 0u;
+        uint uw[2];
+        mp_load_u32_window<2u>(w, w_rem, wi, uw);
+        const uint w0 = uw[0];
+        const uint w1 = uw[1];
+        for (uint g4 = 0; g4 < 4u; ++g4) {
+            float qv[4];
+            for (uint k = 0; k < 4u; ++k) {
+                const uint bp = base_bit + (g4 * 4u + k) * 3u;
+                const uint bo = bp & 31u;
+                uint v = (bp < 32u) ? (w0 >> bo) : (w1 >> bo);
+                if (bp < 32u && bo > 29u) v |= w1 << (32u - bo);
+                qv[k] = float(v & 7u);
+            }
+            *reinterpret_cast<threadgroup half4*>(dst + g4 * 4u) =
+                half4(float4(qv[0], qv[1], qv[2], qv[3]) * sc + bi);
+        }
+    } else if (BITS == 4u) {
         uint uw[2];
         mp_load_u32_window<2u>(w, w_rem, row_w + (col0 >> 3), uw);
         for (uint u = 0; u < 2u; ++u) {

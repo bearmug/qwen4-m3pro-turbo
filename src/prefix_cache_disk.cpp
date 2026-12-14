@@ -23,6 +23,7 @@ namespace fs = std::filesystem;
 constexpr char kMagic[8] = {'Q', '4', 'P', 'C', '0', '0', '0', '1'};
 constexpr uint32_t kVersion = 1;
 constexpr uint32_t kFlagKvQ8 = 1u;  // header flag: payload carries Q8/g64 trunk K/V (kc8/vc8/kcs/vcs)
+constexpr uint32_t kFlagDFlash = 2u;  // header flag: payload carries DFlash2 sliding KV ring (dflash_ctx_len/kc/vc)
 
 struct FileHeader {
   char magic[8];
@@ -219,7 +220,8 @@ size_t PrefixSnapData::byte_size() const {
   uint64_t n = vbytes(toks) + vbytes(logits) + vbytes(last_h) + vbytes(ple_conv) + vvbytes(conv) +
                vvbytes(rec) + vvbytes(ikc) + vvbytes(bkeys) + vvbytes(kc) + vvbytes(vc) +
                vvbytes(ipos) + vbytes(mtp_kc) + vbytes(mtp_vc) + vbytes(mtp_ikc) + vbytes(mtp_bkeys) +
-               vvbytes(kc8) + vvbytes(vc8) + vvbytes(kcs) + vvbytes(vcs);
+               vvbytes(kc8) + vvbytes(vc8) + vvbytes(kcs) + vvbytes(vcs) +
+               vbytes(dflash_kc) + vbytes(dflash_vc);
   return size_t(n);
 }
 
@@ -228,7 +230,8 @@ uint64_t DiskPrefixCache::compute_model_fingerprint(const std::string& model_dir
                                                     const std::string& lora_path,
                                                     float lora_scale,
                                                     const std::string& attn_override_path,
-                                                    bool kv_q8) {
+                                                    bool kv_q8,
+                                                    const std::string& dflash_dir) {
   constexpr uint64_t kStateLayoutVersion = 1;
   Hasher h(0x51A7C0DEull);
   auto mix_str = [&](const std::string& s) {
@@ -327,6 +330,22 @@ uint64_t DiskPrefixCache::compute_model_fingerprint(const std::string& model_dir
     uint32_t sb = 0;
     std::memcpy(&sb, &lora_scale, 4);
     mix_u64(sb);
+  }
+  if (!dflash_dir.empty()) {
+    mix_str("dflash");
+    mix_str(dflash_dir);
+    const std::string cfg_p = dflash_dir + "/config.json";
+    std::ifstream cf(cfg_p, std::ios::binary);
+    if (cf) {
+      std::stringstream ss; ss << cf.rdbuf();
+      mix_str(ss.str());
+    }
+    struct stat st;
+    const std::string wt_p = dflash_dir + "/model.safetensors";
+    if (::stat(wt_p.c_str(), &st) == 0 && S_ISREG(st.st_mode)) {
+      mix_u64(uint64_t(st.st_size));
+      mix_u64(uint64_t(stat_mtime_ns(st)));
+    }
   }
   return h.finish();
 }
@@ -435,6 +454,8 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   total += 8 + 8 * (3 + 7 + 4) + 8 * (s.conv.size() + s.rec.size() + s.ikc.size() + s.bkeys.size() +
                                       s.kc.size() + s.vc.size() + s.ipos.size());
   if (s.kv_q8) total += 8 * (4 + s.kc8.size() + s.vc8.size() + s.kcs.size() + s.vcs.size());
+  const bool has_df = !s.dflash_kc.empty() || !s.dflash_vc.empty() || s.dflash_ctx_len > 0u;
+  if (has_df) total += 24;
   if (total > max_bytes_) return true;
 
   uint64_t tokhash = hash_bytes(s.toks.data(), s.toks.size() * 4);
@@ -456,6 +477,12 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   w.vecs(s.ikc); w.vecs(s.bkeys); w.vecs(s.kc); w.vecs(s.vc); w.vecs(s.ipos);
   w.vec(s.mtp_kc); w.vec(s.mtp_vc); w.vec(s.mtp_ikc); w.vec(s.mtp_bkeys);
   if (s.kv_q8) { w.vecs(s.kc8); w.vecs(s.vc8); w.vecs(s.kcs); w.vecs(s.vcs); }
+  if (has_df) {
+    uint64_t dlen = s.dflash_ctx_len;
+    w.put(&dlen, 8);
+    w.vec(s.dflash_kc);
+    w.vec(s.dflash_vc);
+  }
   w.flush();
   ok = ok && w.ok;
 
@@ -470,7 +497,7 @@ bool DiskPrefixCache::save(const PrefixSnapData& s, double* ms, size_t* bytes, s
   h.ple_hist[0] = s.ple_hist[0];
   h.ple_hist[1] = s.ple_hist[1];
   h.last_tok = s.last_tok;
-  h.flags = s.kv_q8 ? kFlagKvQ8 : 0u;
+  h.flags = (s.kv_q8 ? kFlagKvQ8 : 0u) | (has_df ? kFlagDFlash : 0u);
   h.tokens_hash = tokhash;
   h.payload_bytes = w.bytes;
   h.payload_hash = w.hash.finish();
@@ -557,7 +584,7 @@ bool DiskPrefixCache::load_entry(size_t idx, PrefixSnapData* out, double* ms, si
   if (std::memcmp(h.magic, kMagic, 8) != 0) return fail("bad magic");
   if (h.version != kVersion || h.header_bytes != sizeof(FileHeader)) return fail("bad version");
   if (h.model_fingerprint != fp_) return fail("fingerprint mismatch");
-  if (h.flags & ~kFlagKvQ8) return fail("unknown flags");
+  if (h.flags & ~(kFlagKvQ8 | kFlagDFlash)) return fail("unknown flags");
   if (h.payload_bytes != fsz - sizeof(FileHeader)) return fail("size mismatch");
   if (uint64_t(h.prefix_len) * 4 > h.payload_bytes) return fail("bad prefix_len");
   const uint8_t* payload = buf.data() + sizeof(FileHeader);
@@ -578,6 +605,12 @@ bool DiskPrefixCache::load_entry(size_t idx, PrefixSnapData* out, double* ms, si
   if (h.flags & kFlagKvQ8) {
     d.kv_q8 = true;
     r.vecs(d.kc8); r.vecs(d.vc8); r.vecs(d.kcs); r.vecs(d.vcs);
+  }
+  if (h.flags & kFlagDFlash) {
+    uint64_t dlen = 0;
+    if (!r.raw(&dlen, 8)) return fail("malformed dflash len");
+    d.dflash_ctx_len = uint32_t(dlen);
+    r.vec(d.dflash_kc); r.vec(d.dflash_vc);
   }
   if (!r.ok || r.remaining != 0) return fail("malformed payload");
   d.cur_slot = h.cur_slot;
