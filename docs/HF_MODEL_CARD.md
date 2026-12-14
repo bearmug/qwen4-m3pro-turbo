@@ -100,7 +100,7 @@ Point your adapter loader at `mlx/` (for `oMLX`) or `peft/` (for Hugging Face `p
 
 ### 2. Honest External Comparison on the Same M3 Pro (`fast_50`)
 On the same 36 GiB M3 Pro running `fast_50` with `DFlash2`:
-- **Commercial closed-source `Splash 1.8.1 + DFlash2`:** `47/50`, **`122.37 tok/s`**, `260.7 s` wall.
+- **Open-source (Apache 2.0) [`Splash 1.8.1`](https://github.com/incoai/splash) + `DFlash2`:** `47/50`, **`122.37 tok/s`**, `260.7 s` wall.
 - **Open-source `qwen4-m3pro-turbo` (`--dflash`):** `45/50`, **`76.53 tok/s`** (`355.0 s`) at `HILO=0`, and **`71.10 tok/s`** (`374.3 s`) at `HILO=2`.
 - **Open-source `qwen4-m3pro-turbo` (R5 MTP only, no DFlash2):** `46/50`, **`72.94 tok/s`** (`380.5 s` wall).
 

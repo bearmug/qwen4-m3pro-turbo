@@ -29,7 +29,7 @@ Zero MLX, PyTorch, or llama.cpp dependencies in the C++ runtime—links only `-f
 | **v2.0.0** (`+ R5 MTP + DFlash2 M=8 + SK4`) | **`213/240` (`88.8%`)** | **`75.86 tok/s`** (`95.0` warm) | **`1,864 s` (`1.78×`)** | `150K` `4/4` w/ `--kv-q8 + --dflash`; `256K` memory-verified |
 
 **External comparison on the same M3 Pro (`fast_50` with `DFlash2`):**
-- Commercial closed-source **Splash `1.8.1` + `DFlash2`**: `47/50`, **`122.37 tok/s`**, `260.7 s`.
+- Open-source (Apache 2.0) [**Splash `1.8.1`**](https://github.com/incoai/splash) + `DFlash2`: `47/50`, **`122.37 tok/s`**, `260.7 s`.
 - Open-source **`qwen4-m3pro-turbo` (`--dflash`)**: `45/50`, **`76.53 tok/s`** (`355.0 s`) at `HILO=0` / **`71.10 tok/s`** (`374.3 s`) at `HILO=2`.
 - Open-source **`qwen4-m3pro-turbo` (R5 MTP only)**: `46/50`, **`72.94 tok/s`** (`380.5 s`).
 
