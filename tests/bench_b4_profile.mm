@@ -14,13 +14,15 @@ int main(int argc, char** argv) {
         qwen4::Qwen4Engine eng;
         const char* model_dir = qwen4::test_model_dir();
         bool all_m = false;
+        int max_seq = 4096;
         const char* prompt_arg = nullptr;
         for (int i = 1; i < argc; ++i) {
             if (std::strcmp(argv[i], "--all-m") == 0) all_m = true;
+            else if (std::strcmp(argv[i], "--max-seq") == 0 && i + 1 < argc) max_seq = std::atoi(argv[++i]);
             else if (!prompt_arg && argv[i][0]) prompt_arg = argv[i];
         }
         const char* prompt_path = prompt_arg ? prompt_arg : qwen4::test_golden_smoke_prompt();
-        if (!eng.init(model_dir, std::string(QWEN4_SHADERS_DIR), 4096, &err)) {
+        if (!eng.init(model_dir, std::string(QWEN4_SHADERS_DIR), max_seq, &err)) {
             std::printf("init failed: %s\n", err.c_str());
             return 1;
         }
@@ -41,7 +43,7 @@ int main(int argc, char** argv) {
         }
         std::vector<std::string> ms;
         if (all_m) {
-            ms = {"1", "4", "8"};
+            ms = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"};
         } else {
             const char* env_m = std::getenv("QWEN4_PROF_M");
             if (env_m && std::strchr(env_m, ',')) {

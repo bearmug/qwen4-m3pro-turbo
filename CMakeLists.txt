@@ -110,6 +110,16 @@ target_compile_options(dump_mtp_traces PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(dump_mtp_traces PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
 target_link_libraries(dump_mtp_traces PRIVATE qwen4_core)
 
+add_executable(dump_dflash_marginals tools/dump_dflash_marginals.mm)
+target_compile_options(dump_dflash_marginals PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(dump_dflash_marginals PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
+target_link_libraries(dump_dflash_marginals PRIVATE qwen4_core)
+
+add_executable(dump_dflash_train tools/dump_dflash_train.mm)
+target_compile_options(dump_dflash_train PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(dump_dflash_train PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
+target_link_libraries(dump_dflash_train PRIVATE qwen4_core)
+
 add_executable(dump_moe_calib tools/dump_moe_calib.mm)
 target_compile_options(dump_moe_calib PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(dump_moe_calib PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")

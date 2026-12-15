@@ -49,6 +49,14 @@ public:
     void set_offset(uint32_t off);
     void reset_vocab_monitor();
     void observe_tokens(const int32_t* toks, size_t n);
+    struct VocabMonitorState {
+        DraftVocabTier tier = DraftVocabTier::T64K;
+        uint32_t vocab_switches = 0;
+        uint8_t win[64]{};
+        uint32_t win_pos = 0, win_len = 0, miss64 = 0, miss98 = 0;
+    };
+    VocabMonitorState save_vocab_monitor() const;
+    void restore_vocab_monitor(const VocabMonitorState& st);
     uint32_t active_draft_vocab() const;
     uint32_t vocab_switches() const;
     DraftLmView draft_lm_view() const;

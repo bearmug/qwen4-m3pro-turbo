@@ -986,6 +986,31 @@ void MtpHead::observe_tokens(const int32_t* toks, size_t n) {
     }
 }
 
+MtpHead::VocabMonitorState MtpHead::save_vocab_monitor() const {
+    const Impl& I = *p_;
+    VocabMonitorState st;
+    st.tier = I.tier;
+    st.vocab_switches = I.vocab_switches;
+    std::memcpy(st.win, I.win, sizeof(st.win));
+    st.win_pos = I.win_pos;
+    st.win_len = I.win_len;
+    st.miss64 = I.miss64;
+    st.miss98 = I.miss98;
+    return st;
+}
+
+void MtpHead::restore_vocab_monitor(const VocabMonitorState& st) {
+    Impl& I = *p_;
+    I.tier = st.tier;
+    I.vocab_switches = st.vocab_switches;
+    std::memcpy(I.win, st.win, sizeof(I.win));
+    I.win_pos = st.win_pos;
+    I.win_len = st.win_len;
+    I.miss64 = st.miss64;
+    I.miss98 = st.miss98;
+    I.apply_tier();
+}
+
 SparseDist MtpHead::read_sparse_distribution(const SamplingParams& sp) const {
     return build_sparse_distribution(static_cast<const TopKItem*>(p_->top32_out.data()), kTop32, sp, p_->sh.lm_N);
 }

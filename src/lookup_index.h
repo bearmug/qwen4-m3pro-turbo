@@ -42,6 +42,13 @@ public:
     void append_one(int32_t token) { extend(static_cast<uint32_t>(token)); }
 
     size_t size() const noexcept { return tokens_.size(); }
+    const std::vector<uint32_t>& tokens() const noexcept { return tokens_; }
+    void rewind(size_t new_size) {
+        if (new_size >= tokens_.size()) return;
+        std::vector<uint32_t> saved(tokens_.begin(), tokens_.begin() + static_cast<std::ptrdiff_t>(new_size));
+        clear();
+        for (uint32_t t : saved) extend(t);
+    }
     Match match() const noexcept { return match_; }
 
     // Copies up to `count` tokens immediately following match_.end into `out` and returns the count.
@@ -172,7 +179,7 @@ private:
 };
 
 // Decayed online lookup acceptance estimator seeded with L2-fitted Qwen3.x probabilities
-// (Splash Unknown-agreement prior column over 6 length buckets x 6 depth buckets).
+// (Empirical suffix-match agreement prior column over 6 length buckets x 6 depth buckets).
 class LookupAcceptance final {
 public:
     static constexpr uint32_t kLenBuckets = 6;

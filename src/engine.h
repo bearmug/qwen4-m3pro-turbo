@@ -42,6 +42,39 @@ struct SpecStats {
     uint32_t lookup_accepted = 0;
     uint32_t vocab_switches = 0;
     uint32_t active_draft_vocab = 0;
+    uint32_t deer_probes = 0;
+    uint32_t deer_exits = 0;
+    double deer_ms = 0.0;
+};
+
+enum DeerTokenFlag : uint8_t {
+    kDeerSkipScaffold = 1u,
+    kDeerCodeAbstain = 2u,
+};
+
+struct DFlashTraceStep {
+    uint32_t pos = 0;
+    int32_t anchor_tok = 0;
+    int32_t next_tok = 0;
+    int32_t df_linear[7]{};
+    int32_t top32_ids[7 * 32]{};
+    float top32_logits[7 * 32]{};
+    float logsumexp[7]{};
+    uint16_t sel_h_f16[7 * 256]{};
+    uint16_t target_experts[40 * 8]{};
+};
+
+// On-policy DFlash2 distillation sequence: full tokens[0..L-1] (L = prompt_len + gen_len),
+// per-slot int8 quantized captured trunk `mixed` [L-1, 5, 2048] (layers 20,24,28,32,36),
+// and target top-16 (id, fp16 logit) for the gen_len decode positions [prompt_len-1 .. L-2].
+struct DFlashTrainSeq {
+    uint32_t prompt_len = 0;
+    uint32_t gen_len = 0;
+    std::vector<int32_t> tokens;
+    std::vector<uint16_t> hid_scales_f16;
+    std::vector<int8_t> hid_q8;
+    std::vector<int32_t> top16_ids;
+    std::vector<uint16_t> top16_logits_f16;
 };
 
 // One on-policy MTP-distillation training record (see tools/dump_mtp_traces.mm for the binary layout).
@@ -184,8 +217,18 @@ public:
                                const TokenCallback& on_token = nullptr);
     bool decode_speculative(int32_t first_token, uint32_t max_new_tokens, std::vector<int32_t>* out_tokens,
                             SpecStats* stats, std::string* err, bool stop_on_eos = false);
+    // Optional per-token classification flags (DeerTokenFlag bitmask, size kVocab) for DEER v2 boilerplate & code guards.
+    void set_deer_token_flags(std::vector<uint8_t> flags);
     // Component-level GPU timing breakdown for Milestone B4 (M=4 verify, M=1/3 MTP draft, unique experts).
     bool profile_b4(const int32_t* prompt_ids, size_t len, std::string* report, std::string* err);
+
+    // Offline Kill Gate 0B trace dumper: runs greedy M=1 decode and logs DFlash2 top-32 marginals + target experts.
+    bool dump_dflash_trace(const int32_t* prompt_ids, size_t len, uint32_t max_steps,
+                           std::vector<DFlashTraceStep>* out_steps, std::string* err);
+    // On-policy DFlash2 distillation dumper: runs fast greedy decode_speculative then captures exact trunk
+    // hidden states (slots 0..4) for [0..L-2] and target top-16 logits for [prompt_len-1..L-2].
+    bool dump_dflash_train_seq(const int32_t* prompt_ids, size_t len, uint32_t max_new_tokens,
+                               DFlashTrainSeq* out, std::string* err);
 
     // ---- Prefix cache (up to 4 snapshots, LRU) ----
     // Snapshots the complete engine state (GDN/PLE state, QSA KV + indexer caches, MTP state, last logits/token).

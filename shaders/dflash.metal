@@ -140,7 +140,7 @@ kernel void df_rmsnorm_bf16(
     }
 }
 
-// Dynamic grouped 2-tap conv matching Splash draft_conv_phase bit-for-bit.
+// Dynamic grouped 2-tap causal convolution for DFlash2 parallel block drafting.
 // base layout: [stage(2), tap(2), hidden(2048)] BF16.
 // dyn layout:  [M, stage(2) * tap(2) * conv_groups(128)] float.
 kernel void df_conv(

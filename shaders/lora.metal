@@ -17,7 +17,7 @@ struct LoraParams {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Stage A, M <= 6: one simdgroup per rank row; A[r_idx, :] is read once for all M rows.
+// Stage A, M <= 8: one simdgroup per rank row; A[r_idx, :] is read once for all M rows.
 // grid = (ceil(r / 4), 1, 1), tg = 128.
 // ---------------------------------------------------------------------------------------------
 kernel void lora_a_m6(
@@ -32,25 +32,23 @@ kernel void lora_a_m6(
     const uint ri = tg * 4u + sg;
     if (ri >= p.r) return;
     device const packed_half4* a4 = reinterpret_cast<device const packed_half4*>(A + static_cast<ulong>(ri) * p.K);
-    float acc[6] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+    float acc[8] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
     const uint K4 = p.K >> 2;
     for (uint i4 = lane; i4 < K4; i4 += 32u) {
         const float4 a = float4(a4[i4]);
-        for (uint m = 0; m < 6u; ++m) {
-            if (m < p.M) {
-                const float4 xv = *reinterpret_cast<device const float4*>(x + static_cast<ulong>(m) * p.K + (i4 << 2));
-                acc[m] += dot(xv, a);
-            }
+        for (uint m = 0; m < p.M; ++m) {
+            const float4 xv = *reinterpret_cast<device const float4*>(x + static_cast<ulong>(m) * p.K + (i4 << 2));
+            acc[m] += dot(xv, a);
         }
     }
-    for (uint m = 0; m < 6u; ++m) {
+    for (uint m = 0; m < p.M; ++m) {
         const float s = simd_sum(acc[m]);
-        if (lane == 0u && m < p.M) z[m * p.r + ri] = s;
+        if (lane == 0u) z[m * p.r + ri] = s;
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Stage B, M <= 6: each thread owns one output row n for all M tokens. grid = (ceil(N / 128), 1, 1), tg = 128.
+// Stage B, M <= 8: each thread owns one output row n for all M tokens. grid = (ceil(N / 128), 1, 1), tg = 128.
 // ---------------------------------------------------------------------------------------------
 kernel void lora_b_add_m6(
     device const float* z            [[buffer(0)]],
@@ -60,21 +58,21 @@ kernel void lora_b_add_m6(
     uint tg                          [[threadgroup_position_in_grid]],
     uint tid                         [[thread_index_in_threadgroup]])
 {
-    threadgroup float zt[6 * 64];
+    threadgroup float zt[8 * 64];
     if (p.r == 0u || p.r > 64u) return;
     const uint mr = p.M * p.r;
-    for (uint t = tid; t < 6u * 64u; t += 128u) zt[t] = (t < mr) ? z[t] : 0.f;
+    for (uint t = tid; t < 8u * 64u; t += 128u) zt[t] = (t < mr) ? z[t] : 0.f;
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const uint n = tg * 128u + tid;
     if (n >= p.N) return;
     device const half* b = B + static_cast<ulong>(n) * p.r;
-    float acc[6] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+    float acc[8] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
     for (uint k = 0; k < p.r; ++k) {
         const float bv = float(b[k]);
-        for (uint m = 0; m < 6u; ++m) acc[m] += zt[m * p.r + k] * bv;
+        for (uint m = 0; m < p.M; ++m) acc[m] += zt[m * p.r + k] * bv;
     }
-    for (uint m = 0; m < 6u; ++m) {
-        if (m < p.M) y[static_cast<ulong>(m) * p.N + n] += p.scale * acc[m];
+    for (uint m = 0; m < p.M; ++m) {
+        y[static_cast<ulong>(m) * p.N + n] += p.scale * acc[m];
     }
 }
 

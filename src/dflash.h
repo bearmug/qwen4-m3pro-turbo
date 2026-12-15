@@ -1,4 +1,4 @@
-// dflash.h - DFlash2 parallel block-drafting engine (incoai/Qwen4-35B-A3B-DFlash2).
+// dflash.h - DFlash2 parallel block-drafting engine.
 // Loads BF16 checkpoint -> quantizes projections to Q4_g64 in RAM (~150 MiB total),
 // maintains sliding-window FP16 KV rings, and drafts K <= 7 tokens in a single Metal 4 pass.
 #pragma once
@@ -52,6 +52,19 @@ public:
     bool encode_draft(Metal4Batch& batch, uint32_t draft_k, int32_t anchor_tok, uint32_t ctx_pos,
                       const DraftLmView* lm_override, uint64_t out_toks_addr, const SamplingParams* sp,
                       const float* u_draws, std::string* err);
+
+    struct Marginals {
+        uint32_t draft_k = 0;
+        std::vector<int32_t> linear_toks;   // [draft_k]
+        std::vector<int32_t> top32_ids;     // [draft_k * 32]
+        std::vector<float> top32_logits;    // [draft_k * 32]
+        std::vector<float> logsumexp;       // [draft_k]
+        std::vector<uint16_t> sel_h_f16;    // [draft_k * 256] (empty if !has_selector)
+    };
+    bool read_marginals(uint32_t draft_k, uint32_t lm_N, const int32_t* linear_toks, Marginals* out) const;
+    // Fast post-draft top-32 softmax probability of each proposed token `draft_toks[0..draft_k-1]`.
+    bool read_draft_probs(uint32_t draft_k, const int32_t* draft_toks, float* out_probs, float tau = 1.0f) const;
+    bool has_selector() const;
 
     SparseDist read_saved_sparse(uint32_t slot, const SamplingParams& sp) const;
     CandidateDist read_full_distribution(uint32_t row, uint32_t N, uint32_t remap_cut, uint32_t spec_base,

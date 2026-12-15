@@ -1316,6 +1316,207 @@ kernel void moe_down_fused_m8(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Split-U <=28-VGPR 2-row/16-lanes MoE down for M in 5..8.
+// Grid (256, splits + 1, 1), tg (64, 1, 1):
+//   - s in 0..splits-1: routed experts u in [u0, u1) only (loads only u1-u0 entries of union_w!).
+//   - s == splits: shared expert only (runs in parallel with routed slices, zero straggler tail).
+// When ntg.y == 1, runs both routed + shared in 1 pass directly into `out`.
+// ---------------------------------------------------------------------------------------------
+template <bool WZ>
+inline void mtp_down_split_m8_body(device const float* act, device const float* s_act,
+                                   device const float* s_scale, device float* partial, constant MtpMoeParams& p,
+                                   uint2 tgid, uint2 ntg, uint tid, uint sg, uint lane,
+                                   uint u0, uint u_cnt,
+                                   threadgroup const ushort* sh_e, threadgroup const uchar* sh_mask,
+                                   threadgroup const float (*sh_uw)[8],
+                                   threadgroup float (*sh_t0)[9], threadgroup float (*sh_t1)[9]) {
+    const uint M = p.M;
+    const uint s = tgid.y;
+    const uint n_slices = ntg.y;
+    const bool do_shared = (n_slices == 1u) || (s == n_slices - 1u);
+    const bool do_routed = (n_slices == 1u) || (s < n_slices - 1u);
+    const uint half_id = lane >> 4;
+    const uint blk = lane & 15u;
+    const uint row0 = tgid.x * 8u + sg * 4u + half_id * 2u;
+    const uint row1 = row0 + 1u;
+
+    for (uint m = 0; m < 8u; ++m) {
+        sh_t0[tid][m] = 0.0f;
+        sh_t1[tid][m] = 0.0f;
+    }
+    if (do_routed) {
+        for (uint lu = 0; lu < u_cnt; ++lu) {
+            uint mk = uint(sh_mask[lu]);
+            if (mk == 0u) continue;
+            const uint u = u0 + lu;
+            const uint e = uint(sh_e[lu]);
+            const uint rg0 = e * 2048u + row0;
+            const uint rg1 = rg0 + 1u;
+            const uint word0 = rg0 * 48u + blk * 3u;
+            const uint word1 = rg1 * 48u + blk * 3u;
+            const uint gidx0 = rg0 * 8u + (blk >> 1);
+            const uint gidx1 = rg1 * 8u + (blk >> 1);
+            const float s0 = load_bf16_rem(p.sw_down.s, p.sw_down.s_rem, gidx0);
+            const float b0 = load_bf16_rem(p.sw_down.b, p.sw_down.b_rem, gidx0);
+            const float s1 = load_bf16_rem(p.sw_down.s, p.sw_down.s_rem, gidx1);
+            const float b1 = load_bf16_rem(p.sw_down.b, p.sw_down.b_rem, gidx1);
+            device const float* xb = act + (u * M) * 512u + blk * 32u;
+            if ((mk & (mk - 1u)) == 0u) {
+                const uint m0 = ctz(mk);
+                float a0 = 0.0f, a1 = 0.0f;
+                mtp_down_blk<1u, WZ>(p, xb, &m0, 1u, word0, word1, s0, b0, s1, b1, &a0, &a1);
+                const float uw = sh_uw[lu][m0];
+                sh_t0[tid][m0] += uw * a0;
+                sh_t1[tid][m0] += uw * a1;
+            } else {
+                uint r0w[3], r1w[3];
+                mtp_load3<WZ>(p.sw_down.w, p.sw_down.w_rem, word0, r0w[0], r0w[1], r0w[2]);
+                mtp_load3<WZ>(p.sw_down.w, p.sw_down.w_rem, word1, r1w[0], r1w[1], r1w[2]);
+                while (mk != 0u) {
+                    uint am[2]{};
+                    uint rem = 0u;
+                    am[rem++] = ctz(mk);
+                    mk &= mk - 1u;
+                    if (mk != 0u) {
+                        am[rem++] = ctz(mk);
+                        mk &= mk - 1u;
+                    }
+                    float a0[2]{}, a1[2]{};
+                    mtp_down_blk_regs<2u>(r0w, r1w, xb, am, rem, s0, b0, s1, b1, a0, a1);
+                    for (uint k = 0; k < rem; ++k) {
+                        const uint m = am[k];
+                        const float uw = sh_uw[lu][m];
+                        sh_t0[tid][m] += uw * a0[k];
+                        sh_t1[tid][m] += uw * a1[k];
+                    }
+                }
+            }
+        }
+    }
+    if (do_shared) {
+        const uint wb0 = row0 * 128u + blk * 8u;
+        const uint wb1 = wb0 + 128u;
+        const uint sgi0 = row0 * 4u + (blk >> 2);
+        const uint sgi1 = sgi0 + 4u;
+        const float sh_s0 = load_bf16_rem(p.sh_down.s, p.sh_down.s_rem, sgi0);
+        const float sh_b0 = load_bf16_rem(p.sh_down.b, p.sh_down.b_rem, sgi0);
+        const float sh_s1 = load_bf16_rem(p.sh_down.s, p.sh_down.s_rem, sgi1);
+        const float sh_b1 = load_bf16_rem(p.sh_down.b, p.sh_down.b_rem, sgi1);
+        uint ww0[8];
+        uint ww1[8];
+        if (p.sh_down.w_rem == 0u) {
+            mtp_load_words<8u, true, true>(p.sh_down.w, 0u, wb0, ww0);
+            mtp_load_words<8u, true, true>(p.sh_down.w, 0u, wb1, ww1);
+        } else {
+            mtp_load_words<8u, false, false>(p.sh_down.w, p.sh_down.w_rem, wb0, ww0);
+            mtp_load_words<8u, false, false>(p.sh_down.w, p.sh_down.w_rem, wb1, ww1);
+        }
+        for (uint m = 0; m < M; ++m) {
+            const float sc_m = s_scale[m];
+            device const float* sx = s_act + m * 512u + blk * 32u;
+            float d0 = 0.0f, d1 = 0.0f;
+            #pragma unroll
+            for (uint i = 0; i < 8u; ++i) {
+                const float4 xv = *reinterpret_cast<device const float4*>(sx + i * 4u);
+                d0 += dot(dequant_8b_4(ww0[i], sh_s0, sh_b0), xv);
+                d1 += dot(dequant_8b_4(ww1[i], sh_s1, sh_b1), xv);
+            }
+            sh_t0[tid][m] += sc_m * d0;
+            sh_t1[tid][m] += sc_m * d1;
+        }
+    }
+    for (uint m = 0; m < M; ++m) {
+        float tot0 = sh_t0[tid][m];
+        float tot1 = sh_t1[tid][m];
+        tot0 += simd_shuffle_xor(tot0, 8u);
+        tot1 += simd_shuffle_xor(tot1, 8u);
+        tot0 += simd_shuffle_xor(tot0, 4u);
+        tot1 += simd_shuffle_xor(tot1, 4u);
+        tot0 += simd_shuffle_xor(tot0, 2u);
+        tot1 += simd_shuffle_xor(tot1, 2u);
+        tot0 += simd_shuffle_xor(tot0, 1u);
+        tot1 += simd_shuffle_xor(tot1, 1u);
+        if (blk == 0u) {
+            partial[(s * M + m) * 2048u + row0] = tot0;
+            partial[(s * M + m) * 2048u + row1] = tot1;
+        }
+    }
+}
+
+kernel void moe_down_split_m8(
+    device const uint* unique_experts [[buffer(0)]],
+    device const uint* num_unique [[buffer(1)]],
+    device const float* union_w [[buffer(2)]],
+    device const float* act [[buffer(3)]],
+    device const float* s_act [[buffer(4)]],
+    device const float* s_scale [[buffer(5)]],
+    device float* partial [[buffer(6)]],
+    constant MtpMoeParams& p [[buffer(7)]],
+    uint2 tgid [[threadgroup_position_in_grid]],
+    uint2 ntg [[threadgroups_per_grid]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]]
+) {
+    threadgroup ushort sh_e[64];
+    threadgroup uchar sh_mask[64];
+    threadgroup float sh_uw[64][8];
+    threadgroup float sh_t0[64][9];
+    threadgroup float sh_t1[64][9];
+    const uint n_slices = ntg.y;
+    const uint routed_splits = (n_slices > 1u) ? (n_slices - 1u) : 1u;
+    const uint s = tgid.y;
+    uint u0 = 0u, u_cnt = 0u;
+    if (n_slices == 1u || s < routed_splits) {
+        const uint nu = min(num_unique[0], 64u);
+        u0 = (nu * s) / routed_splits;
+        const uint u1 = (nu * (s + 1u)) / routed_splits;
+        u_cnt = u1 - u0;
+        if (tid < u_cnt) {
+            const uint u = u0 + tid;
+            uint mk = 0u;
+            for (uint m = 0; m < 8u; ++m) {
+                const float wv = union_w[u * 8u + m];
+                sh_uw[tid][m] = wv;
+                if (m < p.M && wv != 0.0f) mk |= (1u << m);
+            }
+            sh_e[tid] = ushort(unique_experts[u]);
+            sh_mask[tid] = uchar(mk);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (p.sw_down.w_rem == 0u) {
+        mtp_down_split_m8_body<true>(act, s_act, s_scale, partial, p, tgid, ntg, tid, sg, lane, u0, u_cnt, sh_e, sh_mask, sh_uw, sh_t0, sh_t1);
+    } else {
+        mtp_down_split_m8_body<false>(act, s_act, s_scale, partial, p, tgid, ntg, tid, sg, lane, u0, u_cnt, sh_e, sh_mask, sh_uw, sh_t0, sh_t1);
+    }
+}
+
+struct MoeDownRedParams {
+    uint M;
+    uint splits;
+    uint p0;
+    uint p1;
+};
+
+kernel void moe_down_reduce_m8(
+    device const float* partial [[buffer(0)]],
+    device float* out [[buffer(1)]],
+    constant MoeDownRedParams& rp [[buffer(2)]],
+    uint2 tgid [[threadgroup_position_in_grid]],
+    uint tid [[thread_index_in_threadgroup]]
+) {
+    const uint row = tgid.x * 128u + tid;
+    const uint m = tgid.y;
+    if (row >= 2048u || m >= rp.M) return;
+    float acc = 0.0f;
+    for (uint s = 0; s < rp.splits; ++s) {
+        acc += partial[(s * rp.M + m) * 2048u + row];
+    }
+    out[m * 2048u + row] = acc;
+}
+
+// ---------------------------------------------------------------------------------------------
 // MoE gate+up+SwiGLU, 4-bit (4, 64), M in 1..4. Grid (64, u_max, 1), tg (128, 1, 1).
 // K = 2048, gs = 64: one 64-element group per lane.
 // ---------------------------------------------------------------------------------------------
@@ -2527,7 +2728,7 @@ struct MtpGdnParams {
     uint M, conv_w_rem, a_log_rem, dt_bias_rem, norm_w_rem, _p0, _p1, _p2;
 };  // 32 B, identical to GdnParams
 
-// Grid (16, 1, 1), tg (128, 1, 1): 64 simdgroups = 64 heads of 128 channels (16 Q, 16 K, 32 V).
+// Grid (64, 1, 1), tg (32, 1, 1): 1 simdgroup = 1 head of 128 channels (16 Q, 16 K, 32 V).
 // V (SiLU(conv)) is written to conv_out[t * 8192 + 4096 + (head - 32) * 128 + d] (gdn_recurrent_step layout).
 kernel void gdn_conv_l2norm_m4(
     device const float* conv_state_in [[buffer(0)]],  // [3, 8192]
@@ -2542,7 +2743,7 @@ kernel void gdn_conv_l2norm_m4(
     uint sg [[simdgroup_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]]
 ) {
-    const uint head = tg * 4u + sg;
+    const uint head = tg;
     float w0[4], w1[4], w2[4], w3[4];
     float s0[4], s1[4], s2[4];
     #pragma unroll

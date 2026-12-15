@@ -1,4 +1,4 @@
-// dflash.mm - DFlash2 parallel block-drafting engine (incoai/Qwen4-35B-A3B-DFlash2).
+// dflash.mm - DFlash2 parallel block-drafting engine.
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 
@@ -1000,6 +1000,78 @@ CandidateDist DFlashDraft::read_full_distribution(uint32_t row, uint32_t N, uint
         }
     }
     return d;
+}
+
+bool DFlashDraft::has_selector() const {
+    return p_->has_selector;
+}
+
+bool DFlashDraft::read_draft_probs(uint32_t draft_k, const int32_t* draft_toks, float* out_probs, float tau) const {
+    if (!p_->is_loaded || !p_->has_selector || !draft_toks || !out_probs || draft_k < 1u || draft_k > kMaxDraftK) {
+        return false;
+    }
+    const float inv_tau = (tau > 1e-4f) ? (1.0f / tau) : 1.0f;
+    const TopKItem* items = static_cast<const TopKItem*>(p_->top32_out.data());
+    for (uint32_t k = 0; k < draft_k; ++k) {
+        const TopKItem* row = items + static_cast<size_t>(k) * kTop32;
+        float mx = row[0].val;
+        for (uint32_t j = 1; j < kTop32; ++j) {
+            if (row[j].val > mx) mx = row[j].val;
+        }
+        const uint32_t want = static_cast<uint32_t>(draft_toks[k]);
+        float hit_exp = 0.0f;
+        float sum_exp = 0.0f;
+        for (uint32_t j = 0; j < kTop32; ++j) {
+            const float e = std::exp((row[j].val - mx) * inv_tau);
+            sum_exp += e;
+            if (row[j].idx == want) hit_exp = e;
+        }
+        const float p_hit = (sum_exp > 0.0f) ? (hit_exp / sum_exp) : 0.0f;
+        const float p_top1 = (sum_exp > 0.0f) ? (1.0f / sum_exp) : 0.0f;
+        // When DFlash2's learned candidate selector overrides raw top-32 argmax, avoid collapsing its acceptance prior.
+        out_probs[k] = (want == row[0].idx) ? p_hit : std::max(p_hit, 0.65f * p_top1);
+    }
+    return true;
+}
+
+bool DFlashDraft::read_marginals(uint32_t draft_k, uint32_t lm_N, const int32_t* linear_toks, Marginals* out) const {
+    if (!p_->is_loaded || !out || draft_k < 1 || draft_k > kMaxDraftK || lm_N == 0 || !linear_toks) return false;
+    out->draft_k = draft_k;
+    out->linear_toks.assign(linear_toks, linear_toks + draft_k);
+    const TopKItem* items = static_cast<const TopKItem*>(p_->top32_out.data());
+    out->top32_ids.resize(size_t(draft_k) * 32);
+    out->top32_logits.resize(size_t(draft_k) * 32);
+    for (size_t i = 0; i < size_t(draft_k) * 32; ++i) {
+        out->top32_ids[i] = static_cast<int32_t>(items[i].idx);
+        out->top32_logits[i] = items[i].val;
+    }
+    out->logsumexp.resize(draft_k);
+    const float* logits = static_cast<const float*>(p_->logits.data());
+    for (uint32_t k = 0; k < draft_k; ++k) {
+        const float* row = logits + size_t(k) * lm_N;
+        float mx = row[0];
+        for (uint32_t j = 1; j < lm_N; ++j) {
+            if (row[j] > mx) mx = row[j];
+        }
+        double sum = 0.0;
+        for (uint32_t j = 0; j < lm_N; ++j) {
+            sum += std::exp(static_cast<double>(row[j]) - mx);
+        }
+        out->logsumexp[k] = mx + static_cast<float>(std::log(sum));
+    }
+    if (p_->has_selector) {
+        const float* sel = static_cast<const float*>(p_->sel_h.data());
+        out->sel_h_f16.resize(size_t(draft_k) * 256);
+        for (size_t i = 0; i < size_t(draft_k) * 256; ++i) {
+            __fp16 f = static_cast<__fp16>(sel[i]);
+            uint16_t h;
+            std::memcpy(&h, &f, 2);
+            out->sel_h_f16[i] = h;
+        }
+    } else {
+        out->sel_h_f16.clear();
+    }
+    return true;
 }
 
 bool DFlashDraft::save_state(uint32_t* out_ctx_len, std::vector<uint16_t>* out_kc, std::vector<uint16_t>* out_vc,

@@ -206,6 +206,9 @@ kernel void moe_select_union(device const float* logits [[buffer(0)]],
         uint total = 0u;
         for (uint j = 0; j < nslots; ++j) total += s_first[j];
         num_unique[0] = total;
+        num_unique[1] = 128u;
+        num_unique[2] = total;
+        num_unique[3] = 1u;
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 

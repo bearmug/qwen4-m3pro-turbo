@@ -507,6 +507,53 @@ int run_server(const ServerConfig& cfg) {
         std::fprintf(stderr, "engine init failed: %s\n", err.c_str());
         return 1;
     }
+    {
+        std::vector<uint8_t> deer_flags(TiktokenDecoder::kVocabSize, 0u);
+        auto is_punct_or_md = [](unsigned char c) {
+            return c == '*' || c == '#' || c == '-' || c == ':' || c == '.' || c == ',' || c == ';' ||
+                   c == '!' || c == '?' || c == '(' || c == ')' || c == '[' || c == ']' || c == '{' ||
+                   c == '}' || c == '"' || c == '\'' || c == '`' || c == '/' || c == '\\' || c == '|' ||
+                   c == '=' || c == '+' || c == '>' || c == '<' || c == '$' || c == '_';
+        };
+        for (size_t tid = 0; tid < TiktokenDecoder::kVocabSize; ++tid) {
+            if (tid >= static_cast<size_t>(TiktokenDecoder::kEndoftextId)) {
+                deer_flags[tid] = kDeerSkipScaffold;
+                continue;
+            }
+            const std::string& raw = decoder.token_bytes(static_cast<int32_t>(tid));
+            if (raw.find("```") != std::string::npos) {
+                deer_flags[tid] = kDeerSkipScaffold | kDeerCodeAbstain;
+                continue;
+            }
+            size_t lo = 0, hi = raw.size();
+            while (lo < hi && (raw[lo] == ' ' || raw[lo] == '\t' || raw[lo] == '\r' || raw[lo] == '\n')) ++lo;
+            while (hi > lo && (raw[hi - 1] == ' ' || raw[hi - 1] == '\t' || raw[hi - 1] == '\r' || raw[hi - 1] == '\n')) --hi;
+            if (lo == hi) {
+                deer_flags[tid] = kDeerSkipScaffold;
+                continue;
+            }
+            std::string tr;
+            tr.reserve(hi - lo);
+            bool all_punct = true;
+            for (size_t k = lo; k < hi; ++k) {
+                const unsigned char ch = static_cast<unsigned char>(raw[k]);
+                if (!is_punct_or_md(ch)) all_punct = false;
+                tr.push_back((ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch + ('a' - 'A')) : static_cast<char>(ch));
+            }
+            if (all_punct) {
+                deer_flags[tid] = kDeerSkipScaffold;
+            } else if (tr == "the" || tr == "answer" || tr == "final" || tr == "therefore" || tr == "thus" ||
+                       tr == "so" || tr == "here" || tr == "to" || tr == "we" || tr == "let" || tr == "solution" ||
+                       tr == "result" || tr == "output" || tr == "boxed" || tr == "\\boxed") {
+                deer_flags[tid] = kDeerSkipScaffold;
+            }
+            if (tr == "def" || tr == "class" || tr == "import" || tr == "#include" || tr == "function" ||
+                tr == "struct" || tr == "namespace" || tr == "public" || tr == "package") {
+                deer_flags[tid] |= kDeerCodeAbstain;
+            }
+        }
+        engine.set_deer_token_flags(std::move(deer_flags));
+    }
 
     if (!chat_tok.wait_ready(&err)) {
         std::fprintf(stderr, "chat helper wait_ready failed: %s\n", err.c_str());
@@ -1063,11 +1110,12 @@ int run_server(const ServerConfig& cfg) {
                     ? (static_cast<double>(spec_stats.tokens_emitted) / static_cast<double>(spec_stats.rounds))
                     : 1.0;
             std::fprintf(stderr,
-                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u samd=%u/%u/%ur vocab=%u sw=%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f\n",
+                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u samd=%u/%u/%ur vocab=%u sw=%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f deer=%u/%u/%.1fms\n",
                          prompt_ids.size(), cached_tokens, completion_tokens, prefill_tok_s, decode_tok_s,
                          spec_stats.drafts_accepted, spec_stats.drafts_proposed, spec_stats.lookup_accepted,
                          spec_stats.lookup_proposed, spec_stats.lookup_rounds, spec_stats.active_draft_vocab,
-                         spec_stats.vocab_switches, tok_per_cycle, spec_stats.rounds, restore_src, restore_disk_ms);
+                         spec_stats.vocab_switches, tok_per_cycle, spec_stats.rounds, restore_src, restore_disk_ms,
+                         spec_stats.deer_exits, spec_stats.deer_probes, spec_stats.deer_ms);
             std::fflush(stderr);
         }
         ::close(cfd);
