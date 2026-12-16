@@ -26,6 +26,15 @@ struct LayerDump {
     std::vector<std::vector<float>> layer_out;  // [40][8192]
 };
 
+// Per-generation limits, including first_token but not prompt tokens. Zero disables each limit.
+struct GenParams {
+    int max_thinking_tokens = 0;
+    int think_budget_reserve = 0;
+
+    bool enabled() const { return max_thinking_tokens > 0 || think_budget_reserve > 0; }
+    static GenParams from_env();
+};
+
 // Milestone B4 speculative-decoding statistics (3 MTP drafts + fused M=4 verify per round).
 struct SpecStats {
     uint32_t rounds = 0;
@@ -45,7 +54,9 @@ struct SpecStats {
     uint32_t deer_probes = 0;
     uint32_t deer_exits = 0;
     double deer_ms = 0.0;
+    bool think_budget_forced = false;
 };
+using GenResult = SpecStats;
 
 enum DeerTokenFlag : uint8_t {
     kDeerSkipScaffold = 1u,
@@ -146,6 +157,37 @@ public:
     bool decode_one(int32_t token_id, int32_t* out_next_token, double* step_ms, std::string* err,
                     LayerDump* dump = nullptr);
 
+    // Opt-in independent sequence slots (one allocation per engine, 1..8 slots). KV capacity is
+    // batch_max_seq per slot, a multiple of 4 <= max_seq_len(). Like the single-stream API, these
+    // calls must be serialized on this engine. They do not consume or reset the single-stream KV.
+    bool init_batch_slots(uint32_t max_batch, uint32_t batch_max_seq, std::string* err = nullptr);
+    bool reset_batch_slot(uint32_t lane, std::string* err = nullptr);
+    // Forks a valid slot at its current position; unused capacity and inactive banks are not copied.
+    bool copy_batch_slot(uint32_t src_lane, uint32_t dst_lane, std::string* err = nullptr);
+    // Replaces this slot's sequence using the ordinary prefill kernels. Optional greedy token and logits.
+    bool prefill_batch_slot(uint32_t lane, const std::vector<int32_t>& ids, int32_t* out_first_token,
+                            std::vector<float>* out_logits = nullptr, std::string* err = nullptr);
+    bool prefill_batch_slot_topk(uint32_t lane, const std::vector<int32_t>& ids,
+                                 std::vector<TopKItem>& out_top32, std::string* err = nullptr);
+
+    struct BatchStepTiming {
+        double ple_gather_ms = 0;       // CPU PLE n-gram lookup + gather across the active lanes
+        double encode_ms = 0;           // CPU command encoding, including begin()
+        double stateful_encode_ms = 0;  // CPU time in the per-row stateful dispatch phases (incl. barriers)
+        double submit_wait_ms = 0;      // host submit + wait wall time, not isolated GPU execution time
+        uint32_t stateful_dispatches = 0;
+    };
+    // One decode token per distinct lane; lanes may be in any order and at different positions.
+    // Results and logits rows follow the input order. No drafting, verification or rollback.
+    bool decode_batch_step(const std::vector<uint32_t>& lanes, const std::vector<int32_t>& tokens,
+                           std::vector<int32_t>& out_next_tokens, std::string* err = nullptr,
+                           BatchStepTiming* timing = nullptr);
+    // 32 (logit, ID) pairs per active row, ordered by descending logit then ascending ID.
+    bool decode_batch_step_topk(const std::vector<uint32_t>& lanes, const std::vector<int32_t>& tokens,
+                                std::vector<TopKItem>& out_top32, std::string* err = nullptr,
+                                BatchStepTiming* timing = nullptr);
+    const float* last_batch_logits(uint32_t row) const;  // null if unavailable; valid until the next batch call
+
     // ---- MoE calibration capture ----
     // Called once per layer l = 0..39 for each chunk of M tokens (M in 1..4), right after router + select.
     // x_in: M*2048 floats (post-HC-norm input to switch_mlp), topk_ids: M*8 int32, topk_w: M*8 floats.
@@ -206,6 +248,8 @@ public:
     // Runs a pending deferred MTP prime (see defer_mtp_prime). Implicitly done by every entry point that needs the
     // MTP KV (prefill*, decode_*, save_prefix); restore_prefix/reset_cache discard it.
     bool flush_mtp_prime(std::string* err = nullptr);
+    // State of the most recent think marker in the live prefix, including restored tokens.
+    bool prompt_in_think() const;
     using TokenCallback = std::function<bool(int32_t token_id)>;
     // Generates up to max_new_tokens tokens FOLLOWING first_token (first_token itself is not appended), greedy-
     // exact w.r.t. decode_one when sp.temperature <= 0 and lossless rejection-sampled when sp.temperature > 0.
@@ -214,7 +258,7 @@ public:
     bool decode_speculative_ex(int32_t first_token, uint32_t max_new_tokens, const SamplingParams& sp,
                                std::mt19937_64& rng, std::vector<int32_t>* out_tokens, SpecStats* stats,
                                std::string* err, bool stop_on_eos = true,
-                               const TokenCallback& on_token = nullptr);
+                               const TokenCallback& on_token = nullptr, const GenParams& params = GenParams::from_env());
     bool decode_speculative(int32_t first_token, uint32_t max_new_tokens, std::vector<int32_t>* out_tokens,
                             SpecStats* stats, std::string* err, bool stop_on_eos = false);
     // Optional per-token classification flags (DeerTokenFlag bitmask, size kVocab) for DEER v2 boilerplate & code guards.
@@ -230,7 +274,11 @@ public:
     bool dump_dflash_train_seq(const int32_t* prompt_ids, size_t len, uint32_t max_new_tokens,
                                DFlashTrainSeq* out, std::string* err);
 
-    // ---- Prefix cache (up to 4 snapshots, LRU) ----
+    // ---- In-memory radix prefix cache ----
+    size_t radix_prefix_cache_nodes() const;
+    size_t radix_prefix_cache_bytes() const;
+    size_t radix_shared_bytes_saved() const;
+
     // Snapshots the complete engine state (GDN/PLE state, QSA KV + indexer caches, MTP state, last logits/token).
     // `tokens[0..len)` must be exactly what has been prefilled (len == position()); call right after prefill() or
     // prefill_with_mtp(), before further decode steps.
@@ -280,6 +328,11 @@ public:
     static constexpr uint32_t kPrefillChunk = 2048u;  // max rows per prefill step (spec verify stays at 4)
 
 private:
+    bool prefill_batch_slot_impl(uint32_t lane, const std::vector<int32_t>& ids, int32_t* out_first_token,
+                                 std::vector<float>* out_logits, std::vector<TopKItem>* out_top32, std::string* err);
+    bool decode_batch_step_impl(const std::vector<uint32_t>& lanes, const std::vector<int32_t>& tokens,
+                                 std::vector<int32_t>* out_next_tokens, std::vector<TopKItem>* out_top32,
+                                 std::string* err, BatchStepTiming* timing);
     struct Impl;
     std::unique_ptr<Impl> p_;
 };

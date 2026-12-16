@@ -35,6 +35,8 @@ PINNED_REPO = "mlx-community/Qwen4-35B-A3B-oQ3e-mtp"
 PINNED_REV = "95e250a45e26d247056b33964ccea908bc3ac1cf"
 LORA_PREFIX = "language_model.model.layers."
 LM = "language_model.model."
+QSA_BLOCK, QSA_TOPK, QSA_IDX_D = 4, 512, 128
+QSA_QUERY_CHUNK = 16
 
 
 # ==============================================================================================================
@@ -71,6 +73,7 @@ class TrunkConfig:
     lora_init_std: float = 0.01
     chunk: int = 64
     expert_block: int = 64
+    qsa_top_k: int = QSA_TOPK
 
     @property
     def n_layers(self) -> int:
@@ -418,16 +421,117 @@ class HyperConn(nn.Module):
         return mixed, inj
 
 
+class QsaIndexer(nn.Module):
+    """Frozen Lightning Indexer (shaders/qsa.metal:108–398)."""
+
+    def __init__(self, weight: PackedWeight | torch.Tensor, qn: torch.Tensor, kn: torch.Tensor):
+        super().__init__()
+        self.packed = weight if isinstance(weight, PackedWeight) else None
+        self.register_buffer("weight", None if self.packed is not None else weight.detach(), persistent=False)
+        self.register_buffer("qn", qn.detach().float().view(QSA_IDX_D), persistent=False)
+        self.register_buffer("kn", kn.detach().float().view(QSA_IDX_D), persistent=False)
+        self.register_buffer("inv_freq", rope_inv_freq(64, 1e7, "cpu"), persistent=False)
+
+    @torch.no_grad()
+    def forward(self, x, pos):
+        B, T, _ = x.shape
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            weight = self.packed.dequant(torch.float32) if self.packed is not None else self.weight.float()
+            qk = F.linear(x.float(), weight).view(B, T, 5, QSA_IDX_D)
+        iq = apply_rope(rms1p(qk[:, :, :4], self.qn), pos, self.inv_freq)
+        nb = T // QSA_BLOCK
+        # Metal stores both raw indexer K and the rotated pooled keys in FP16.
+        raw = qk[:, :nb * QSA_BLOCK, 4].half().float().reshape(B, nb, QSA_BLOCK, QSA_IDX_D)
+        pooled = (raw[:, :, 0] + raw[:, :, 1] + raw[:, :, 2] + raw[:, :, 3]) * 0.25
+        bk = apply_rope(rms1p(pooled, self.kn).unsqueeze(2), pos[:nb * QSA_BLOCK:QSA_BLOCK], self.inv_freq)
+        return iq, bk.squeeze(2).half().float()
+
+    @staticmethod
+    @torch.no_grad()
+    def scores(iq, bk, pos):
+        # [B, query chunk, 4, blocks]; ReLU before summing the index heads.
+        with torch.autocast(device_type=iq.device.type, enabled=False):
+            dots = iq.flatten(1, 2) @ bk.transpose(1, 2)
+        scores = dots.unflatten(1, (iq.shape[1], 4)).relu().sum(2) * (1.0 / math.sqrt(QSA_IDX_D))
+        blocks = torch.arange(bk.shape[1], device=pos.device)
+        return scores.masked_fill(blocks >= ((pos + 1) // QSA_BLOCK)[:, None], -torch.inf)
+
+    @staticmethod
+    @torch.no_grad()
+    def select(scores, top_k):
+        # Called only for rows with > top_k complete blocks. Stable sorting fills
+        # threshold ties by ascending block index, then emit in Metal's order:
+        # above-threshold by index, followed by threshold ties by index.
+        chosen = scores.argsort(dim=-1, descending=True, stable=True)[..., :top_k]
+        vals = scores.gather(-1, chosen)
+        nb = scores.shape[-1]
+        return (chosen + (vals == vals[..., -1:]) * nb).sort(dim=-1).values % nb
+
+
 class QsaAttn(nn.Module):
-    def __init__(self, cfg, q: PackedLinear, k: PackedLinear, v: PackedLinear, o: PackedLinear, qn: torch.Tensor, kn: torch.Tensor):
+    def __init__(self, cfg, q: PackedLinear, k: PackedLinear, v: PackedLinear, o: PackedLinear, qn: torch.Tensor, kn: torch.Tensor,
+                 indexer: Optional[QsaIndexer] = None):
         super().__init__()
         self.cfg = cfg
         self.q_proj, self.k_proj, self.v_proj, self.o_proj = q, k, v, o
         self.register_buffer("qn", qn.to(torch.float32), persistent=False)
         self.register_buffer("kn", kn.to(torch.float32), persistent=False)
         self.register_buffer("inv_freq", rope_inv_freq(cfg.rope_dim, cfg.rope_base, "cpu"), persistent=False)
+        self.indexer = indexer
+        if cfg.qsa_top_k < 1:
+            raise ValueError("qsa_top_k must be positive")
 
-    def forward(self, x: torch.Tensor, cd) -> torch.Tensor:
+    def _dense(self, q, k, v):
+        g = self.cfg.qsa_hq // self.cfg.qsa_hk
+        kk = k.repeat_interleave(g, dim=2).transpose(1, 2)
+        vv = v.repeat_interleave(g, dim=2).transpose(1, 2)
+        return F.scaled_dot_product_attention(q.transpose(1, 2), kk, vv, is_causal=True,
+                                              scale=1.0 / math.sqrt(self.cfg.qsa_d)).transpose(1, 2)
+
+    def _attend_selected(self, q, k, v, blocks, pos):
+        B, C, H, D = q.shape
+        hk = k.shape[2]
+        offsets = torch.arange(QSA_BLOCK, device=q.device)
+        ids = (blocks[..., None] * QSA_BLOCK + offsets).flatten(-2)
+        # On the fourth token of a block the tail is empty: the just-completed
+        # block is eligible for selection, not forced into the attention set.
+        tail_base = ((pos + 1) // QSA_BLOCK) * QSA_BLOCK
+        tail = tail_base[:, None] + offsets[:QSA_BLOCK - 1]
+        valid = tail <= pos[:, None]
+        ids = torch.cat((ids, tail.masked_fill(~valid, 0).expand(B, -1, -1)), dim=-1)
+        mask = F.pad(valid, (ids.shape[-1] - valid.shape[-1], 0), value=True)
+        mask = mask.expand(B, -1, -1).reshape(B * C, 1, 1, -1)
+        batch = torch.arange(B, device=q.device)[:, None, None]
+        # Each token is one SDPA batch item. The G queries for a KV head are
+        # SDPA's query-length axis, so gathered K/V need not be repeated for GQA.
+        kk = k[batch, ids].flatten(0, 1).transpose(1, 2)
+        vv = v[batch, ids].flatten(0, 1).transpose(1, 2)
+        return F.scaled_dot_product_attention(q.reshape(B * C, hk, H // hk, D), kk, vv, attn_mask=mask,
+                                              scale=1.0 / math.sqrt(D)).reshape(B, C, H, D)
+
+    def _sparse(self, x, q, k, v, pos):
+        top_k = self.cfg.qsa_top_k
+        iq, bk = self.indexer(x, pos)
+        # Rows with <= top_k complete blocks attend to the entire causal
+        # prefix. Handle them in a single fused causal SDPA where available.
+        prefix = (top_k + 1) * QSA_BLOCK - 1
+        outs = [self._dense(q[:, :prefix], k[:, :prefix], v[:, :prefix])]
+        for start in range(prefix, q.shape[1], QSA_QUERY_CHUNK):
+            end = min(start + QSA_QUERY_CHUNK, q.shape[1])
+            rows = pos[start:end]
+            scores = self.indexer.scores(iq[:, start:end], bk[:, :end // QSA_BLOCK], rows)
+            blocks = self.indexer.select(scores, top_k)
+            args = (q[:, start:end], k, v, blocks, rows)
+            # Even within an outer layer checkpoint, do not retain all the
+            # gathered K/V or softmax activations for backward across chunks.
+            if torch.is_grad_enabled() and (q.requires_grad or k.requires_grad or v.requires_grad):
+                out = checkpoint(self._attend_selected, *args, use_reentrant=False, preserve_rng_state=False)
+            else:
+                out = self._attend_selected(*args)
+            outs.append(out)
+        return torch.cat(outs, dim=1)
+
+    def forward(self, x: torch.Tensor, cd, use_sparse: bool = True) -> torch.Tensor:
         c = self.cfg
         B, T, _ = x.shape
         qg = self.q_proj(x, cd).view(B, T, c.qsa_hq, 2 * c.qsa_d)
@@ -437,12 +541,13 @@ class QsaAttn(nn.Module):
         pos = torch.arange(T, device=x.device)
         Q = apply_rope(rms1p(Q, self.qn), pos, self.inv_freq)
         k = apply_rope(rms1p(k, self.kn), pos, self.inv_freq)
-        k, v = ste_half(k), ste_half(v)
-        g = c.qsa_hq // c.qsa_hk
-        kk = k.repeat_interleave(g, dim=2).transpose(1, 2).to(cd)  # head hq uses kv-head hq // g
-        vv = v.repeat_interleave(g, dim=2).transpose(1, 2).to(cd)
-        o = F.scaled_dot_product_attention(Q.transpose(1, 2).to(cd), kk, vv, is_causal=True, scale=1.0 / math.sqrt(c.qsa_d))
-        o = o.transpose(1, 2).to(torch.float32) * torch.sigmoid(gate)
+        k, v = ste_half(k).to(cd), ste_half(v).to(cd)
+        Q = Q.to(cd)
+        if use_sparse and self.indexer is not None and T // QSA_BLOCK > max(QSA_TOPK, c.qsa_top_k):
+            o = self._sparse(x, Q, k, v, pos)
+        else:
+            o = self._dense(Q, k, v)
+        o = o.to(torch.float32) * torch.sigmoid(gate)
         return self.o_proj(o.reshape(B, T, c.qsa_hq * c.qsa_d), cd)
 
 
@@ -803,6 +908,22 @@ def _plin(src, prefix, K, name) -> PackedLinear:
     return PackedLinear(PackedWeight.load(src, prefix, K), name)
 
 
+def _load_qsa_indexer(src: TensorSource, prefix: str, hid: int) -> Optional[QsaIndexer]:
+    proj = prefix + ".index_qk_proj"
+    wn, qn, kn = proj + ".weight", prefix + ".q_layernorm.weight", prefix + ".k_layernorm.weight"
+    if not all(src.has(n) for n in (wn, qn, kn)):
+        return None
+    weight = src.get(wn)
+    if weight.dtype == torch.int32:
+        weight = PackedWeight(weight, src.get(proj + ".scales"), src.get(proj + ".biases"), hid)
+        valid = weight.w.ndim == 2 and weight.N == 5 * QSA_IDX_D
+    else:
+        valid = weight.dtype == torch.bfloat16 and weight.shape == (5 * QSA_IDX_D, hid)
+    if not valid:
+        raise ValueError(f"{wn}: expected packed or BF16 projection of shape ({5 * QSA_IDX_D}, {hid})")
+    return QsaIndexer(weight, src.get(qn), src.get(kn))
+
+
 def _hc(src, cfg, prefix, inject: bool, name) -> HyperConn:
     down = _plin(src, prefix + ".input_mix_weight_down", cfg.hyper, name + ".down")
     up = _plin(src, prefix + ".input_mix_weight_up", cfg.hc_lowrank, name + ".up")
@@ -826,7 +947,8 @@ def build_trunk(src: TensorSource, cfg: TrunkConfig, device="cpu", with_lora: bo
             a = pre + ".self_attn"
             attn = QsaAttn(cfg, _plin(src, a + ".q_proj", cfg.hid, f"l{l}.q"), _plin(src, a + ".k_proj", cfg.hid, f"l{l}.k"),
                            _plin(src, a + ".v_proj", cfg.hid, f"l{l}.v"), _plin(src, a + ".o_proj", cfg.qsa_hq * cfg.qsa_d, f"l{l}.o"),
-                           _bf(src, a + ".q_norm.weight"), _bf(src, a + ".k_norm.weight"))
+                           _bf(src, a + ".q_norm.weight"), _bf(src, a + ".k_norm.weight"),
+                           indexer=_load_qsa_indexer(src, a + ".indexer", cfg.hid))
         else:
             a = pre + ".linear_attn"
             attn = GdnAttn(cfg, _plin(src, a + ".in_proj_qkv", cfg.hid, f"l{l}.qkv"), _plin(src, a + ".in_proj_z", cfg.hid, f"l{l}.z"),

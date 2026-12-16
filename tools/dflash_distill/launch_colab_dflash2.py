@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Bounded Colab launcher for WS2 on-policy Q4_g64-QAT DFlash2 distillation.
+"""Bounded Colab launcher for DFlash2 v4 Q4_g64-QAT distillation.
 
-  * GPU: `--gpu A100` (default) or `L4` (preflight verifies native BF16 + >=20 GiB VRAM).
-  * Hard caps: <= 15 CU and <= 90 min (CU baseline/rate checked via `colab usage`, 90s reserved for stop).
+  * AUTO tries A100, H100, G4, L4, then T4; preflight requires SM 7.5+ and >=14 GiB.
+  * Shared 10 CU ceiling across attempts; stop at 9 CU or earlier to reserve cleanup time.
   * 4 parallel workers, 40 MiB chunks, per-chunk + whole-file SHA-256 verification.
   * Unconditional `finally:` stops session + verifies 0 active assignments via `colab usage`.
-  * Exit codes: 0 = improved model.safetensors published, 3 = ran cleanly but gate not passed, 1 = error.
+  * Exit codes: 0 = improved model published, 3 = clean budget stop or no export, 1 = error.
 """
 from __future__ import annotations
 
@@ -28,12 +28,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-REMOTE = "/content/dflash_distill_v3"
+REMOTE = "/content/dflash_distill_v4"
 CHUNK = 40 * 1024**2
 WORKERS = 4
 POLL = 20
 CLEANUP = 90
-MAX_WALL_MIN, MAX_CU_CAP = 90.0, 20.0
+MAX_WALL_MIN, MAX_CU_CAP = 90.0, 10.0
+CU_RESERVE = 1.0
+# Bound the unmetered allocation interval until Colab reports a session rate.
+PENDING_RATE = 40.0
+AUTO_GPUS = ("A100", "H100", "G4", "L4", "T4")
 SCRIPTS = ("dflash2_torch.py", "colab_distill_dflash2.py")
 
 
@@ -41,13 +45,28 @@ def log(text: str) -> None:
     print(f"[df-colab {time.strftime('%H:%M:%S')}] {text}", flush=True)
 
 
+class AccountingError(RuntimeError):
+    pass
+
+
+class BudgetStop(TimeoutError):
+    pass
+
+
 def parse_usage(text: str):
-    balance = re.search(r"Current balance:\s*([\d.]+) compute units", text)
-    rate = re.search(r"Usage rate:\s*([\d.]+)/hr", text)
-    count = re.search(r"Active assignments:\s*(\d+)", text)
-    if not (balance and rate and count):
-        raise ValueError(f"cannot verify Colab CU accounting: {text!r}")
-    return float(balance[1]), float(rate[1]), int(count[1])
+    def field(pattern, convert):
+        matches = re.findall(pattern, text, flags=re.MULTILINE)
+        if len(matches) != 1:
+            raise AccountingError(f"cannot verify Colab CU accounting: {text!r}")
+        value = convert(matches[0])
+        if not math.isfinite(value) or value < 0:
+            raise AccountingError(f"invalid Colab CU accounting: {text!r}")
+        return value
+
+    number = r"([0-9]+(?:\.[0-9]+)?)"
+    return (field(rf"^[ \t]*Current balance:[ \t]*{number} compute units[ \t]*$", float),
+            field(rf"^[ \t]*Usage rate:[ \t]*{number}/hr[ \t]*$", float),
+            field(r"^[ \t]*Active assignments:[ \t]*([0-9]+)[ \t]*$", int))
 
 
 def cli(args, timeout: float) -> str:
@@ -56,7 +75,7 @@ def cli(args, timeout: float) -> str:
         text=True,
         capture_output=True,
         timeout=timeout,
-        env={"COLAB_CLI_RETRIES": "1", **os.environ, "NO_COLOR": "1"},
+        env={**os.environ, "COLAB_CLI_RETRIES": "1", "NO_COLOR": "1"},
     )
     if p.returncode:
         raise subprocess.CalledProcessError(p.returncode, p.args, p.stdout, p.stderr)
@@ -65,21 +84,61 @@ def cli(args, timeout: float) -> str:
 
 class Budget:
     def __init__(self, wall_min: float, cu: float):
+        if not CU_RESERVE < cu <= MAX_CU_CAP:
+            raise ValueError(f"CU cap must be in ({CU_RESERVE}, {MAX_CU_CAP}]")
         self.start = time.monotonic()
         self.wall_s, self.cu = wall_min * 60.0, cu
-        self.rate = self.sampled = 0.0
+        self.rate = self.sampled = self.closed_spend = self.observed_spend = 0.0
         self.baseline = None
+        self.active_start = None
+        self.rate_verified = False
 
     @property
-    def limit(self) -> float:
-        rate_limit = 3600.0 * (self.cu - 1.0) / self.rate if self.rate > 0 else math.inf
-        return self.start + min(self.wall_s, rate_limit)
+    def stop_cu(self) -> float:
+        return self.cu - CU_RESERVE
+
+    def spent(self, now: float) -> float:
+        estimate = self.closed_spend
+        if self.active_start is not None:
+            estimate += (now - self.active_start) * self.rate / 3600.0
+        # Extrapolate from the balance sample as well, in case billing is ahead of the timer.
+        observed = self.observed_spend + max(0.0, now - self.sampled) * self.rate / 3600.0
+        return max(estimate, observed)
 
     def remaining(self) -> float:
-        seconds = self.limit - time.monotonic() - CLEANUP
-        if seconds <= 0:
-            raise TimeoutError("wall/CU budget reached (time reserved for Colab stop)")
+        now = time.monotonic()
+        spend_left = self.stop_cu - self.spent(now)
+        cu_seconds = spend_left * 3600.0 / self.rate if self.rate else math.inf
+        seconds = min(self.start + self.wall_s - now, cu_seconds) - CLEANUP
+        if spend_left <= 0 or seconds <= 0:
+            raise BudgetStop("wall/CU budget reached (time reserved for Colab stop)")
         return seconds
+
+    def begin_attempt(self) -> None:
+        if self.baseline is None or self.active_start is not None:
+            raise AccountingError("need a verified idle account before allocation")
+        self.remaining()
+        self.active_start = self.sampled = time.monotonic()
+        self.rate = PENDING_RATE
+        self.rate_verified = False
+
+    def record_balance(self, balance: float) -> None:
+        if self.baseline is None or balance > self.baseline:
+            raise AccountingError("CU balance changed inconsistently with the shared baseline")
+        spent = round(self.baseline - balance, 2)  # colab usage prints cents of CU
+        if spent < self.observed_spend:
+            raise AccountingError("CU balance increased during the run")
+        if spent > self.cu:
+            raise AccountingError(f"shared CU ceiling exceeded: billed {spent:.2f} > {self.cu:.2f}")
+        self.observed_spend = max(self.observed_spend, spent)
+
+    def record_stopped(self, balance: float) -> None:
+        self.record_balance(balance)
+        now = time.monotonic()
+        self.closed_spend = max(self.observed_spend, self.closed_spend +
+                                (now - self.active_start) * self.rate / 3600.0)
+        self.active_start = None
+        self.rate = 0.0
 
     def run(self, args, timeout: float, retries: int = 1) -> str:
         for attempt in range(retries):
@@ -96,36 +155,41 @@ class Budget:
     def usage(self, *, before: bool = False, force: bool = False) -> None:
         if not (before or force) and time.monotonic() - self.sampled < 60.0:
             return
-        raw = self.run(["usage"], 15)
+        try:
+            raw = self.run(["usage"], 15)
+        except BudgetStop:
+            raise
+        except (RuntimeError, OSError) as exc:
+            raise AccountingError(f"cannot read Colab usage: {exc}") from exc
         bal, rate, count = parse_usage(raw)
-        self.sampled = time.monotonic()
         if before:
-            if count != 0 or rate != 0:
-                raise RuntimeError("start with no active Colab assignments so CU cap is attributable")
+            if self.baseline is not None or count != 0 or rate != 0:
+                raise AccountingError("need one idle Colab baseline so the CU cap is attributable")
             if bal < self.cu:
-                raise RuntimeError(f"insufficient Colab balance ({bal:.2f} < {self.cu:.2f} CU)")
+                raise AccountingError(f"insufficient Colab balance ({bal:.2f} < {self.cu:.2f} CU)")
             self.baseline = bal
         else:
-            if count != 1 or rate <= 0:
-                raise RuntimeError(f"expected 1 active assignment, got {count} at {rate:.2f} CU/h")
-            self.rate = max(self.rate, rate + 0.01)
-            if self.baseline - bal >= self.cu - 1.0:
-                raise TimeoutError("running CU spend reached reserve threshold")
-            self.remaining()
+            if self.active_start is None or count != 1 or not 0 < rate <= PENDING_RATE:
+                raise AccountingError(f"unexpected Colab assignment count/rate: {count} at {rate:.2f} CU/h")
+            self.record_balance(bal)
+            rate += 0.01  # round reported rate upward
+            self.rate = max(self.rate, rate) if self.rate_verified else rate
+            self.rate_verified = True
+        self.sampled = time.monotonic()
         log(raw.strip())
+        self.remaining()
 
 
-def wait_ready(budget: Budget, session: str, timeout_s: float = 30.0) -> None:
-    deadline = time.monotonic() + min(timeout_s, max(6.0, budget.remaining()))
+def wait_ready(budget: Budget, session: str, timeout_s: float = 90.0) -> None:
+    deadline = time.monotonic() + min(timeout_s, budget.remaining())
     last_err = ""
     while time.monotonic() < deadline:
         try:
-            cli(["ls", "-s", session, "/content"], 12)
-            time.sleep(1)
+            cli(["ls", "-s", session, "/content"], min(25, budget.remaining(), deadline - time.monotonic()))
             return
         except (subprocess.SubprocessError, OSError) as exc:
             last_err = getattr(exc, "stderr", "") or getattr(exc, "stdout", "") or str(exc)
-            time.sleep(3)
+            time.sleep(max(0.0, min(3.0, budget.remaining(), deadline - time.monotonic())))
     raise RuntimeError(f"Colab proxy unhealthy: {last_err.strip()[:160]}")
 
 
@@ -175,7 +239,7 @@ def upload_file(budget: Budget, session: str, local: Path, remote_name: str) -> 
                 batch.append(part)
                 idx += 1
             if batch:
-                budget.usage()
+                budget.usage(force=True)
                 list(pool.map(send, batch))
                 log(f"uploaded {remote_name}: {idx} part(s) of <=40 MiB")
     digest = whole.hexdigest()
@@ -243,9 +307,11 @@ print('SPLIT:' + json.dumps([sizes, shas]), flush=True)
             raise RuntimeError(f"download part corrupt: {part.name}")
         return part
 
-    budget.usage()
+    parts = []
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        parts = list(pool.map(get, range(len(sizes))))
+        for start in range(0, len(sizes), WORKERS):
+            budget.usage(force=True)
+            parts.extend(pool.map(get, range(start, min(start + WORKERS, len(sizes)))))
     with local.open("wb") as out:
         for part in parts:
             out.write(part.read_bytes())
@@ -257,50 +323,111 @@ print('SPLIT:' + json.dumps([sizes, shas]), flush=True)
 
 
 def stop_and_check(session: str, budget: Budget) -> None:
-    for _ in range(3):
-        try:
-            log(cli(["stop", "-s", session], 20).strip())
-        except (subprocess.SubprocessError, OSError) as exc:
-            log(f"colab stop: {exc}")
+    deadline = time.monotonic() + CLEANUP
+    handlers = {sig: signal.signal(sig, signal.SIG_IGN) for sig in (signal.SIGINT, signal.SIGTERM)}
+
+    def cleanup_cli(args, timeout):
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise subprocess.TimeoutExpired(args, timeout)
+        return cli(args, min(timeout, left))
+
+    try:
+        for _ in range(3):
             try:
-                sess_out = cli(["sessions"], 15)
-                for m in re.finditer(r"\[\?\]\s+(\S+)", sess_out):
-                    ep = m.group(1)
-                    log(f"stopping orphan Colab endpoint: {ep}")
-                    log(cli(["stop", "-s", ep], 20).strip())
-            except (subprocess.SubprocessError, OSError) as exc2:
-                log(f"orphan stop: {exc2}")
-        time.sleep(2)
+                log(cleanup_cli(["stop", "-s", session], 15).strip())
+            except (subprocess.SubprocessError, OSError) as exc:
+                log(f"colab stop: {exc}")
+                try:
+                    sess_out = cleanup_cli(["sessions"], 8)
+                    for ep in re.findall(r"\[\?\]\s+(\S+)", sess_out):
+                        log(f"stopping orphan Colab endpoint: {ep}")
+                        log(cleanup_cli(["stop", "-s", ep], 15).strip())
+                except (subprocess.SubprocessError, OSError) as exc2:
+                    log(f"orphan stop: {exc2}")
+            time.sleep(max(0.0, min(2, deadline - time.monotonic())))
+            try:
+                usage = cleanup_cli(["usage"], 10)
+                log(usage.strip())
+                balance, rate, count = parse_usage(usage)
+            except (subprocess.SubprocessError, OSError, AccountingError) as exc:
+                log(f"post-stop usage failed: {exc}")
+                continue
+            if count == 0 and rate == 0:
+                budget.record_stopped(balance)
+                log(f"verified 0 Colab assignments; shared billed spend={budget.observed_spend:.2f} CU")
+                return
+        raise AccountingError(f"cannot verify cleanup for {session}; run `colab stop -s {session}` and `colab usage`")
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+
+
+def gpu_candidates(gpu: str) -> tuple[str, ...]:
+    return AUTO_GPUS if gpu == "AUTO" else (gpu,)
+
+
+def preflight_session(budget: Budget, session: str) -> None:
+    wait_ready(budget, session)
+    code = f"""import os, torch
+if not torch.cuda.is_available():
+    raise RuntimeError('No CUDA')
+p = torch.cuda.get_device_properties(0)
+print('GPU:', p.name, 'SM:', (p.major, p.minor), 'VRAM_GiB:', round(p.total_memory / 2**30, 1), flush=True)
+if p.total_memory < 14 * 2**30 or (p.major, p.minor) < (7, 5):
+    raise RuntimeError(f'SM >= 7.5 and >=14 GiB required: {{p}}')
+for d in ('out', 'parts'):
+    os.makedirs(os.path.join({REMOTE!r}, d), exist_ok=True)
+print('PREFLIGHT:true', flush=True)
+"""
+    out = remote_py(budget, session, code, 45, 2)
+    log(out.strip())
+    if get_record(out, "PREFLIGHT:") is not True:
+        raise RuntimeError("remote preflight failed")
+
+
+def select_session(budget: Budget, session_prefix: str, gpu: str) -> str:
+    last_error = None
+    for candidate in gpu_candidates(gpu):
+        session = f"{session_prefix}-{candidate.lower()}-{uuid.uuid4().hex[:8]}"
+        budget.begin_attempt()
+        keep = False
         try:
-            usage = cli(["usage"], 15)
-            log(usage.strip())
-            balance, rate, count = parse_usage(usage)
-        except (subprocess.SubprocessError, OSError, ValueError) as exc:
-            log(f"post-stop usage failed: {exc}")
-            continue
-        if count == 0 and rate == 0:
-            if budget.baseline is not None:
-                spent = budget.baseline - balance
-                log(f"verified 0 Colab assignments; billed {spent:.2f} CU in {(time.monotonic() - budget.start) / 60:.1f} min")
-            return
-    raise RuntimeError(f"cannot verify cleanup for {session}; run `colab stop -s {session}` and `colab usage`")
+            log(f"allocating {candidate}, session={session}")
+            log(budget.run(["new", "--gpu", candidate, "-s", session], 120).strip())
+            budget.usage(force=True)
+            preflight_session(budget, session)
+            budget.usage(force=True)
+            keep = True
+            return session
+        except (AccountingError, BudgetStop):
+            raise
+        except (RuntimeError, ValueError, OSError) as exc:
+            log(f"{candidate} allocation/preflight failed: {exc}")
+            last_error = exc
+        finally:
+            if not keep:
+                stop_and_check(session, budget)
+    raise RuntimeError("no requested Colab GPU passed allocation and preflight") from last_error
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--traces", type=Path, nargs="+", required=True)
+    ap.add_argument("--replace-traces", type=Path, nargs="+", default=[])
     ap.add_argument("--embed-lm", type=Path, default=REPO / "artifacts/dflash_distill/embed_lm_pack.safetensors")
-    ap.add_argument("--init-dir", type=Path, default=REPO / "artifacts/dflash2_qwen4")
-    ap.add_argument("--out-dir", type=Path, default=REPO / "artifacts/dflash2_qwen4_v3")
-    ap.add_argument("--session", default="df-v3")
-    ap.add_argument("--gpu", default="A100", choices=["L4", "G4", "A100", "H100"])
+    ap.add_argument("--init-dir", type=Path, default=REPO / "artifacts/dflash2_qwen4_v3_r2")
+    ap.add_argument("--out-dir", type=Path, default=REPO / "artifacts/dflash2_qwen4_v4")
+    ap.add_argument("--session", default="df-v4")
+    ap.add_argument("--gpu", default="AUTO", choices=("AUTO", *AUTO_GPUS))
     ap.add_argument("--max-wall-min", type=float, default=75.0)
-    ap.add_argument("--max-cu", type=float, default=15.0)
-    ap.add_argument("--epochs", type=int, default=18)
-    ap.add_argument("--passes-per-epoch", type=int, default=2)
-    ap.add_argument("--batch-anchors", type=int, default=48)
-    ap.add_argument("--lr", type=float, default=1.2e-4)
-    ap.add_argument("--anchor-wd", type=float, default=0.01)
+    ap.add_argument("--max-cu", type=float, default=MAX_CU_CAP)
+    ap.add_argument("--epochs", type=int, default=6)
+    ap.add_argument("--passes-per-epoch", type=int, default=1)
+    ap.add_argument("--batch-anchors", type=int)
+    ap.add_argument("--lr", type=float, default=4e-5)
+    ap.add_argument("--anchor-wd", type=float, default=0.005)
+    ap.add_argument("--first-mismatch-boost", type=float, default=2.0)
     ap.add_argument("--min-gain", type=float, default=0.02)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--plan", action="store_true")
@@ -321,12 +448,20 @@ def main() -> int:
         upload_list.append((tp, rname))
         remote_traces.append(f"{REMOTE}/{rname}")
 
+    remote_replacements = []
+    for i, tp in enumerate(args.replace_traces):
+        rname = f"replace_traces_{i}.bin"
+        upload_list.append((tp, rname))
+        remote_replacements.append(f"{REMOTE}/{rname}")
+
     if args.plan:
         print(
             json.dumps(
                 {
                     "gpu": args.gpu,
+                    "gpu_order": gpu_candidates(args.gpu),
                     "max_cu": args.max_cu,
+                    "stop_cu": args.max_cu - CU_RESERVE,
                     "max_wall_min": args.max_wall_min,
                     "uploads": [
                         {"local": str(p), "remote": f"{REMOTE}/{rn}", "exists": p.is_file(), "bytes": p.stat().st_size if p.is_file() else 0}
@@ -344,7 +479,6 @@ def main() -> int:
             ap.error(f"missing or empty input: {p}")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    session = f"{args.session}-{uuid.uuid4().hex[:8]}"
     rc = 1
 
     with tempfile.TemporaryDirectory(dir=args.out_dir, prefix=".incoming-") as td:
@@ -352,35 +486,19 @@ def main() -> int:
         budget = Budget(args.max_wall_min, args.max_cu)
         try:
             budget.usage(before=True)
-            log(f"allocating {args.gpu}, session={session}")
+            session = select_session(budget, args.session, args.gpu)
             try:
-                log(budget.run(["new", "--gpu", args.gpu, "-s", session], 240).strip())
-                budget.usage(force=True)
-                wait_ready(budget, session)
-                preflight = f"""import os, torch
-if not torch.cuda.is_available():
-    raise RuntimeError('No CUDA')
-p = torch.cuda.get_device_properties(0)
-print('GPU:', p.name, 'VRAM_GiB:', round(p.total_memory / 2**30, 1), flush=True)
-if p.total_memory < 20 * 2**30 or not torch.cuda.is_bf16_supported(including_emulation=False):
-    raise RuntimeError(f'native BF16 >=20 GiB required: {{p}}')
-for d in ('out', 'parts'):
-    os.makedirs(os.path.join({REMOTE!r}, d), exist_ok=True)
-print('PREFLIGHT:true', flush=True)
-"""
-                out_pf = remote_py(budget, session, preflight, 90, 4)
-                log(out_pf.strip())
-                if get_record(out_pf, "PREFLIGHT:") is not True:
-                    raise RuntimeError("remote preflight failed")
-
                 for name in SCRIPTS:
                     budget.run(["upload", "-s", session, str(HERE / name), f"{REMOTE}/{name}"], 60, 3)
                 for p, rname in upload_list:
                     upload_file(budget, session, p, rname)
 
                 # Launch detached trainer
+                budget.usage(force=True)
                 lease = int(budget.remaining())
-                time_budget_s = max(300, lease - 420)
+                time_budget_s = lease - 420  # leave time to export, download and verify
+                if time_budget_s <= 0:
+                    raise BudgetStop("insufficient budget to start training and retrieve artifacts")
                 tcmd = [
                     "python3",
                     "-u",
@@ -397,8 +515,9 @@ print('PREFLIGHT:true', flush=True)
                     str(args.epochs),
                     "--passes-per-epoch",
                     str(args.passes_per_epoch),
-                    "--batch-anchors",
-                    str(args.batch_anchors),
+                    "--first-mismatch-boost",
+                    str(args.first_mismatch_boost),
+                    "--device", "cuda",
                     "--lr",
                     str(args.lr),
                     "--anchor-wd",
@@ -410,6 +529,10 @@ print('PREFLIGHT:true', flush=True)
                     "--time-budget-s",
                     str(time_budget_s),
                 ]
+                if args.batch_anchors is not None:
+                    tcmd.extend(("--batch-anchors", str(args.batch_anchors)))
+                if remote_replacements:
+                    tcmd.extend(("--replace-traces", *remote_replacements))
                 out_dir_r = f"{REMOTE}/out"
                 shell = f"{shlex.join(['timeout', '--kill-after=5s', str(lease), *tcmd])} > train.log 2>&1; rc=$?; printf '%s\\n' \"$rc\" > train.rc.tmp; mv train.rc.tmp train.rc"
                 launch_code = f"""import fcntl, json, subprocess
@@ -433,10 +556,7 @@ with (out / 'launch.lock').open('w') as lock:
                 while True:
                     time.sleep(max(0.0, min(next_poll - time.monotonic(), budget.remaining())))
                     next_poll = time.monotonic() + POLL
-                    try:
-                        budget.usage(force=True)
-                    except Exception as u_exc:
-                        log(f"transient usage poll warning: {str(u_exc)[:160]}")
+                    budget.usage(force=True)
                     poll_code = f"""import json
 from pathlib import Path
 root = Path({out_dir_r!r})
@@ -451,6 +571,8 @@ print('POLL:' + json.dumps([len(buf), buf.decode('utf-8', 'replace'), rc]), flus
                     try:
                         n, text, rc_s = get_record(remote_py(budget, session, poll_code, 30, 3), "POLL:")
                         poll_fails = 0
+                    except BudgetStop:
+                        raise
                     except Exception as p_exc:
                         poll_fails += 1
                         log(f"transient poll error ({poll_fails}/10): {str(p_exc)[:180]}")
@@ -469,6 +591,8 @@ print('POLL:' + json.dumps([len(buf), buf.decode('utf-8', 'replace'), rc]), flus
                 download_file(budget, session, "summary.json", staging / "summary.json")
                 try:
                     download_file(budget, session, "train.log", staging / "train.log")
+                except (AccountingError, BudgetStop):
+                    raise
                 except Exception as exc:
                     log(f"train.log download skipped: {exc}")
 
@@ -486,33 +610,32 @@ print('POLL:' + json.dumps([len(buf), buf.decode('utf-8', 'replace'), rc]), flus
                         expect_sha=summary.get("model_sha256"),
                         expect_bytes=summary.get("model_bytes"),
                     )
-                    shutil.move(str(staging / "model.safetensors"), str(args.out_dir / "model.safetensors"))
-                    shutil.copy2(str(init_config), str(args.out_dir / "config.json"))
-                    rc = 0
-                else:
-                    rc = 3
-                shutil.move(str(staging / "summary.json"), str(args.out_dir / "summary.json"))
-                if (staging / "train.log").exists():
-                    shutil.move(str(staging / "train.log"), str(args.out_dir / "train.log"))
-            except BaseException as exc:
-                log(f"run error before cleanup: {exc}")
-                try:
-                    cli(["download", "-s", session, f"{REMOTE}/out/train.log", str(args.out_dir / "train_failed.log")], 60)
-                except Exception:
-                    pass
-                raise
+                budget.usage(force=True)
             finally:
-                handlers = {sig: signal.signal(sig, signal.SIG_IGN) for sig in (signal.SIGINT, signal.SIGTERM)}
-                try:
-                    stop_and_check(session, budget)
-                finally:
-                    for sig, h in handlers.items():
-                        signal.signal(sig, h)
+                stop_and_check(session, budget)
+            # Never publish a result until the final spend and cleanup have been verified.
+            if summary.get("exported"):
+                shutil.move(str(staging / "model.safetensors"), str(args.out_dir / "model.safetensors"))
+                shutil.copy2(str(init_config), str(args.out_dir / "config.json"))
+                rc = 0
+            else:
+                rc = 3
+            shutil.move(str(staging / "summary.json"), str(args.out_dir / "summary.json"))
+            if (staging / "train.log").exists():
+                shutil.move(str(staging / "train.log"), str(args.out_dir / "train.log"))
+        except BudgetStop as exc:
+            log(f"stopped cleanly: {exc}")
+            return 3
         except BaseException as exc:
             log(f"FATAL: {exc}")
             return 1
     return rc
 
 
+def interrupted(signum, _frame):
+    raise KeyboardInterrupt(f"signal {signum}")
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupted)
     sys.exit(main())

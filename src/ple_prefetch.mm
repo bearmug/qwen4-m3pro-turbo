@@ -180,19 +180,19 @@ bool PlePrefetcher::init(const SafetensorsModel& model, std::string* err) {
         io_pool_->threads.emplace_back([pool = io_pool_.get()] {
             uint64_t my_epoch = 0;
             for (;;) {
-                size_t n_runs = 0;
+                size_t n_runs, grain;
                 {
                     std::unique_lock<std::mutex> lk(pool->mu);
                     pool->cv_start.wait(lk, [&] { return pool->stop || pool->epoch != my_epoch; });
                     if (pool->stop) return;
                     my_epoch = pool->epoch;
                     n_runs = pool->n_runs;
+                    grain = pool->grain;
                 }
-                constexpr size_t kGrain = 16u;
                 for (;;) {
-                    const size_t u0 = pool->next_run.fetch_add(kGrain, std::memory_order_relaxed);
+                    const size_t u0 = pool->next_run.fetch_add(grain, std::memory_order_relaxed);
                     if (u0 >= n_runs) break;
-                    const size_t u1 = std::min(u0 + kGrain, n_runs);
+                    const size_t u1 = std::min(u0 + grain, n_runs);
                     for (size_t u = u0; u < u1; ++u) {
                         try {
                             pool->run_fn(u);
@@ -263,51 +263,67 @@ void PlePrefetcher::compute_ngram_ids(const NgramParams& np, const int64_t hist[
 }
 
 // Decode one (token, head) PLE row: three stateless preads + 4-bit dequant into dst (kHeadDim floats).
+bool PlePrefetcher::read_row(int64_t gid, float* dst, std::string* err) const {
+    if (gid < 0 || gid >= total_rows_) {
+        if (err) *err = "PLE row id out of range: " + std::to_string(gid);
+        return false;
+    }
+    auto it = std::upper_bound(shard_offsets_.begin(), shard_offsets_.end(), gid);
+    const size_t s = static_cast<size_t>(it - shard_offsets_.begin()) - 1;
+    const int64_t local = gid - shard_offsets_[s];
+    const Shard& sh = shards_[s];
+    const uint64_t r = static_cast<uint64_t>(local);
+
+    uint8_t wbuf[64], sbuf[8], bbuf[8];
+    if (!pread_exact(sh.fd, wbuf, sizeof(wbuf), sh.w_off + r * 64ULL, err) ||
+        !pread_exact(sh.fd, sbuf, sizeof(sbuf), sh.s_off + r * 8ULL, err) ||
+        !pread_exact(sh.fd, bbuf, sizeof(bbuf), sh.b_off + r * 8ULL, err))
+        return false;
+    uint32_t words[16];
+    std::memcpy(words, wbuf, sizeof(words));  // little-endian host (arm64)
+    for (uint32_t g = 0; g < 4; ++g) {
+        const float sc = bf16_at(sbuf + 2 * g);
+        const float bi = bf16_at(bbuf + 2 * g);
+        for (uint32_t j = 0; j < 32; ++j) {
+            uint32_t nib = (words[4 * g + j / 8] >> ((j % 8) * 4)) & 0xFu;
+            dst[g * 32 + j] = (static_cast<float>(nib) * sc + bi) * weight_scale_;
+        }
+    }
+    return true;
+}
+
 bool PlePrefetcher::gather_sync(const int64_t hist[2], const int32_t* token_ids, uint32_t M, float* dst_fp32,
                                 int64_t out_new_hist[2], std::string* err) const {
     std::vector<int64_t> ids;
     compute_ngram_ids(params_, hist, token_ids, M, &ids, out_new_hist);
-    auto do_row = [&](size_t idx, std::string* e) -> bool {
-        const int64_t gid = ids[idx];
-        if (gid < 0 || gid >= total_rows_) {
-            if (e) *e = "PLE row id out of range: " + std::to_string(gid);
-            return false;
-        }
-        auto it = std::upper_bound(shard_offsets_.begin(), shard_offsets_.end(), gid);
-        const size_t s = static_cast<size_t>(it - shard_offsets_.begin()) - 1;
-        const int64_t local = gid - shard_offsets_[s];
-        const Shard& sh = shards_[s];
-        const uint64_t r = static_cast<uint64_t>(local);
-
-        uint8_t wbuf[64], sbuf[8], bbuf[8];
-        if (!pread_exact(sh.fd, wbuf, sizeof(wbuf), sh.w_off + r * 64ULL, e) ||
-            !pread_exact(sh.fd, sbuf, sizeof(sbuf), sh.s_off + r * 8ULL, e) ||
-            !pread_exact(sh.fd, bbuf, sizeof(bbuf), sh.b_off + r * 8ULL, e))
-            return false;
-        uint32_t words[16];
-        std::memcpy(words, wbuf, sizeof(words));  // little-endian host (arm64)
-        const uint8_t* sp = sbuf;
-        const uint8_t* bp = bbuf;
-        const size_t t = idx / kNgramHeads, h = idx % kNgramHeads;
-        float* dst = dst_fp32 + t * kPleDim + h * kHeadDim;
-        for (uint32_t g = 0; g < 4; ++g) {
-            const float sc = bf16_at(sp + 2 * g);
-            const float bi = bf16_at(bp + 2 * g);
-            for (uint32_t j = 0; j < 32; ++j) {
-                uint32_t nib = (words[4 * g + j / 8] >> ((j % 8) * 4)) & 0xFu;
-                dst[g * 32 + j] = (static_cast<float>(nib) * sc + bi) * weight_scale_;
-            }
-        }
-        return true;
-    };
-
     if (M < 8u) {
         for (size_t idx = 0; idx < ids.size(); ++idx)
-            if (!do_row(idx, err)) return false;
+            if (!read_row(ids[idx], dst_fp32 + idx * kHeadDim, err)) return false;
         return true;
     }
+    return gather_rows_parallel(ids, kPleDim, dst_fp32, 16u, err);
+}
 
-    // Parallel path: deduplicate + sort by gid so identical rows pread once and SSD reads are ordered.
+bool PlePrefetcher::gather_batch_lanes_sync(const int32_t* lane_tokens, const int64_t* lane_hist0,
+                                           const int64_t* lane_hist1, uint32_t B, uint32_t dst_stride,
+                                           float* dst_fp32, int64_t (*out_new_hist)[2], std::string* err) const {
+    if (B == 0) return true;
+    std::vector<int64_t> ids(size_t{B} * kNgramHeads), lane_ids;
+    // Hash each lane as a one-token sequence to preserve its own history and EOS boundaries.
+    for (uint32_t b = 0; b < B; ++b) {
+        const int64_t hist[2] = {lane_hist0[b], lane_hist1[b]};
+        compute_ngram_ids(params_, hist, lane_tokens + b, 1, &lane_ids, out_new_hist[b]);
+        std::copy(lane_ids.begin(), lane_ids.end(), ids.data() + size_t{b} * kNgramHeads);
+    }
+    return gather_rows_parallel(ids, dst_stride, dst_fp32, 2u, err);
+}
+
+bool PlePrefetcher::gather_rows_parallel(const std::vector<int64_t>& ids, uint32_t dst_stride, float* dst_fp32,
+                                         size_t grain, std::string* err) const {
+    const auto dst_for = [&](size_t idx) {
+        return dst_fp32 + (idx / kNgramHeads) * dst_stride + (idx % kNgramHeads) * kHeadDim;
+    };
+    // Global IDs include table offsets: sort by ID and read each physical row once.
     const size_t n = ids.size();
     std::vector<uint32_t> order(n);
     for (size_t i = 0; i < n; ++i) order[i] = static_cast<uint32_t>(i);
@@ -339,19 +355,17 @@ bool PlePrefetcher::gather_sync(const int64_t hist[2], const int32_t* token_ids,
             const uint32_t e = runs[u].second;
             const uint32_t idx0 = order[s];
             std::string local_err;
-            if (!do_row(idx0, &local_err)) {
+            float* src = dst_for(idx0);
+            if (!read_row(ids[idx0], src, &local_err)) {
                 std::lock_guard<std::mutex> elk(err_mu);
                 if (!any_fail.exchange(true)) first_err = local_err;
                 return;
             }
-            const float* src = dst_fp32 + (idx0 / kNgramHeads) * kPleDim + (idx0 % kNgramHeads) * kHeadDim;
-            for (uint32_t k = s + 1; k < e; ++k) {
-                const uint32_t idx = order[k];
-                float* dst = dst_fp32 + (idx / kNgramHeads) * kPleDim + (idx % kNgramHeads) * kHeadDim;
-                std::memcpy(dst, src, kHeadDim * sizeof(float));
-            }
+            for (uint32_t k = s + 1; k < e; ++k)
+                std::memcpy(dst_for(order[k]), src, kHeadDim * sizeof(float));
         };
         io_pool_->n_runs = n_runs;
+        io_pool_->grain = grain;
         io_pool_->next_run.store(0, std::memory_order_relaxed);
         io_pool_->active_workers = io_pool_->threads.size();
         ++io_pool_->epoch;

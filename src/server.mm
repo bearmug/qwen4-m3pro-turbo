@@ -298,8 +298,12 @@ std::string build_usage_json(size_t prompt_tokens, uint32_t completion_tokens, s
                              uint32_t reasoning_tokens, double prefill_tok_s, double decode_tok_s, double ttft_s,
                              double first_visible_s, bool has_first_visible, uint32_t drafts_proposed,
                              uint32_t drafts_accepted, uint32_t mtp_rounds, const char* cache_src,
-                             double disk_restore_ms) {
+                             double disk_restore_ms, bool budgeted, bool think_budget_forced) {
     char buf[1024];
+    const char* budget_stats = "";
+    if (budgeted) {
+        budget_stats = think_budget_forced ? ",\"think_budget_forced\":true" : ",\"think_budget_forced\":false";
+    }
     std::string vis_str = "null";
     if (has_first_visible) {
         char vb[64];
@@ -319,10 +323,10 @@ std::string build_usage_json(size_t prompt_tokens, uint32_t completion_tokens, s
         "\"mtp_drafts_accepted\":%u,"
         "\"mtp_rounds\":%u,"
         "\"prefix_cache_source\":\"%s\","
-        "\"prefix_disk_restore_ms\":%.3f}",
+        "\"prefix_disk_restore_ms\":%.3f%s}",
         prompt_tokens, completion_tokens, prompt_tokens + completion_tokens, cached_tokens, reasoning_tokens,
         prefill_tok_s, decode_tok_s, ttft_s, vis_str.c_str(), drafts_proposed, drafts_accepted, mtp_rounds,
-        cache_src, disk_restore_ms);
+        cache_src, disk_restore_ms, budget_stats);
     return std::string(buf);
 }
 
@@ -451,6 +455,230 @@ std::string build_sse_tool_call_chunk(const std::string& model_id, size_t index,
     append_json_escaped(s, tc.arguments_json);  // OpenAI: arguments is a JSON-encoded string
     s.append("}}]},\"finish_reason\":null}]}\n\n");
     return s;
+}
+
+using RequestClock = std::chrono::steady_clock;
+constexpr uint32_t kServingBatchLanes = 8, kServingBatchMaxSeq = 8192;
+
+struct BatchChoice {
+    std::mt19937_64 rng;
+    bool in_think = false, in_tool_call = false;
+    Utf8StreamDecoder think_utf8, vis_utf8, tool_utf8;
+    std::string reasoning_text, visible_text, tool_buf;
+    std::vector<ParsedToolCall> tool_calls;
+    std::vector<int32_t> token_ids;
+    uint32_t completion_tokens = 0, reasoning_tokens = 0, think_budget_tokens = 0;
+    const char* finish_reason = "length";
+
+    void emit(int32_t tok, const TiktokenDecoder& decoder, bool budgeted, bool return_ids,
+              const jm::Value* tools, const std::string& call_prefix) {
+        if (return_ids) token_ids.push_back(tok);  // EOS is handled before emit().
+        ++completion_tokens;
+        if (tok == TiktokenDecoder::kThinkCloseId) {
+            ++reasoning_tokens;
+            if (in_think) reasoning_text.append(think_utf8.flush());
+            in_think = false;
+        } else if (budgeted && !in_tool_call && tok == TiktokenDecoder::kThinkOpenId) {
+            visible_text.append(vis_utf8.flush());
+            ++reasoning_tokens;
+            in_think = true;
+        } else if (in_think) {
+            ++reasoning_tokens;
+            ++think_budget_tokens;  // Budget excludes delimiters, unlike usage accounting.
+            reasoning_text.append(think_utf8.push(decoder.token_bytes(tok)));
+        } else if (in_tool_call) {
+            if (tok == TiktokenDecoder::kToolCallCloseId) {
+                tool_buf.append(tool_utf8.flush());
+                in_tool_call = false;
+                std::string name, args;
+                if (parse_qwen4_tool_call(tool_buf, tools, &name, &args)) {
+                    tool_calls.push_back({call_prefix + std::to_string(tool_calls.size()), std::move(name),
+                                          std::move(args)});
+                } else {
+                    visible_text.append("<tool_call>" + tool_buf + "</tool_call>");
+                }
+                tool_buf.clear();
+            } else {
+                tool_buf.append(tool_utf8.push(decoder.token_bytes(tok)));
+            }
+        } else if (tok == TiktokenDecoder::kToolCallOpenId) {
+            visible_text.append(vis_utf8.flush());
+            in_tool_call = true;
+            tool_utf8.reset();
+        } else {
+            visible_text.append(vis_utf8.push(decoder.token_bytes(tok)));
+        }
+    }
+
+    void flush() {
+        if (in_tool_call) visible_text.append("<tool_call>" + tool_buf + tool_utf8.flush());
+        reasoning_text.append(think_utf8.flush());
+        visible_text.append(vis_utf8.flush());
+    }
+};
+
+void append_token_ids(std::string& out, const std::vector<int32_t>& ids) {
+    out.push_back('[');
+    for (size_t i = 0; i < ids.size(); ++i) {
+        if (i) out.push_back(',');
+        out.append(std::to_string(ids[i]));
+    }
+    out.push_back(']');
+}
+
+bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder,
+                             const std::vector<int32_t>& prompt_ids, uint32_t n, uint32_t max_tokens,
+                             bool starts_in_think, SamplingParams sp, const GenParams& params, bool return_ids,
+                             const jm::Value* tools, const std::string& model_id, uint64_t req_seq,
+                             RequestClock::time_point t_req0, std::string& response, std::string& err) {
+    const bool budgeted = params.enabled();
+    if (budgeted) {
+        // Match prompt_in_think() from the single-stream budget path, without touching its token history.
+        const auto mark = std::find_if(prompt_ids.rbegin(), prompt_ids.rend(), [](int32_t tok) {
+            return tok == TiktokenDecoder::kThinkOpenId || tok == TiktokenDecoder::kThinkCloseId;
+        });
+        starts_in_think = mark != prompt_ids.rend() && *mark == TiktokenDecoder::kThinkOpenId;
+    }
+    uint32_t reserve = static_cast<uint32_t>(std::max(0, params.think_budget_reserve));
+    if (reserve >= max_tokens) reserve = 0;  // As in decode_speculative_ex, token zero is always sampled.
+    const uint32_t cap = static_cast<uint32_t>(std::max(0, params.max_thinking_tokens));
+    // The batch distribution is restricted to the GPU's top 32, even with no requested top_k.
+    sp.top_k = sp.top_k > 0 ? std::min(sp.top_k, static_cast<int32_t>(kTop32)) : kTop32;
+    const uint64_t seed = sp.has_seed ? sp.seed : std::random_device{}();
+    std::vector<BatchChoice> choices(n);
+    std::vector<std::string> call_prefixes(n);
+    std::vector<uint32_t> active_lanes;
+    std::vector<int32_t> tokens;
+    active_lanes.reserve(n);
+    tokens.reserve(n);
+    for (uint32_t lane = 0; lane < n; ++lane) {
+        choices[lane].rng.seed(seed + lane);
+        choices[lane].in_think = starts_in_think;
+        call_prefixes[lane] = "call_q4_" + std::to_string(req_seq) + "_" + std::to_string(lane) + "_";
+        active_lanes.push_back(lane);
+    }
+
+    std::vector<TopKItem> top32;
+    const auto t_prefill = RequestClock::now();
+    if (!engine.prefill_batch_slot_topk(0, prompt_ids, top32, &err)) return false;
+    const double prefill_s = std::chrono::duration<double>(RequestClock::now() - t_prefill).count();
+    for (uint32_t lane = 1; lane < n; ++lane) {
+        if (!engine.copy_batch_slot(0, lane, &err)) return false;
+    }
+
+    auto t_decode = RequestClock::now();
+    uint32_t decode_tokens = 0;
+    double ttft_s = 0.0, first_visible_s = 0.0;
+    bool forced_close = false, has_first_visible = false;
+    auto note_visible = [&](const BatchChoice& choice) {
+        if (!has_first_visible && (!choice.tool_calls.empty() || has_non_ws(choice.visible_text))) {
+            has_first_visible = true;
+            first_visible_s = std::chrono::duration<double>(RequestClock::now() - t_req0).count();
+        }
+    };
+    bool first = true;
+    do {
+        tokens.clear();
+        for (size_t row = 0; row < active_lanes.size(); ++row) {
+            const uint32_t lane = active_lanes[row];
+            BatchChoice& choice = choices[lane];
+            const uint32_t remaining = max_tokens - choice.completion_tokens;
+            int32_t tok;
+            if (!first && budgeted && choice.in_think &&
+                ((cap && choice.think_budget_tokens >= cap) || (reserve && remaining <= reserve))) {
+                tok = TiktokenDecoder::kThinkCloseId;
+                forced_close = true;
+            } else {
+                const auto* items = top32.data() + (first ? 0 : row * kTop32);
+                if (sp.temperature > 0.0f) {
+                    const auto dist = build_sparse_distribution(items, kTop32, sp, engine.vocab_size());
+                    tok = sample_sparse(dist, choice.rng).first;
+                } else {
+                    tok = items[0].idx == UINT32_MAX ? 0 : static_cast<int32_t>(items[0].idx);
+                }
+            }
+            if (Qwen4Engine::is_eos_token(tok)) {
+                if (return_ids) choice.token_ids.push_back(tok);
+                choice.finish_reason = choice.tool_calls.empty() ? "stop" : "tool_calls";
+                continue;
+            }
+            if (!first) ++decode_tokens;
+            choice.emit(tok, decoder, budgeted, return_ids, tools, call_prefixes[lane]);
+            note_visible(choice);
+            if (remaining > 1) {
+                // Compact in place: the write cursor never passes the current row.
+                active_lanes[tokens.size()] = lane;
+                tokens.push_back(tok);
+            }
+        }
+        active_lanes.resize(tokens.size());
+        if (first) {
+            t_decode = RequestClock::now();
+            ttft_s = std::chrono::duration<double>(t_decode - t_req0).count();
+            first = false;
+        }
+        if (active_lanes.empty()) break;
+        if (!engine.decode_batch_step_topk(active_lanes, tokens, top32, &err)) return false;
+    } while (true);
+    const double decode_s = std::chrono::duration<double>(RequestClock::now() - t_decode).count();
+
+    response = "{\"id\":\"chatcmpl-q4\",\"object\":\"chat.completion\",\"model\":";
+    append_json_escaped(response, model_id);
+    response.append(",\"choices\":[");
+    uint32_t completion_tokens = 0, reasoning_tokens = 0;
+    for (uint32_t lane = 0; lane < n; ++lane) {
+        auto& choice = choices[lane];
+        choice.flush();
+        note_visible(choice);
+        completion_tokens += choice.completion_tokens;
+        reasoning_tokens += choice.reasoning_tokens;
+        if (lane) response.push_back(',');
+        response.append("{\"index\":" + std::to_string(lane) + ",\"message\":{\"role\":\"assistant\",\"content\":");
+        if (choice.visible_text.empty() && !choice.tool_calls.empty()) response.append("null");
+        else append_json_escaped(response, choice.visible_text);
+        if (!choice.tool_calls.empty()) {
+            response.append(",\"tool_calls\":[");
+            for (size_t i = 0; i < choice.tool_calls.size(); ++i) {
+                if (i) response.push_back(',');
+                const auto& tc = choice.tool_calls[i];
+                response.append("{\"id\":");
+                append_json_escaped(response, tc.id);
+                response.append(",\"type\":\"function\",\"function\":{\"name\":");
+                append_json_escaped(response, tc.name);
+                response.append(",\"arguments\":");
+                append_json_escaped(response, tc.arguments_json);
+                response.append("}}");
+            }
+            response.push_back(']');
+        }
+        if (!choice.reasoning_text.empty()) {
+            response.append(",\"reasoning_content\":");
+            append_json_escaped(response, choice.reasoning_text);
+        }
+        response.append("},\"finish_reason\":");
+        append_json_escaped(response, choice.finish_reason);
+        response.push_back('}');
+    }
+    response.append("],\"usage\":");
+    response.append(build_usage_json(prompt_ids.size(), completion_tokens, 0, reasoning_tokens,
+                                     prefill_s > 0.0 ? prompt_ids.size() / prefill_s : 0.0,
+                                     decode_tokens > 0 && decode_s > 0.0 ? decode_tokens / decode_s : 0.0, ttft_s,
+                                     first_visible_s, has_first_visible, 0, 0, 0, "none", 0.0,
+                                     budgeted, forced_close));
+    response.pop_back();  // Extend the usage object without changing the single-choice schema.
+    response.append(",\"batched_n\":" + std::to_string(n) + "}");
+    if (return_ids) {
+        response.append(",\"prompt_token_ids\":");
+        append_token_ids(response, prompt_ids);
+        response.append(",\"completion_token_ids_per_choice\":[");
+        for (uint32_t lane = 0; lane < n; ++lane) {
+            if (lane) response.push_back(',');
+            append_token_ids(response, choices[lane].token_ids);
+        }
+        response.push_back(']');
+    }
+    response.push_back('}');
+    return true;
 }
 
 }  // namespace
@@ -610,6 +838,9 @@ int run_server(const ServerConfig& cfg) {
     }
 
     uint64_t req_seq = 0;
+    const uint32_t batch_max_seq = std::min(kServingBatchMaxSeq, engine.max_seq_len()) / 4 * 4;
+    bool batch_init_attempted = false;
+    std::string batch_init_error;
     while (!g_stop_requested) {
         pollfd pfd{};
         pfd.fd = listen_fd;
@@ -646,6 +877,9 @@ int run_server(const ServerConfig& cfg) {
                 body.append(",\"max_seq_len\":" + std::to_string(engine.max_seq_len()) +
                             ",\"kv_q8\":" + (engine.kv_q8() ? "true" : "false") +
                             ",\"disk_prefix_cache_entries\":" + std::to_string(engine.disk_prefix_cache_entries()) +
+                            ",\"radix_prefix_cache_nodes\":" + std::to_string(engine.radix_prefix_cache_nodes()) +
+                            ",\"radix_prefix_cache_bytes\":" + std::to_string(engine.radix_prefix_cache_bytes()) +
+                            ",\"radix_shared_bytes_saved\":" + std::to_string(engine.radix_shared_bytes_saved()) +
                             ",\"rss_mib\":" + std::to_string(static_cast<long long>(Qwen4Engine::rss_mib())) +
                             ",\"phys_footprint_mib\":" +
                             std::to_string(static_cast<long long>(Qwen4Engine::phys_footprint_bytes() >> 20)) +
@@ -691,17 +925,46 @@ int run_server(const ServerConfig& cfg) {
                 continue;
             }
 
-            uint32_t max_tokens = 1536;
-            const jm::Value* mt_v = body.find("max_tokens");
-            if (!(mt_v && mt_v->is_number())) mt_v = body.find("max_completion_tokens");
-            if (const jm::Value* v = mt_v; v && v->is_number()) {
-                const int64_t mv = v->as_int();
-                if (mv <= 0) {
-                    send_error_json(cfd, 400, "Bad Request", "max_tokens must be positive");
+            uint32_t n = 1;
+            if (const jm::Value* v = body.find("n")) {
+                if (!v->is_int() || v->as_int() < 1 || v->as_int() > kServingBatchLanes) {
+                    send_error_json(cfd, 400, "Bad Request", "n must be an integer between 1 and 8");
                     ::close(cfd);
                     continue;
                 }
+                n = static_cast<uint32_t>(v->as_int());
+            }
+
+            uint32_t max_tokens = 1536;
+            uint64_t requested_max_tokens = max_tokens;
+            const jm::Value* mt_v = body.find("max_tokens");
+            if (!(mt_v && mt_v->is_number())) mt_v = body.find("max_completion_tokens");
+            if (const jm::Value* v = mt_v; v && v->is_number()) {
+                const double mv = v->as_double();
+                if (!(mv >= 1 && mv <= INT32_MAX)) {
+                    send_error_json(cfd, 400, "Bad Request", "max_tokens must be between 1 and 2147483647");
+                    ::close(cfd);
+                    continue;
+                }
+                requested_max_tokens = static_cast<uint64_t>(mv);
                 max_tokens = static_cast<uint32_t>(mv);
+            }
+            GenParams params = GenParams::from_env();
+            auto read_limit = [&](const char* name, int& limit) {
+                const jm::Value* v = body.find(name);
+                if (!v) return true;
+                if (!v->is_int() || v->as_int() < 0 || v->as_int() > INT32_MAX) {
+                    send_error_json(cfd, 400, "Bad Request",
+                                    std::string(name) + " must be a nonnegative integer <= 2147483647");
+                    return false;
+                }
+                limit = static_cast<int>(v->as_int());  // Explicit zero overrides an environment default.
+                return true;
+            };
+            if (!read_limit("max_thinking_tokens", params.max_thinking_tokens) ||
+                !read_limit("think_budget_reserve", params.think_budget_reserve)) {
+                ::close(cfd);
+                continue;
             }
             SamplingParams sp;
             if (const jm::Value* v = body.find("temperature"); v && v->is_number())
@@ -718,6 +981,13 @@ int run_server(const ServerConfig& cfg) {
             }
             bool stream = false;
             if (const jm::Value* v = body.find("stream"); v && v->is_bool()) stream = v->b;
+            if (stream && n > 1) {
+                send_error_json(cfd, 400, "Bad Request", "stream=true is not supported with n > 1");
+                ::close(cfd);
+                continue;
+            }
+            bool return_token_ids = false;
+            if (const jm::Value* v = body.find("return_token_ids"); v && v->is_bool()) return_token_ids = v->b;
 
             bool cache_enabled = true;
             auto it_cache = req.headers.find("x-omlx-cache-store");
@@ -748,6 +1018,35 @@ int run_server(const ServerConfig& cfg) {
             bool starts_in_think = false;
             if (!chat_tok.encode_chat(chat_req, &prompt_ids, &prefix_boundary, &starts_in_think, &err)) {
                 send_error_json(cfd, 400, "Bad Request", "chat encoding failed: " + err);
+                ::close(cfd);
+                continue;
+            }
+            if (n > 1) {
+                if (prompt_ids.empty() || prompt_ids.size() >= batch_max_seq ||
+                    requested_max_tokens > batch_max_seq - prompt_ids.size()) {
+                    send_error_json(cfd, 400, "Bad Request",
+                                    "batch max_seq=" + std::to_string(batch_max_seq) +
+                                        " requires a nonempty prompt and prompt_tokens + max_tokens <= max_seq");
+                    ::close(cfd);
+                    continue;
+                }
+                if (!batch_init_attempted) {
+                    batch_init_attempted = true;
+                    if (!engine.init_batch_slots(kServingBatchLanes, batch_max_seq, &batch_init_error))
+                        batch_init_error = "batch initialization failed: " + batch_init_error;
+                }
+                if (!batch_init_error.empty()) {
+                    send_error_json(cfd, 500, "Internal Server Error", batch_init_error);
+                } else {
+                    std::string response;
+                    if (generate_batch_response(engine, decoder, prompt_ids, n, max_tokens, starts_in_think,
+                                                sp, params, return_token_ids, body.find("tools"), model_id,
+                                                ++req_seq, t_req0, response, err)) {
+                        send_json_response(cfd, 200, "OK", response);
+                    } else {
+                        send_error_json(cfd, 500, "Internal Server Error", "batched generation failed: " + err);
+                    }
+                }
                 ::close(cfd);
                 continue;
             }
@@ -870,18 +1169,20 @@ int run_server(const ServerConfig& cfg) {
             Utf8StreamDecoder tool_utf8;
             std::string tool_buf;
             std::vector<ParsedToolCall> parsed_tool_calls;
-            bool in_think = starts_in_think;
+            bool in_think = params.enabled() ? engine.prompt_in_think() : starts_in_think;
             Utf8StreamDecoder think_utf8;
             Utf8StreamDecoder vis_utf8;
             std::string reasoning_text;
             std::string visible_text;
             uint32_t completion_tokens = 0;
             uint32_t reasoning_tokens = 0;
+            std::vector<int32_t> completion_token_ids;
             bool stopped_by_eos = false;
             bool has_first_visible = false;
             double first_visible_s = 0.0;
 
             auto emit_token = [&](int32_t tok) -> bool {
+                if (return_token_ids) completion_token_ids.push_back(tok);
                 if (Qwen4Engine::is_eos_token(tok)) {
                     stopped_by_eos = true;
                     return false;
@@ -907,7 +1208,8 @@ int run_server(const ServerConfig& cfg) {
                     }
                     return true;
                 }
-                if (!in_think && !in_tool_call && tok == TiktokenDecoder::kToolCallOpenId) {
+                const bool opens_think = params.enabled() && !in_tool_call && tok == TiktokenDecoder::kThinkOpenId;
+                if (opens_think || (!in_think && !in_tool_call && tok == TiktokenDecoder::kToolCallOpenId)) {
                     const std::string vtail = vis_utf8.flush();
                     if (!vtail.empty()) {
                         if (stream) {
@@ -919,12 +1221,17 @@ int run_server(const ServerConfig& cfg) {
                             visible_text.append(vtail);
                         }
                     }
+                    if (opens_think) {
+                        ++reasoning_tokens;
+                        in_think = true;
+                        return true;
+                    }
                     in_tool_call = true;
                     tool_buf.clear();
                     tool_utf8.reset();
                     return true;
                 }
-                if (in_tool_call) {
+                if (in_tool_call && !in_think) {
                     if (tok == TiktokenDecoder::kToolCallCloseId) {
                         tool_buf.append(tool_utf8.flush());
                         in_tool_call = false;
@@ -1001,12 +1308,12 @@ int run_server(const ServerConfig& cfg) {
                 return true;
             };
 
-            SpecStats spec_stats;
+            GenResult spec_stats;
             bool cont = client_alive && gen_limit >= 1u && emit_token(first_tok);
             if (cont && gen_limit > 1u && !stopped_by_eos) {
                 std::string dec_err;
                 if (!engine.decode_speculative_ex(first_tok, gen_limit - 1u, sp, rng, nullptr, &spec_stats, &dec_err,
-                                                  true, emit_token)) {
+                                                  true, emit_token, params)) {
                     if (!stream) {
                         send_error_json(cfd, 500, "Internal Server Error", "decode failed: " + dec_err);
                         ::close(cfd);
@@ -1063,7 +1370,7 @@ int run_server(const ServerConfig& cfg) {
             const std::string usage_json = build_usage_json(
                 prompt_ids.size(), completion_tokens, cached_tokens, reasoning_tokens, prefill_tok_s, decode_tok_s,
                 ttft_s, first_visible_s, has_first_visible, spec_stats.drafts_proposed, spec_stats.drafts_accepted,
-                spec_stats.rounds, restore_src, restore_disk_ms);
+                spec_stats.rounds, restore_src, restore_disk_ms, params.enabled(), spec_stats.think_budget_forced);
 
             if (stream && client_alive) {
                 const std::string fin_chunk =
@@ -1101,6 +1408,19 @@ int run_server(const ServerConfig& cfg) {
                 append_json_escaped(resp, finish_reason);
                 resp.append("}],\"usage\":");
                 resp.append(usage_json);
+                if (return_token_ids) {
+                    resp.append(",\"prompt_token_ids\":[");
+                    for (size_t i = 0; i < prompt_ids.size(); ++i) {
+                        if (i) resp.push_back(',');
+                        resp.append(std::to_string(prompt_ids[i]));
+                    }
+                    resp.append("],\"completion_token_ids\":[");
+                    for (size_t i = 0; i < completion_token_ids.size(); ++i) {
+                        if (i) resp.push_back(',');
+                        resp.append(std::to_string(completion_token_ids[i]));
+                    }
+                    resp.push_back(']');
+                }
                 resp.push_back('}');
                 send_json_response(cfd, 200, "OK", resp);
             }
@@ -1110,12 +1430,13 @@ int run_server(const ServerConfig& cfg) {
                     ? (static_cast<double>(spec_stats.tokens_emitted) / static_cast<double>(spec_stats.rounds))
                     : 1.0;
             std::fprintf(stderr,
-                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u samd=%u/%u/%ur vocab=%u sw=%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f deer=%u/%u/%.1fms\n",
+                         "MTP[req] prompt=%zu cached=%zu gen=%u prefill=%.1f decode=%.1f draft=%u/%u samd=%u/%u/%ur vocab=%u sw=%u tok_per_cycle=%.2f rounds=%u cache_src=%s disk_ms=%.1f deer=%u/%u/%.1fms%s\n",
                          prompt_ids.size(), cached_tokens, completion_tokens, prefill_tok_s, decode_tok_s,
                          spec_stats.drafts_accepted, spec_stats.drafts_proposed, spec_stats.lookup_accepted,
                          spec_stats.lookup_proposed, spec_stats.lookup_rounds, spec_stats.active_draft_vocab,
                          spec_stats.vocab_switches, tok_per_cycle, spec_stats.rounds, restore_src, restore_disk_ms,
-                         spec_stats.deer_exits, spec_stats.deer_probes, spec_stats.deer_ms);
+                         spec_stats.deer_exits, spec_stats.deer_probes, spec_stats.deer_ms,
+                         spec_stats.think_budget_forced ? " think_budget_forced=true" : "");
             std::fflush(stderr);
         }
         ::close(cfd);

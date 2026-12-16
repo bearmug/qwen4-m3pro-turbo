@@ -68,10 +68,11 @@ def dequant_mlx_affine(
     bits: int,
     gs: int = 64,
     K: int = HIDDEN_SIZE,
-    dtype: torch.dtype = torch.bfloat16,
+    *,
+    dtype: torch.dtype,
     chunk_rows: int = 16384,
 ) -> torch.Tensor:
-    """Dequantize [N, K*bits/32] packed weight into [N, K] BF16/FP32 in bounded-memory chunks."""
+    """Dequantize [N, K*bits/32] packed weight into [N, K] the requested compute dtype in bounded-memory chunks."""
     N = w_u32.shape[0]
     out = torch.empty((N, K), dtype=dtype, device=w_u32.device)
     for start in range(0, N, chunk_rows):
@@ -85,7 +86,7 @@ def dequant_mlx_affine(
 
 
 def load_embed_lm_pack(
-    pack_path: str, device: torch.device, dtype: torch.dtype = torch.bfloat16
+    pack_path: str, device: torch.device, dtype: torch.dtype
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Load and dequantize frozen trunk embed_tokens [V, 2048] and full lm_head [V, 2048]."""
     with safe_open(pack_path, framework="pt", device=str(device)) as f:
@@ -115,7 +116,7 @@ class TraceSeq:
     top16_ids: np.ndarray         # int32 [gen_len, 16]
     top16_logits_f16: np.ndarray  # float16 [gen_len, 16]
 
-    def dequant_ctx_hid(self, device: torch.device, dtype: torch.dtype = torch.bfloat16) -> torch.Tensor:
+    def dequant_ctx_hid(self, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
         """Return [L-1, 10240] dequantized context hidden states."""
         q = torch.from_numpy(self.hid_q8).to(device=device, dtype=torch.float32)
         s = torch.from_numpy(self.hid_scales_f16).to(device=device, dtype=torch.float32).unsqueeze(-1)
@@ -164,9 +165,10 @@ def load_q4dt(path: str, limit: int = 0) -> List[TraceSeq]:
 
 def rms_norm(x: torch.Tensor, weight: torch.Tensor, eps: float = RMS_EPS) -> torch.Tensor:
     """Standard non-Gemma RMSNorm in FP32 matching df_rmsnorm_bf16."""
-    xf = x.float()
-    inv = torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + eps)
-    return (xf * inv * weight.float()).to(x.dtype)
+    with torch.amp.autocast(x.device.type, enabled=False):
+        xf = x.float()
+        inv = torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + eps)
+        return (xf * inv * weight.float()).to(x.dtype)
 
 
 def apply_neox_rope(x: torch.Tensor, pos: torch.Tensor, inv_freq: torch.Tensor) -> torch.Tensor:
@@ -268,7 +270,6 @@ class DFlashLayer(nn.Module):
         blk_mask: torch.Tensor,    # [1, 1, M, M] bool (lower triangular, True = allowed)
     ) -> torch.Tensor:
         B, M, _ = h.shape
-        T_ctx = k_ctx.shape[1]
 
         # Attention block
         nrm1 = rms_norm(h, self.input_layernorm.weight)
@@ -295,22 +296,8 @@ class DFlashLayer(nn.Module):
         kc = k_ctx.repeat_interleave(Q_HEADS // KV_HEADS, dim=0)  # [16, T_ctx, 128]
         vc = v_ctx.repeat_interleave(Q_HEADS // KV_HEADS, dim=0)  # [16, T_ctx, 128]
 
-        scale = 1.0 / math.sqrt(HEAD_DIM)
-        # Context attention scores: [B, 16, M, T_ctx]
-        sc_ctx = torch.einsum("bhmd,htd->bhmt", q.float(), kc.float()) * scale
-        sc_ctx = sc_ctx.masked_fill(~ctx_mask, float("-inf"))
-        # Block causal scores: [B, 16, M, M]
-        sc_blk = torch.einsum("bhmd,bhnd->bhmn", q.float(), kb.float()) * scale
-        sc_blk = sc_blk.masked_fill(~blk_mask, float("-inf"))
-
-        scores = torch.cat([sc_ctx, sc_blk], dim=-1)  # [B, 16, M, T_ctx + M]
-        probs = F.softmax(scores, dim=-1)
-        p_ctx = probs[..., :T_ctx]
-        p_blk = probs[..., T_ctx:]
-
-        o_ctx = torch.einsum("bhmt,htd->bhmd", p_ctx, vc.float())
-        o_blk = torch.einsum("bhmn,bhnd->bhmd", p_blk, vb.float())
-        o = (o_ctx + o_blk).to(h.dtype).permute(0, 2, 1, 3).reshape(B, M, Q_HEADS * HEAD_DIM)
+        o = attention_fp32(q, kc, vc, kb, vb, ctx_mask, blk_mask)
+        o = o.to(h.dtype).permute(0, 2, 1, 3).reshape(B, M, Q_HEADS * HEAD_DIM)
 
         o = self.self_attn.o_proj(o)
         h2 = self.attention_conv.apply_stage(o, dyn_a, stage=1, residual=h)
@@ -327,15 +314,29 @@ class DFlashLayer(nn.Module):
         return h3
 
 
+def attention_fp32(q, kc, vc, kb, vb, ctx_mask, blk_mask):
+    # Casting operands alone does not stop autocast from downcasting einsum.
+    with torch.amp.autocast(q.device.type, enabled=False):
+        scale = 1.0 / math.sqrt(q.shape[-1])
+        sc_ctx = (torch.einsum("bhmd,htd->bhmt", q.float(), kc.float()) * scale).masked_fill(~ctx_mask, -torch.inf)
+        sc_blk = (torch.einsum("bhmd,bhnd->bhmn", q.float(), kb.float()) * scale).masked_fill(~blk_mask, -torch.inf)
+        probs = F.softmax(torch.cat([sc_ctx, sc_blk], dim=-1), dim=-1)
+        p_ctx, p_blk = probs.split((kc.shape[1], kb.shape[2]), dim=-1)
+        return (torch.einsum("bhmt,htd->bhmd", p_ctx, vc.float())
+                + torch.einsum("bhmn,bhnd->bhmd", p_blk, vb.float()))
+
+
 def fake_quant_q8_row_ste(w: torch.Tensor) -> torch.Tensor:
-    """Exact symmetric per-row Q8 fake-quantization with STE (matches quantize_codebook_q8)."""
+    """Codebook Q8: BF16 source, FP16 scale rounded before computing codes."""
+    with torch.no_grad():
+        src = w.to(torch.bfloat16).float()
+        sc = (src.abs().amax(dim=-1, keepdim=True) / 127.0).half().float()
+        inv = torch.where(sc > 0.0, sc.reciprocal(), 0.0)
+        wq = torch.round(src * inv).clamp(-127.0, 127.0) * sc
+    if not torch.is_grad_enabled() or not w.requires_grad:
+        return wq
     wf = w.float()
-    mx = wf.abs().amax(dim=-1, keepdim=True)
-    sc = mx / 127.0
-    inv = torch.where(sc > 0.0, 1.0 / sc, torch.zeros_like(sc))
-    q = torch.round(wf * inv).clamp(-127.0, 127.0)
-    wq = (q * sc).to(w.dtype)
-    return w + (wq - w).detach()
+    return wq + (wf - wf.detach())
 
 
 class CandidateSelector(nn.Module):
@@ -347,7 +348,8 @@ class CandidateSelector(nn.Module):
         self.qat_codebooks = False
 
     def project_hidden(self, final_h: torch.Tensor) -> torch.Tensor:
-        return self.hidden_projection(final_h)
+        with torch.amp.autocast(final_h.device.type, enabled=False):
+            return F.linear(final_h.float(), self.hidden_projection.weight.float())
 
     def edge_scores(
         self, prev_toks: torch.Tensor, sel_h: torch.Tensor, cand_ids: torch.Tensor
@@ -360,8 +362,9 @@ class CandidateSelector(nn.Module):
         if self.qat_codebooks:
             pred = fake_quant_q8_row_ste(pred)
             succ = fake_quant_q8_row_ste(succ)
-        q = pred.float() * sel_h.float()
-        return torch.einsum("...r,...kr->...k", q, succ.float())
+        with torch.amp.autocast(sel_h.device.type, enabled=False):
+            q = pred.float() * sel_h.float()
+            return torch.einsum("...r,...kr->...k", q, succ.float())
 
 
 class DFlash2DraftModel(nn.Module):
@@ -381,11 +384,13 @@ class DFlash2DraftModel(nn.Module):
         )
         self.register_buffer("inv_freq", inv_freq, persistent=False)
 
-    def load_from_safetensors(self, path: str, device: torch.device, dtype: torch.dtype = torch.bfloat16) -> None:
-        sd: Dict[str, torch.Tensor] = {}
+    def load_from_safetensors(self, path: str, device: torch.device, dtype: Optional[torch.dtype] = None) -> None:
+        # Default to the module's parameter dtype on copy; do not round FP32
+        # master weights through the compute dtype (FP16 on T4).
         with safe_open(path, framework="pt", device=str(device)) as f:
-            for k in f.keys():
-                sd[k] = f.get_tensor(k).to(dtype)
+            sd = {k: f.get_tensor(k) for k in f.keys()}
+            if dtype is not None:
+                sd = {k: v.to(dtype) for k, v in sd.items()}
         missing, unexpected = self.load_state_dict(sd, strict=True)
         assert not missing and not unexpected, (missing, unexpected)
 
@@ -470,6 +475,7 @@ def evaluate_dflash_on_traces(
     stride: int = 4,
     batch_anchors: int = 64,
     block_size: int = BLOCK_SIZE,
+    max_batches_per_seq: Optional[int] = None,
 ) -> Dict[str, object]:
     """Evaluate exact expected accepted tokens R (both raw argmax and selector) + survival curve."""
     model.eval()
@@ -489,13 +495,23 @@ def evaluate_dflash_on_traces(
         ctx_h = seq.dequant_ctx_hid(device=device, dtype=embed_weight.dtype)
         ctx_kv = model.build_context_kv(ctx_h)
         # Valid anchor positions p: prompt_len .. L - 1 - K (full K=7 future tokens available)
-        anchors = list(range(seq.prompt_len, L - K, stride))
+        stop = L - K
+        if max_batches_per_seq is not None:
+            # Include the longest available anchor in a smoke-test batch.
+            start_pos = max(seq.prompt_len, stop - max_batches_per_seq * batch_anchors * stride)
+        else:
+            start_pos = seq.prompt_len
+        anchors = list(range(start_pos, stop, stride))
         if not anchors:
             continue
         toks_t = torch.from_numpy(seq.tokens).to(device=device, dtype=torch.long)
 
         for start in range(0, len(anchors), batch_anchors):
-            ap = torch.tensor(anchors[start : start + batch_anchors], dtype=torch.long, device=device)
+            batch = anchors[start : start + batch_anchors]
+            if max_batches_per_seq is not None:
+                # Fill the batch even if the longest context has few targets.
+                batch += [batch[-1]] * (batch_anchors - len(batch))
+            ap = torch.tensor(batch, dtype=torch.long, device=device)
             at = toks_t[ap]
             final_h, sel_h = model.forward_blocks(at, ap, ctx_kv, embed_weight, block_size=block_size)
             logits = F.linear(final_h, lm_head_weight)  # [B, K, V]

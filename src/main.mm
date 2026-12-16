@@ -13,6 +13,7 @@
 
 #include "metal_ctx.h"
 #include "model_config.h"
+#include "prefix_cache_radix.h"
 #include "safetensors.h"
 #include "server.h"
 
@@ -36,6 +37,8 @@ static void print_usage() {
         "               [--dflash <dir>]   (DFlash2 parallel block-8 drafter dir; env QWEN4_DFLASH_DIR)\n"
         "               [--modes <path.json>]   (MoDES decode dynamic top-k threshold policy; env QWEN4_MODES_PATH)\n"
         "               [--deer-lambda <float>] (DEER early-exit confidence threshold during <think>; env QWEN4_DEER_LAMBDA)\n"
+        "               [--think-budget-reserve <N>] [--max-thinking-tokens <N>] (in-flight </think> budget forcing; env QWEN4_THINK_BUDGET_RESERVE / _MAX_THINKING_TOKENS)\n"
+        "               [--radix-gdn-codec <fp32|fp16|bf16>]   (RAM only; env QWEN4_RADIX_GDN_CODEC, default fp32)\n"
         "               [--prefix-cache-dir <dir>] [--prefix-cache-disk-mib <N>]   (env QWEN4_PREFIX_CACHE_DIR / _DISK_MIB, default 4096)\n");
 }
 
@@ -95,6 +98,10 @@ int main(int argc, char** argv) {
                 ::setenv("QWEN4_MODES_PATH", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--deer-lambda") && i + 1 < argc) {
                 ::setenv("QWEN4_DEER_LAMBDA", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--think-budget-reserve") && i + 1 < argc) {
+                ::setenv("QWEN4_THINK_BUDGET_RESERVE", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--max-thinking-tokens") && i + 1 < argc) {
+                ::setenv("QWEN4_MAX_THINKING_TOKENS", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--lora") && i + 1 < argc) {
                 ::setenv("QWEN4_LORA_PATH", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--lora-scale") && i + 1 < argc) {
@@ -107,6 +114,12 @@ int main(int argc, char** argv) {
                     return 2;
                 }
                 ::setenv("QWEN4_LORA_SCALE", raw, 1);
+            } else if (!std::strcmp(argv[i], "--radix-gdn-codec")) {
+                if (++i == argc || !qwen4::parse_gdn_rec_codec(argv[i])) {
+                    std::fprintf(stderr, "invalid --radix-gdn-codec: expected fp32, fp16 or bf16\n");
+                    return 2;
+                }
+                ::setenv("QWEN4_RADIX_GDN_CODEC", argv[i], 1);
             } else if (!std::strcmp(argv[i], "--prefix-cache-dir") && i + 1 < argc) {
                 scfg.prefix_cache_dir = argv[++i];
             } else if (!std::strcmp(argv[i], "--prefix-cache-disk-mib") && i + 1 < argc) {

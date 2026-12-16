@@ -48,6 +48,11 @@ public:
     bool gather_sync(const int64_t hist[2], const int32_t* token_ids, uint32_t M, float* dst_fp32,
                      int64_t out_new_hist[2], std::string* err = nullptr) const;
 
+    // One token per independent lane. dst_stride is in floats (at least kPleDim).
+    bool gather_batch_lanes_sync(const int32_t* lane_tokens, const int64_t* lane_hist0, const int64_t* lane_hist1,
+                                 uint32_t B, uint32_t dst_stride, float* dst_fp32,
+                                 int64_t (*out_new_hist)[2], std::string* err = nullptr) const;
+
     // Async: copies inputs, queues job on the persistent worker. dst_fp32 must stay valid until wait_prefetch.
     bool start_prefetch(const int64_t hist[2], const int32_t* token_ids, uint32_t M, float* dst_fp32);
     // Blocks until the queued job finishes. Returns true on success.
@@ -71,6 +76,9 @@ private:
         float* dst = nullptr;
     };
 
+    bool read_row(int64_t gid, float* dst, std::string* err) const;
+    bool gather_rows_parallel(const std::vector<int64_t>& ids, uint32_t dst_stride, float* dst_fp32,
+                              size_t grain, std::string* err) const;
     void worker_loop();
 
     NgramParams params_;
@@ -101,7 +109,7 @@ private:
         std::condition_variable cv_done;
         uint64_t epoch = 0;
         size_t active_workers = 0;
-        size_t n_runs = 0;
+        size_t n_runs = 0, grain = 16u;
         std::atomic<size_t> next_run{0};
         std::function<void(size_t)> run_fn;
         std::atomic<bool> threw{false};

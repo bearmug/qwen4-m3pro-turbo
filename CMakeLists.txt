@@ -18,7 +18,7 @@ set(Q4_OBJCXX_FLAGS ${Q4_COMMON_FLAGS} -fobjc-arc)
 # NOTE: shaders are compiled at RUNTIME (newLibraryWithSource:); `xcrun metal` is never invoked.
 set(QWEN4_SHADERS_DIR_PATH "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
 
-add_library(qwen4_core STATIC src/safetensors.cpp src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/dflash.mm src/engine.mm src/tokenizer.cpp src/server.mm src/prefix_cache_disk.cpp)
+add_library(qwen4_core STATIC src/safetensors.cpp src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/dflash.mm src/engine.mm src/tokenizer.cpp src/server.mm src/prefix_cache_disk.cpp src/prefix_cache_radix.cpp)
 target_include_directories(qwen4_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_options(qwen4_core PRIVATE ${Q4_COMMON_FLAGS})
 set_source_files_properties(src/metal_ctx.mm src/ple_prefetch.mm src/mtp.mm src/dflash.mm src/engine.mm src/server.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -37,6 +37,10 @@ target_compile_options(test_safetensors PRIVATE ${Q4_COMMON_FLAGS})
 add_executable(test_prefix_cache_disk tests/test_prefix_cache_disk.cpp)
 target_compile_options(test_prefix_cache_disk PRIVATE ${Q4_COMMON_FLAGS})
 target_link_libraries(test_prefix_cache_disk PRIVATE qwen4_core)
+
+add_executable(test_prefix_cache_radix tests/test_prefix_cache_radix.cpp)
+target_compile_options(test_prefix_cache_radix PRIVATE ${Q4_COMMON_FLAGS})
+target_link_libraries(test_prefix_cache_radix PRIVATE qwen4_core)
 
 target_link_libraries(test_safetensors PRIVATE qwen4_core)
 
@@ -104,6 +108,11 @@ add_executable(bench_longctx tests/bench_longctx.mm)
 target_compile_options(bench_longctx PRIVATE ${Q4_OBJCXX_FLAGS})
 target_compile_definitions(bench_longctx PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}")
 target_link_libraries(bench_longctx PRIVATE qwen4_core)
+
+add_executable(bench_batched_decode tools/bench_batched_decode.mm)
+target_compile_options(bench_batched_decode PRIVATE ${Q4_OBJCXX_FLAGS})
+target_compile_definitions(bench_batched_decode PRIVATE QWEN4_SHADERS_DIR="${QWEN4_SHADERS_DIR_PATH}" QWEN4_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(bench_batched_decode PRIVATE qwen4_core)
 
 add_executable(dump_mtp_traces tools/dump_mtp_traces.mm)
 target_compile_options(dump_mtp_traces PRIVATE ${Q4_OBJCXX_FLAGS})
