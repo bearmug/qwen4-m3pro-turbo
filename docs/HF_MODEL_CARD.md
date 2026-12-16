@@ -21,7 +21,7 @@ tags:
 
 Lightweight drop-in weight customizations (**Apache 2.0**) built for [`mlx-community/Qwen4-35B-A3B-oQ3e-mtp`](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ3e-mtp) (quantized from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) via [`oMLX`](https://github.com/jundot/omlx) v0.8.5) on Apple Silicon.
 
-All `v1` and `v2` paths remain untouched for backward compatibility. New **`v3`** on-policy distilled `DFlash2` block-8 drafter weights live under **`native/v3/dflash2/`** (tagged `v3`).
+All `v1`, `v2`, and `v3` adapter paths remain unchanged and backward-compatible. The **`v4.0.0`** [`qwen4-m3pro-turbo`](https://github.com/fiale-plus/qwen4-m3pro-turbo) runtime upgrades (`RadixPrefixCache` DAG + NEON packed `FP16` GDN, `B=1..8` batched Metal 4 decode with live OpenAI `"n": 2..8`, 2-hop cold-prefill compressor, and opt-in `0 ms` `--think-budget-reserve`) run directly on top of these existing **`v3`** adapter weights (`native/v3/dflash2/`, `native/v2/gdn_z5_o5_g64.safetensors`, `native/v2/mtp_override.safetensors`, `native/lora_r16.safetensors`) with zero new weight downloads required.
 
 ### What's Included
 1. **v3 — On-Policy `Q4_g64 + Q8` STE QAT `DFlash2` Block-8 Drafter (`native/v3/dflash2/`, `790.33 MB`)** — 5-layer parallel block-8 speculative drafter with bilinear `candidate_selector` (`81` BF16 tensors, quantized on-the-fly to `Q4_g64` + `Q8` codebooks in RAM by [`qwen4-m3pro-turbo`](https://github.com/fiale-plus/qwen4-m3pro-turbo) `--dflash`). Distilled on-policy directly against the live `oQ3e + gdn_z5_o5_g64 + shorter_think_lora` production stack in two stages (`2.05 CU` Round 1 on Colab L4 + `0.00 CU` Round 2 on local Apple M3 Pro MPS across `650` diverse disjoint sequences / `136,139` generated tokens, depth-stratified anchor sampling, exact MLX affine `Q4_g64` linear STE + per-row `Q8` codebook STE). Lifted held-out `Q4_g64 + Q8` val acceptance `R_sel` from **`4.43 -> 5.25` (`+18.4%`)** and `k=7` survival from **`27.5% -> 41.5%` (`+14.0 pp`)**, driving `release_240` median decode from **`75.86 -> 94.01 tok/s` (`+23.9%`)** and aggregate decode from **`77.62 -> 87.58 tok/s` (`+12.8%`)**.
@@ -57,7 +57,7 @@ All `v1` and `v2` paths remain untouched for backward compatibility. New **`v3`*
 
 ## Quick Usage
 
-### With `qwen4-m3pro-turbo` (`v3.0.0`, C++20 / Metal 4 runtime)
+### With `qwen4-m3pro-turbo` (`v4.0.0`, C++20 / Metal 4 runtime)
 ```bash
 # 1. Download all adapters (including v3 on-policy DFlash2 block-8 drafter)
 hf download fiale-plus/Qwen4-35B-A3B-oQ3e-turbo-adapters --local-dir ./adapters
@@ -66,7 +66,7 @@ hf download fiale-plus/Qwen4-35B-A3B-oQ3e-turbo-adapters --local-dir ./adapters
 python3 ./adapters/scripts/strip_vision_mlx.py --model-dir /path/to/Qwen4-35B-A3B-oQ3e-mtp --dry-run
 python3 ./adapters/scripts/strip_vision_mlx.py --model-dir /path/to/Qwen4-35B-A3B-oQ3e-mtp
 
-# 3. Serve v3 stack (v3 on-policy DFlash2 + 5-bit GDN + R5 MTP + shorter-thinking LoRA + Q8 KV)
+# 3. Serve v4.0.0 runtime with v3 adapter stack (on-policy DFlash2 + 5-bit GDN + R5 MTP + shorter-thinking LoRA + Q8 KV)
 ./build/qwen4_engine \
   --model /path/to/Qwen4-35B-A3B-oQ3e-mtp \
   --serve --host 127.0.0.1 --port 8000 --max-seq 65536 \
@@ -77,7 +77,7 @@ python3 ./adapters/scripts/strip_vision_mlx.py --model-dir /path/to/Qwen4-35B-A3
   --dflash ./adapters/native/v3/dflash2 \
   --kv-q8
 ```
-*(Omit `--dflash` to use the built-in `M=4` R5 MTP head alone. `--modes` dynamic expert pruning and `--deer-lambda` early exit are strictly opt-in and **disabled by default**.)*
+*(Omit `--dflash` to use the built-in `M=4` R5 MTP head alone. Optional `v4.0.0` flags: `--radix-gdn-codec fp16`, `--think-budget-reserve 1024`, and OpenAI `"n": 2..8` batched multi-choice decode (`stream: false`). `--modes` dynamic expert pruning and `--deer-lambda` early exit are strictly opt-in and **disabled by default**.)*
 
 ### With `oMLX` / `peft`
 Point your adapter loader at `mlx/` (for `oMLX`) or `peft/` (for Hugging Face `peft` on `Qwen4ExpForConditionalGeneration`).
@@ -97,20 +97,21 @@ Point your adapter loader at `mlx/` (for `oMLX`) or `peft/` (for Hugging Face `p
 | --- | ---: | ---: | ---: | ---: | ---: |
 | **v1** (`oQ3e` + R3 MTP + LoRA `s=1.0`) | `205/240` (`85.4%`) | `~65 tok/s` | `~65–70 tok/s` | — | `3,321 s` (`1.00×`) |
 | **v2** (`+ GDN Q5 + R5 MTP + DFlash2 M=8`) | `213/240` (`88.8%`) | `77.62 tok/s` | `75.86 tok/s` | `55.4%` | `1,863.9 s` (`1.78×`) |
-| **v3** (`+ Sprint 1 Metal + On-Policy DFlash2 v3-R2`) | **`209/240` (`87.1%`, PASS)** | **`87.58 tok/s`** | **`94.01 tok/s`** | **`78.7%`** | **`1,723.1 s` (`1.93×`)** |
+| **v3** (`+ Sprint 1 Metal + On-Policy DFlash2 v3-R2`) | `209/240` (`87.1%`, PASS) | **`87.58 tok/s`** | **`94.01 tok/s`** | `78.7%` | **`1,723.1 s` (`1.93×`)** |
+| **v4.0.0** (`+ RadixPrefixCache, B=1..8 Batched Decode, OpenAI n=2..8`) | **`210/240` (`87.5%`, PASS)** | `68.96 tok/s`* | `77.75 tok/s`* | **`78.9%`** | `1,943.0 s`* |
 
-### 2. Sealed `fast_50` & One-Shot Unseen `public_unseen_v3`
-- **`fast_50` (`v3.0.0`):** **`47/50` (`94.0%`, new record, `b=0` vs. `v2`/`S1`)**, `med_dec = 84.63 tok/s`, `accept = 77.6%`, `wall = 343.3 s` (`tool_calling`: **`109.7 tok/s`**, `92.0%` accept, `1.86×` vs. `58.9 tok/s`).
-- **One-Shot Sealed `public_unseen_v3` (`90` unseen tasks, `PUBLIC_MANIFEST.sha256: OK`):** `agg_dec 70.79 -> 73.64 tok/s`, `med_dec 90.55 -> 91.40 tok/s`, `accept 48.2% -> 73.6%`, `wall 2,465.6 -> 2,421.3 s`, accuracy `62/90` vs. `66/90` (`HE+ 28/30`, `AIME 20/30`, `LCB 14/30` vs. `18/30`, `McNemar p=0.39`).
+*\*`v4.0.0` `release_240` ran during desktop/browser GPU contention (`+1` net accuracy win, `78.9%` accept); idle `v4.0.0` matches `v3.0.0` single-stream speed on `public_unseen_v3` (`med_dec 90.68` vs. `91.40 tok/s`, `HE+` `123.33` vs. `120.13 tok/s`) and verifies `0.00 MB` swap growth at `150K` (`kv=3,822.1 MiB`, `peak_rss=253.2 MiB`) and `256K` (`--kv-q8`, `kv=4,043.0 MiB`, `peak_rss=265.7 MiB`).*
+
+### 2. Sealed `fast_50`, One-Shot Unseen `public_unseen_v3`, & `v4.0.0` Systems Gains
+- **`fast_50` (`v3`/`v4` weights):** **`47/50` (`94.0%`, `b=0` vs. `v2`/`S1`)**, `med_dec = 84.63 tok/s`, `accept = 77.6%`, `wall = 343.3 s` (`tool_calling`: **`109.7 tok/s`**, `92.0%` accept, `1.86×` vs. `58.9 tok/s`).
+- **One-Shot Sealed `public_unseen_v3` (`90` unseen tasks, `PUBLIC_MANIFEST.sha256: OK` before & after):** `v4.0.0` achieved **`62/90` (`68.9%`)** — exact per-category match to `v3.0.0` (`HE+ 28/30`, `AIME 20/30`, `LCB 14/30`), `agg_dec 73.04 tok/s`, `med_dec 90.68 tok/s`, `accept 73.8%`, `wall 2,491.1 s`.
+- **`v4.0.0` Batched Decode & Prefix Multipliers:** `B=8` batched Metal decode **`131.94 tok/s`** (`L=256`, **`3.41×`**) / **`122.65 tok/s`** (`L=4096`, **`3.44×`**, after `25.3×` parallel PLE gather fix); live OpenAI `"n"=4` **`3.81×`** (`83.6 tok/s`) and `"n"=8` **`3.66×`** (`120.2 tok/s`); `RadixPrefixCache` **`15.8×–50.0×`** warm TTFT (`--radix-gdn-codec fp16` `2×` tighter branch budget); 2-hop cold-prefill compressor **`3.85×–8.28×`** cold TTFT on 16K/32K real repo queries.
 
 ### 3. Honest Negative Results (Killed Optimizations — Not Shipped)
-1. **2-bit / g64 Routed-Expert QAT (`6.81 CU`):** `fast_50` dropped `45/50 → 40/50` and thinking tokens doubled (`2.11×`), making wall-clock **43% longer**. Killed.
-2. **Counterfactual Shorter-Thinking LoRA (`7.24 CU`):** Collapsed to `31/50` (`code_trace 0/10`) on sealed `fast_50`. Killed.
-3. **N1 Attention QAT (`N1_qsa_qo`):** Regressed `release_240` (`209 → 205/240`). Killed.
-4. **MoDES Dynamic Expert Pruning (`--modes`):** Cut `M=8` verify latency `-4.5 to -8.4 ms`, but failed `fast_50` (`46 → 45/50` with `+15.2%` think bloat). Kept opt-in, **OFF by default**.
-5. **FP16 Prepacked Prefill (`WS4`):** `0.0%` net 8K prefill gain (`512.5 → 512.2 tok/s`) due to prepack barriers. Reverted.
-6. **`M=10` / `M=12` Fused Verify Kernels:** `M=10` verify `109.37 ms` vs. `51.04 ms`; `WS2-R2` empirical `R12` extrapolation (`6.52 < 7.2`) killed `M=12`.
-7. **Local `max_seq=1600` ThinkPrune MLX LoRA (`WS1`):** Clean `0`-swap training (`20.3 GB`, `0 CU`), but `-0.7%` total think on `dev_hard val60` and `-2` on `fast_50` `code_trace`. Killed.
+1. **`DFlash2 v4` Long-Horizon + First-Mismatch Distillation (Colab T4 FP32, `0.71 CU`):** Held-out `R_sel` moved only `5.2307 -> 5.2494` (`+0.0187`, `R12_extrap=6.512 < 7.2`), confirming 5-layer `DFlash2 v3-R2` is at architectural capacity. Killed.
+2. **On-Policy `oQ3e` RLVR / SimPO / Winner RFT LoRA (`0 CU` local MLX ablations):** Both SimPO (`pref_weight=0.4`) and pure Winner RFT (`pref_weight=0.0`) regressed `fast_50` `47 -> 45/50` (`code_trace 6–7/10`) due to stochastic `high`-effort winners vs. `low`-effort deployment; rank-32 interpolation scored `46/50`. Kept frozen `47/50` champion LoRA.
+3. **Single-Stream `0-CU` Lossless Probes (All Killed by Strict Gates):** MoE mass-adaptive Top-k (`mean_K = 7.998/8.0` at `tau=0.97`), `oQ3e` weight Shannon entropy coding (`H = 2.842–2.995/3.0 bits`, `1.002–1.055×`), `EVICT` calibrated stopping over `ADAPT=2` (`+0.55%` OOF vs. `+4.0%` gate), mid-pass Layer-8 suffix eviction `M=8 → M=4` (`+2.14%` zero-overhead oracle ceiling on `ADAPT=2`), and default thinking-mode structural FSM skipping (`4.24%` E2E upper bound across `192` structured tasks).
+4. **Earlier `v3` Kills Retained:** 2-bit/g64 routed-expert QAT (`6.81 CU`, `45 -> 40/50`, `2.11×` think bloat), counterfactual shorter-thinking LoRA (`7.24 CU`, `31/50`), `N1_qsa_qo` attention QAT (`209 -> 205/240`), `--modes` dynamic expert pruning (`46 -> 45/50`, opt-in OFF), `WS4` FP16 prepacked prefill (`0.0%` net 8K gain), `M=10`/`M=12` verify kernels (`109.37 ms` / `R12=6.52 < 7.2`), local `max_seq=1600` ThinkPrune LoRA (`46 -> 44/50`).
 
 ---
 
