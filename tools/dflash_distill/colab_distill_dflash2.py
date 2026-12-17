@@ -330,11 +330,18 @@ def finish_optimizer_step(model, optimizer, scaler, init_params, ema_params,
                           anchor_wd, codebook_anchor_wd, ema_decay, next_step):
     if scaler.is_enabled():
         scaler.unscale_(optimizer)
+    exp_prefixes = tuple(f"layers.{i}." for i in getattr(model, "expanded_layer_indices", ()))
     for name, p in model.named_parameters():
         if p.grad is not None:
-            wd = codebook_anchor_wd if "codebook" in name else anchor_wd
+            if exp_prefixes and name.startswith(exp_prefixes):
+                wd = 0.0  # Do not pull newly inserted identity-residual layers back to zero.
+            else:
+                wd = codebook_anchor_wd if "codebook" in name else anchor_wd
             if wd > 0.0:
-                p.grad.add_(p.detach() - init_params[name], alpha=wd)
+                ref = init_params[name]
+                if ref.device != p.device:
+                    ref = ref.to(p.device, non_blocking=True)
+                p.grad.add_(p.detach() - ref, alpha=wd)
     torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=not scaler.is_enabled())
     old_scale = scaler.get_scale()
     scaler.step(optimizer)
@@ -346,7 +353,9 @@ def finish_optimizer_step(model, optimizer, scaler, init_params, ema_params,
         decay = min(ema_decay, (1.0 + next_step) / (10.0 + next_step))
         for name, p in model.named_parameters():
             if name in ema_params:
-                ema_params[name].mul_(decay).add_(p, alpha=1.0 - decay)
+                ema_t = ema_params[name]
+                src = p.detach() if ema_t.device == p.device else p.detach().to(ema_t.device)
+                ema_t.mul_(decay).add_(src, alpha=1.0 - decay)
     return True
 
 
@@ -461,6 +470,7 @@ def main() -> None:
     ap.add_argument("--init-weights", required=True, help="Pretrained DFlash2 model.safetensors")
     ap.add_argument("--embed-lm", required=True, help="embed_lm_pack.safetensors")
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--num-layers", type=int, default=5)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--passes-per-epoch", type=int, default=1)
     ap.add_argument("--batch-anchors", type=int, help="default: 32, or 8 in T4 mode")
@@ -549,13 +559,16 @@ def main() -> None:
     print(f"[dflash_distill] loaded frozen embed {tuple(embed_w.shape)} & lm_head {tuple(lm_w.shape)}", flush=True)
 
     # Keep FP32 master weights (and FP32 RoPE frequencies), including on T4.
-    model = DFlash2DraftModel().to(dtype=torch.float32)
+    model = DFlash2DraftModel(num_layers=args.num_layers).to(dtype=torch.float32)
     model.load_from_safetensors(args.init_weights, device=torch.device("cpu"))
+    print(f"[dflash_distill] initialized {args.num_layers}-layer DFlash2DraftModel from {args.init_weights}", flush=True)
     model.to(device=device)
     if profile.low_memory_cuda:
         model.candidate_selector.predecessor_codebook.requires_grad_(False)
         model.candidate_selector.successor_codebook.requires_grad_(False)
-    init_params = {k: v.detach().clone() for k, v in model.named_parameters() if v.requires_grad}
+    # On low-VRAM GPUs (e.g. 15 GiB T4), keep init_params and ema_params on CPU to save ~2.5-3.0 GiB VRAM.
+    aux_dev = torch.device("cpu") if profile.low_memory_cuda else device
+    init_params = {k: v.detach().to(device=aux_dev, copy=True) for k, v in model.named_parameters() if v.requires_grad}
     ema_params = {k: v.clone() for k, v in init_params.items()}
 
     # Parameter groups: lower LR on huge 248320x256 codebooks
@@ -619,18 +632,25 @@ def main() -> None:
     t_train_start = time.monotonic()
     if device.type == "cuda":
         try:
+            lim_t4 = int(13.5 * GIB) if args.num_layers > 5 else T4_RESERVED_LIMIT
             smoke_gate(model, optimizer, scaler, init_params, train_seqs, val_seqs,
                        lambda seq: step_loss(seq, None, smoke_full_batch=True),
                        eval_copy, finish_step, device, args.grad_accum,
-                       reserved_limit=T4_RESERVED_LIMIT if profile.low_memory_cuda else None,
+                       reserved_limit=lim_t4 if profile.low_memory_cuda else None,
                        eval_dtype=dtype)
         except RuntimeError as exc:
             raise SystemExit(f"[smoke FAILED] {exc}") from None
 
+    val_prose = [s for s in val_seqs if str(s.seq_id).startswith("v5_")]
+    val_r2 = [s for s in val_seqs if not str(s.seq_id).startswith("v5_")]
     t0 = time.monotonic()
     eval_model = make_eval_copy(model, device, dtype=dtype)
     base_unquantized = eval_copy(eval_model, val_seqs, quantize_eval=False)
     base_q4 = eval_copy(eval_model, val_seqs)
+    if val_prose and val_r2:
+        b_r2 = eval_copy(eval_model, val_r2)
+        b_pr = eval_copy(eval_model, val_prose)
+        print(f"[step 0 split] r2_val({len(val_r2)}): R_sel={b_r2['R_sel']:.4f} | prose_val({len(val_prose)}): R_sel={b_pr['R_sel']:.4f}", flush=True)
     del eval_model
     print(
         f"[step 0] {dtype}: R_raw={base_unquantized['R_raw']:.4f} R_sel={base_unquantized['R_sel']:.4f} | "
@@ -704,6 +724,10 @@ def main() -> None:
                     if name in ema_params:
                         p.copy_(ema_params[name])
                 m_ema = eval_copy(eval_model, val_seqs)
+                if val_prose and val_r2:
+                    e_r2 = eval_copy(eval_model, val_r2)
+                    e_pr = eval_copy(eval_model, val_prose)
+                    print(f"  [val ep {epoch:02d} split EMA] r2_val: R_sel={e_r2['R_sel']:.4f} | prose_val: R_sel={e_pr['R_sel']:.4f}", flush=True)
                 del eval_model
                 if device.type == "mps":
                     torch.mps.empty_cache()

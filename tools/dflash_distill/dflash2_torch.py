@@ -368,12 +368,14 @@ class CandidateSelector(nn.Module):
 
 
 class DFlash2DraftModel(nn.Module):
-    def __init__(self):
+    def __init__(self, num_layers: int = NUM_LAYERS):
         super().__init__()
+        self.num_layers = int(num_layers)
+        self.expanded_layer_indices: set[int] = set()
         self.fc = nn.Linear(5 * HIDDEN_SIZE, HIDDEN_SIZE, bias=False)
         self.hidden_norm = nn.Module()
         self.hidden_norm.weight = nn.Parameter(torch.empty(HIDDEN_SIZE))
-        self.layers = nn.ModuleList([DFlashLayer() for _ in range(NUM_LAYERS)])
+        self.layers = nn.ModuleList([DFlashLayer() for _ in range(self.num_layers)])
         self.norm = nn.Module()
         self.norm.weight = nn.Parameter(torch.empty(HIDDEN_SIZE))
         self.candidate_selector = CandidateSelector()
@@ -391,8 +393,50 @@ class DFlash2DraftModel(nn.Module):
             sd = {k: f.get_tensor(k) for k in f.keys()}
             if dtype is not None:
                 sd = {k: v.to(dtype) for k, v in sd.items()}
-        missing, unexpected = self.load_state_dict(sd, strict=True)
-        assert not missing and not unexpected, (missing, unexpected)
+        src_layer_ids = sorted({int(k.split(".")[1]) for k in sd.keys() if k.startswith("layers.")})
+        src_n = len(src_layer_ids)
+        if src_n == self.num_layers:
+            missing, unexpected = self.load_state_dict(sd, strict=True)
+            assert not missing and not unexpected, (missing, unexpected)
+            return
+        if src_n < self.num_layers and src_n > 0:
+            # Identity-residual depth expansion (exact function-preserving init at step 0):
+            # interleave extra identity layers (zeroed o_proj & down_proj) so output == src_n model.
+            extra = self.num_layers - src_n
+            # Spread extra layers across interior positions (after src layers 1..src_n-1).
+            insert_after = set()
+            for e in range(extra):
+                pos = min(src_n - 1, max(0, int(round((e + 1) * src_n / (extra + 1))) - 1))
+                while pos in insert_after and pos < src_n - 1:
+                    pos += 1
+                insert_after.add(pos)
+            # Build mapping: list of (src_idx, is_identity_clone)
+            plan: List[Tuple[int, bool]] = []
+            added = 0
+            for s_idx in range(src_n):
+                plan.append((s_idx, False))
+                if s_idx in insert_after and added < extra:
+                    plan.append((s_idx, True))
+                    added += 1
+            while len(plan) < self.num_layers:
+                plan.append((src_n - 1, True))
+
+            new_sd = {k: v for k, v in sd.items() if not k.startswith("layers.")}
+            self.expanded_layer_indices = {dst_idx for dst_idx, (_, is_id) in enumerate(plan) if is_id}
+            for dst_idx, (src_idx, is_id) in enumerate(plan):
+                src_pref = f"layers.{src_idx}."
+                dst_pref = f"layers.{dst_idx}."
+                for k, v in sd.items():
+                    if k.startswith(src_pref):
+                        sub = k[len(src_pref):]
+                        t = v.clone()
+                        if is_id and sub in ("self_attn.o_proj.weight", "mlp.down_proj.weight"):
+                            t.zero_()
+                        new_sd[dst_pref + sub] = t
+            missing, unexpected = self.load_state_dict(new_sd, strict=True)
+            assert not missing and not unexpected, (missing, unexpected)
+            return
+        raise ValueError(f"Cannot load {src_n}-layer checkpoint into {self.num_layers}-layer DFlash2DraftModel")
 
     def export_state_dict_bf16(self) -> Dict[str, torch.Tensor]:
         return {k: v.detach().to(dtype=torch.bfloat16, device="cpu").contiguous() for k, v in self.state_dict().items()}

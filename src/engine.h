@@ -30,8 +30,21 @@ struct LayerDump {
 struct GenParams {
     int max_thinking_tokens = 0;
     int think_budget_reserve = 0;
+    // Experimental opt-in dynamic <think> loop-collapse guard (default 0 = disabled):
+    // when think_loop_min_tokens > 0 and think_loop_repeat_12gram > 1, force </think> once
+    // emitted think tokens >= think_loop_min_tokens and consecutive repeated 12-grams inside
+    // the rolling think_loop_window reach think_loop_min_span.
+    // think_loop_window: -1 = default rolling window (512), 0 = legacy unbounded, >0 = exact window.
+    // think_loop_min_span: <=1 = single repeated 12-gram (default), >1 = consecutive repeated 12-grams.
+    int think_loop_min_tokens = 0;
+    int think_loop_repeat_12gram = 0;
+    int think_loop_window = -1;
+    int think_loop_min_span = 0;
 
-    bool enabled() const { return max_thinking_tokens > 0 || think_budget_reserve > 0; }
+    bool enabled() const {
+        return max_thinking_tokens > 0 || think_budget_reserve > 0 ||
+               (think_loop_min_tokens > 0 && think_loop_repeat_12gram > 1);
+    }
     static GenParams from_env();
 };
 

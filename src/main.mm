@@ -16,6 +16,7 @@
 #include "prefix_cache_radix.h"
 #include "safetensors.h"
 #include "server.h"
+#include "think_guard.h"
 
 static double rss_mib() {
     mach_task_basic_info_data_t info;
@@ -37,7 +38,8 @@ static void print_usage() {
         "               [--dflash <dir>]   (DFlash2 parallel block-8 drafter dir; env QWEN4_DFLASH_DIR)\n"
         "               [--modes <path.json>]   (MoDES decode dynamic top-k threshold policy; env QWEN4_MODES_PATH)\n"
         "               [--deer-lambda <float>] (DEER early-exit confidence threshold during <think>; env QWEN4_DEER_LAMBDA)\n"
-        "               [--think-budget-reserve <N>] [--max-thinking-tokens <N>] (in-flight </think> budget forcing; env QWEN4_THINK_BUDGET_RESERVE / _MAX_THINKING_TOKENS)\n"
+        "               [--think-budget-reserve <N>] [--max-thinking-tokens <N>]   (in-flight </think> budget forcing, default 0 / OFF; env QWEN4_THINK_BUDGET_RESERVE / _MAX_THINKING_TOKENS)\n"
+        "               [--think-loop-min-tokens <N>] [--think-loop-repeat-12gram <K>] [--think-loop-window <N>] [--think-loop-min-span <N>]   (windowed 12-gram loop guard, default 0 / OFF; env QWEN4_THINK_LOOP_*)\n"
         "               [--radix-gdn-codec <fp32|fp16|bf16>]   (RAM only; env QWEN4_RADIX_GDN_CODEC, default fp32)\n"
         "               [--prefix-cache-dir <dir>] [--prefix-cache-disk-mib <N>]   (env QWEN4_PREFIX_CACHE_DIR / _DISK_MIB, default 4096)\n");
 }
@@ -102,6 +104,33 @@ int main(int argc, char** argv) {
                 ::setenv("QWEN4_THINK_BUDGET_RESERVE", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--max-thinking-tokens") && i + 1 < argc) {
                 ::setenv("QWEN4_MAX_THINKING_TOKENS", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--think-loop-min-tokens") && i + 1 < argc) {
+                ::setenv("QWEN4_THINK_LOOP_MIN_TOKENS", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--think-loop-repeat-12gram") && i + 1 < argc) {
+                ::setenv("QWEN4_THINK_LOOP_REPEAT_12GRAM", argv[++i], 1);
+            } else if (!std::strcmp(argv[i], "--think-loop-window") && i + 1 < argc) {
+                char* endp = nullptr;
+                const char* raw = argv[++i];
+                errno = 0;
+                const unsigned long v = std::strtoul(raw, &endp, 10);
+                if (!endp || endp == raw || *endp != '\0' || errno == ERANGE ||
+                    raw[0] == '-' || v > qwen4::ThinkBudget::kMaxLoopWindow) {
+                    std::fprintf(stderr, "invalid --think-loop-window: %s (expected 0..%u)\n",
+                                 raw, qwen4::ThinkBudget::kMaxLoopWindow);
+                    return 2;
+                }
+                ::setenv("QWEN4_THINK_LOOP_WINDOW", raw, 1);
+            } else if (!std::strcmp(argv[i], "--think-loop-min-span") && i + 1 < argc) {
+                char* endp = nullptr;
+                const char* raw = argv[++i];
+                errno = 0;
+                const unsigned long v = std::strtoul(raw, &endp, 10);
+                if (!endp || endp == raw || *endp != '\0' || errno == ERANGE ||
+                    raw[0] == '-' || v > static_cast<unsigned long>(INT32_MAX)) {
+                    std::fprintf(stderr, "invalid --think-loop-min-span: %s (expected nonnegative integer)\n", raw);
+                    return 2;
+                }
+                ::setenv("QWEN4_THINK_LOOP_MIN_SPAN", raw, 1);
             } else if (!std::strcmp(argv[i], "--lora") && i + 1 < argc) {
                 ::setenv("QWEN4_LORA_PATH", argv[++i], 1);
             } else if (!std::strcmp(argv[i], "--lora-scale") && i + 1 < argc) {

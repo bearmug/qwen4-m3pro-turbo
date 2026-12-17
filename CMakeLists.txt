@@ -42,6 +42,14 @@ add_executable(test_prefix_cache_radix tests/test_prefix_cache_radix.cpp)
 target_compile_options(test_prefix_cache_radix PRIVATE ${Q4_COMMON_FLAGS})
 target_link_libraries(test_prefix_cache_radix PRIVATE qwen4_core)
 
+add_executable(test_think_guard tests/test_think_guard.cpp)
+target_compile_options(test_think_guard PRIVATE ${Q4_COMMON_FLAGS})
+target_include_directories(test_think_guard PRIVATE src)
+
+add_executable(test_batch_quorum tests/test_batch_quorum.cpp)
+target_compile_options(test_batch_quorum PRIVATE ${Q4_COMMON_FLAGS})
+target_include_directories(test_batch_quorum PRIVATE src)
+
 target_link_libraries(test_safetensors PRIVATE qwen4_core)
 
 add_executable(test_metal_runtime tests/test_metal_runtime.mm)

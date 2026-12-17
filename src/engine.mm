@@ -28,6 +28,7 @@
 #include "metal_ctx.h"
 #include "ple_prefetch.h"
 #include "safetensors.h"
+#include "think_guard.h"
 #include "mtp.h"
 #include "dflash.h"
 #include "lookup_index.h"
@@ -4552,7 +4553,16 @@ GenParams GenParams::from_env() {
         const long n = std::strtol(raw, &end, 10);
         return !*end && n > 0 && n <= INT32_MAX ? static_cast<int>(n) : 0;
     };
-    return {limit("QWEN4_MAX_THINKING_TOKENS"), limit("QWEN4_THINK_BUDGET_RESERVE")};
+    auto opt_nonneg = [](const char* name, int fallback) -> int {
+        const char* raw = std::getenv(name);
+        if (!raw || !*raw) return fallback;
+        char* end = nullptr;
+        const long n = std::strtol(raw, &end, 10);
+        return !*end && n >= 0 && n <= INT32_MAX ? static_cast<int>(n) : fallback;
+    };
+    return {limit("QWEN4_MAX_THINKING_TOKENS"), limit("QWEN4_THINK_BUDGET_RESERVE"),
+            limit("QWEN4_THINK_LOOP_MIN_TOKENS"), limit("QWEN4_THINK_LOOP_REPEAT_12GRAM"),
+            opt_nonneg("QWEN4_THINK_LOOP_WINDOW", -1), limit("QWEN4_THINK_LOOP_MIN_SPAN")};
 }
 
 bool Qwen4Engine::prompt_in_think() const {
@@ -4563,23 +4573,6 @@ bool Qwen4Engine::prompt_in_think() const {
     }
     return false;
 }
-
-namespace {
-struct ThinkBudget {
-    bool in_think;
-    uint32_t cap, reserve;
-    uint32_t think_tokens_emitted = 0;
-
-    void observe(int32_t tok) {
-        if (tok == TiktokenDecoder::kThinkOpenId) in_think = true;
-        else if (tok == TiktokenDecoder::kThinkCloseId) in_think = false;
-        else if (in_think) ++think_tokens_emitted;
-    }
-    bool due(uint32_t remaining) const {
-        return in_think && ((cap && think_tokens_emitted >= cap) || (reserve && remaining <= reserve));
-    }
-};
-}  // namespace
 
 bool Qwen4Engine::decode_speculative_ex(int32_t first_token, uint32_t max_new_tokens, const SamplingParams& sp,
                                         std::mt19937_64& rng, std::vector<int32_t>* out_tokens, SpecStats* stats,
@@ -4728,11 +4721,17 @@ bool Qwen4Engine::decode_speculative_ex(int32_t first_token, uint32_t max_new_to
         if (tk == 198 || tk == 271 || tk == 628 || tk == 197 || tk >= 248044) return kDeerSkipScaffold;
         return 0u;
     };
-    // first_token has already been emitted. max_new_tokens == max_tokens - 1, so a
-    // reserve is valid iff it fits in max_new_tokens. DEER counts prompt text separately.
+    // first_token has already been emitted. max_new_tokens == max_tokens - 1; apply cap-aware
+    // reserve so short max_tokens caps retain answer budget without starving <think>.
     const bool budgeted = params.enabled();
-    ThinkBudget budget{budgeted && prompt_in_think(), static_cast<uint32_t>(std::max(0, params.max_thinking_tokens)),
-                       static_cast<uint32_t>(std::max(0, params.think_budget_reserve))};
+    ThinkBudget budget{budgeted && prompt_in_think(),
+                       static_cast<uint32_t>(std::max(0, params.max_thinking_tokens)),
+                       ThinkBudget::effective_reserve(max_new_tokens + 1u, params.think_budget_reserve),
+                       static_cast<uint32_t>(std::max(0, params.think_loop_min_tokens)),
+                       static_cast<uint32_t>(std::max(0, params.think_loop_repeat_12gram)),
+                       ThinkBudget::resolve_window(params.think_loop_window),
+                       ThinkBudget::resolve_min_span(params.think_loop_min_span),
+                       TiktokenDecoder::kThinkOpenId, TiktokenDecoder::kThinkCloseId};
     if (budget.reserve > max_new_tokens) budget.reserve = 0;
     if (budgeted) budget.observe(first_token);
     bool deer_in_think = false;
@@ -5034,14 +5033,7 @@ bool Qwen4Engine::decode_speculative_ex(int32_t first_token, uint32_t max_new_to
         // Row i consumes d[i] and predicts the *next* token. Preview only the path
         // where preceding drafts match. An earlier rejection ends that path; otherwise
         // force the bonus at force_row and commit only d[0..force_row] via normal rollback.
-        uint32_t force_row = M;
-        if (budgeted) {
-            ThinkBudget preview = budget;
-            for (uint32_t i = 1; i < M; ++i) {
-                preview.observe(d[i]);
-                if (preview.due(remaining - i)) { force_row = i; break; }
-            }
-        }
+        uint32_t force_row = budgeted ? budget.preview_force_row(d, M, remaining) : M;
         uint32_t a = 1;
         int32_t emitted_tok[kMaxM]{};
         if (!stochastic) {

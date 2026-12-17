@@ -26,8 +26,10 @@
 #include <unordered_map>
 #include <vector>
 
+#include "batch_quorum.h"
 #include "engine.h"
 #include "json_mini.h"
+#include "think_guard.h"
 #include "sampler.h"
 #include "tokenizer.h"
 
@@ -467,13 +469,16 @@ struct BatchChoice {
     std::string reasoning_text, visible_text, tool_buf;
     std::vector<ParsedToolCall> tool_calls;
     std::vector<int32_t> token_ids;
-    uint32_t completion_tokens = 0, reasoning_tokens = 0, think_budget_tokens = 0;
+    ThinkBudget budget{};
+    LaneConfidence conf{};
+    uint32_t completion_tokens = 0, reasoning_tokens = 0;
     const char* finish_reason = "length";
 
     void emit(int32_t tok, const TiktokenDecoder& decoder, bool budgeted, bool return_ids,
               const jm::Value* tools, const std::string& call_prefix) {
         if (return_ids) token_ids.push_back(tok);  // EOS is handled before emit().
         ++completion_tokens;
+        if (budgeted) budget.observe(tok);
         if (tok == TiktokenDecoder::kThinkCloseId) {
             ++reasoning_tokens;
             if (in_think) reasoning_text.append(think_utf8.flush());
@@ -484,7 +489,6 @@ struct BatchChoice {
             in_think = true;
         } else if (in_think) {
             ++reasoning_tokens;
-            ++think_budget_tokens;  // Budget excludes delimiters, unlike usage accounting.
             reasoning_text.append(think_utf8.push(decoder.token_bytes(tok)));
         } else if (in_tool_call) {
             if (tok == TiktokenDecoder::kToolCallCloseId) {
@@ -511,7 +515,11 @@ struct BatchChoice {
     }
 
     void flush() {
-        if (in_tool_call) visible_text.append("<tool_call>" + tool_buf + tool_utf8.flush());
+        if (in_tool_call) {
+            visible_text.append("<tool_call>" + tool_buf + tool_utf8.flush());
+            tool_buf.clear();
+            in_tool_call = false;
+        }
         reasoning_text.append(think_utf8.flush());
         visible_text.append(vis_utf8.flush());
     }
@@ -528,7 +536,8 @@ void append_token_ids(std::string& out, const std::vector<int32_t>& ids) {
 
 bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder,
                              const std::vector<int32_t>& prompt_ids, uint32_t n, uint32_t max_tokens,
-                             bool starts_in_think, SamplingParams sp, const GenParams& params, bool return_ids,
+                             bool starts_in_think, SamplingParams sp, const GenParams& params,
+                             QuorumMode quorum_mode, uint32_t quorum_min_agree, bool return_ids,
                              const jm::Value* tools, const std::string& model_id, uint64_t req_seq,
                              RequestClock::time_point t_req0, std::string& response, std::string& err) {
     const bool budgeted = params.enabled();
@@ -539,9 +548,14 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
         });
         starts_in_think = mark != prompt_ids.rend() && *mark == TiktokenDecoder::kThinkOpenId;
     }
-    uint32_t reserve = static_cast<uint32_t>(std::max(0, params.think_budget_reserve));
-    if (reserve >= max_tokens) reserve = 0;  // As in decode_speculative_ex, token zero is always sampled.
+    const uint32_t reserve = ThinkBudget::effective_reserve(max_tokens, params.think_budget_reserve);
     const uint32_t cap = static_cast<uint32_t>(std::max(0, params.max_thinking_tokens));
+    const uint32_t loop_min = static_cast<uint32_t>(std::max(0, params.think_loop_min_tokens));
+    const uint32_t loop_rep = (loop_min > 0 && params.think_loop_repeat_12gram > 1)
+                                  ? static_cast<uint32_t>(params.think_loop_repeat_12gram)
+                                  : 0u;
+    const uint32_t loop_win = ThinkBudget::resolve_window(params.think_loop_window);
+    const uint32_t loop_span = ThinkBudget::resolve_min_span(params.think_loop_min_span);
     // The batch distribution is restricted to the GPU's top 32, even with no requested top_k.
     sp.top_k = sp.top_k > 0 ? std::min(sp.top_k, static_cast<int32_t>(kTop32)) : kTop32;
     const uint64_t seed = sp.has_seed ? sp.seed : std::random_device{}();
@@ -554,9 +568,14 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
     for (uint32_t lane = 0; lane < n; ++lane) {
         choices[lane].rng.seed(seed + lane);
         choices[lane].in_think = starts_in_think;
+        choices[lane].budget = ThinkBudget{starts_in_think, cap, reserve, loop_min, loop_rep, loop_win, loop_span,
+                                           TiktokenDecoder::kThinkOpenId, TiktokenDecoder::kThinkCloseId};
         call_prefixes[lane] = "call_q4_" + std::to_string(req_seq) + "_" + std::to_string(lane) + "_";
         active_lanes.push_back(lane);
     }
+
+    QuorumState quorum{quorum_mode, n, quorum_min_agree};
+    uint32_t quorum_lanes_cancelled = 0;
 
     std::vector<TopKItem> top32;
     const auto t_prefill = RequestClock::now();
@@ -584,22 +603,29 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
             BatchChoice& choice = choices[lane];
             const uint32_t remaining = max_tokens - choice.completion_tokens;
             int32_t tok;
-            if (!first && budgeted && choice.in_think &&
-                ((cap && choice.think_budget_tokens >= cap) || (reserve && remaining <= reserve))) {
+            if (!first && budgeted && choice.budget.due(remaining)) {
                 tok = TiktokenDecoder::kThinkCloseId;
                 forced_close = true;
             } else {
                 const auto* items = top32.data() + (first ? 0 : row * kTop32);
+                float sampled_prob = 1.0f;
                 if (sp.temperature > 0.0f) {
                     const auto dist = build_sparse_distribution(items, kTop32, sp, engine.vocab_size());
-                    tok = sample_sparse(dist, choice.rng).first;
+                    const auto drawn = sample_sparse(dist, choice.rng);
+                    tok = drawn.first;
+                    sampled_prob = drawn.second;
                 } else {
                     tok = items[0].idx == UINT32_MAX ? 0 : static_cast<int32_t>(items[0].idx);
+                }
+                if (!Qwen4Engine::is_eos_token(tok)) {
+                    choice.conf.observe(items, kTop32, sp.temperature, sampled_prob);
                 }
             }
             if (Qwen4Engine::is_eos_token(tok)) {
                 if (return_ids) choice.token_ids.push_back(tok);
                 choice.finish_reason = choice.tool_calls.empty() ? "stop" : "tool_calls";
+                choice.visible_text.append(choice.vis_utf8.flush());
+                quorum.record_finished_lane(choice.tool_calls.empty() && !choice.in_think, choice.visible_text);
                 continue;
             }
             if (!first) ++decode_tokens;
@@ -609,6 +635,8 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
                 // Compact in place: the write cursor never passes the current row.
                 active_lanes[tokens.size()] = lane;
                 tokens.push_back(tok);
+            } else {
+                quorum.record_finished_lane(false, "");
             }
         }
         active_lanes.resize(tokens.size());
@@ -618,6 +646,14 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
             first = false;
         }
         if (active_lanes.empty()) break;
+        if (quorum.check_irreversible(static_cast<uint32_t>(active_lanes.size()))) {
+            quorum_lanes_cancelled = static_cast<uint32_t>(active_lanes.size());
+            for (uint32_t lane : active_lanes) {
+                choices[lane].finish_reason = "quorum_stop";
+            }
+            active_lanes.clear();
+            break;
+        }
         if (!engine.decode_batch_step_topk(active_lanes, tokens, top32, &err)) return false;
     } while (true);
     const double decode_s = std::chrono::duration<double>(RequestClock::now() - t_decode).count();
@@ -657,6 +693,15 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
         }
         response.append("},\"finish_reason\":");
         append_json_escaped(response, choice.finish_reason);
+        {
+            char cbuf[256];
+            std::snprintf(cbuf, sizeof(cbuf),
+                          ",\"confidence\":{\"conf_mean\":%.4f,\"conf_min_win64\":%.4f,\"conf_min_win256\":%.4f,"
+                          "\"conf_tail128\":%.4f,\"sampled_prob_mean\":%.4f,\"n_conf_tokens\":%u}",
+                          choice.conf.conf_mean(), choice.conf.conf_min_win64(), choice.conf.conf_min_win256(),
+                          choice.conf.conf_tail128(), choice.conf.sampled_prob_mean(), choice.conf.n_tokens);
+            response.append(cbuf);
+        }
         response.push_back('}');
     }
     response.append("],\"usage\":");
@@ -666,7 +711,18 @@ bool generate_batch_response(Qwen4Engine& engine, const TiktokenDecoder& decoder
                                      first_visible_s, has_first_visible, 0, 0, 0, "none", 0.0,
                                      budgeted, forced_close));
     response.pop_back();  // Extend the usage object without changing the single-choice schema.
-    response.append(",\"batched_n\":" + std::to_string(n) + "}");
+    response.append(",\"batched_n\":" + std::to_string(n));
+    if (quorum.enabled()) {
+        response.append(",\"quorum_stopped\":");
+        response.append(quorum.triggered ? "true" : "false");
+        response.append(",\"quorum_lanes_cancelled\":" + std::to_string(quorum_lanes_cancelled));
+        if (quorum.triggered) {
+            response.append(",\"quorum_winner\":");
+            append_json_escaped(response, quorum.winner);
+            response.append(",\"quorum_votes\":" + std::to_string(quorum.winner_votes));
+        }
+    }
+    response.push_back('}');
     if (return_ids) {
         response.append(",\"prompt_token_ids\":");
         append_token_ids(response, prompt_ids);
@@ -952,7 +1008,7 @@ int run_server(const ServerConfig& cfg) {
             GenParams params = GenParams::from_env();
             auto read_limit = [&](const char* name, int& limit) {
                 const jm::Value* v = body.find(name);
-                if (!v) return true;
+                if (!v || v->is_null()) return true;
                 if (!v->is_int() || v->as_int() < 0 || v->as_int() > INT32_MAX) {
                     send_error_json(cfd, 400, "Bad Request",
                                     std::string(name) + " must be a nonnegative integer <= 2147483647");
@@ -961,10 +1017,31 @@ int run_server(const ServerConfig& cfg) {
                 limit = static_cast<int>(v->as_int());  // Explicit zero overrides an environment default.
                 return true;
             };
+            QuorumMode quorum_mode = QuorumMode::Off;
+            int quorum_min_agree = 0;
             if (!read_limit("max_thinking_tokens", params.max_thinking_tokens) ||
-                !read_limit("think_budget_reserve", params.think_budget_reserve)) {
+                !read_limit("think_budget_reserve", params.think_budget_reserve) ||
+                !read_limit("think_loop_min_tokens", params.think_loop_min_tokens) ||
+                !read_limit("think_loop_repeat_12gram", params.think_loop_repeat_12gram) ||
+                !read_limit("think_loop_window", params.think_loop_window) ||
+                !read_limit("think_loop_min_span", params.think_loop_min_span) ||
+                !read_limit("quorum_min_agree", quorum_min_agree)) {
                 ::close(cfd);
                 continue;
+            }
+            if (params.think_loop_window > static_cast<int>(ThinkBudget::kMaxLoopWindow)) {
+                send_error_json(cfd, 400, "Bad Request",
+                                "think_loop_window must be <= " + std::to_string(ThinkBudget::kMaxLoopWindow));
+                ::close(cfd);
+                continue;
+            }
+            if (const jm::Value* v = body.find("quorum_mode"); v && !v->is_null()) {
+                if (!v->is_string() || !parse_quorum_mode(v->s, &quorum_mode)) {
+                    send_error_json(cfd, 400, "Bad Request",
+                                    "quorum_mode must be one of: off, mcq, boxed, auto");
+                    ::close(cfd);
+                    continue;
+                }
             }
             SamplingParams sp;
             if (const jm::Value* v = body.find("temperature"); v && v->is_number())
@@ -1040,7 +1117,8 @@ int run_server(const ServerConfig& cfg) {
                 } else {
                     std::string response;
                     if (generate_batch_response(engine, decoder, prompt_ids, n, max_tokens, starts_in_think,
-                                                sp, params, return_token_ids, body.find("tools"), model_id,
+                                                sp, params, quorum_mode, static_cast<uint32_t>(quorum_min_agree),
+                                                return_token_ids, body.find("tools"), model_id,
                                                 ++req_seq, t_req0, response, err)) {
                         send_json_response(cfd, 200, "OK", response);
                     } else {

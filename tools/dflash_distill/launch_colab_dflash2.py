@@ -422,6 +422,7 @@ def main() -> int:
     ap.add_argument("--gpu", default="AUTO", choices=("AUTO", *AUTO_GPUS))
     ap.add_argument("--max-wall-min", type=float, default=75.0)
     ap.add_argument("--max-cu", type=float, default=MAX_CU_CAP)
+    ap.add_argument("--num-layers", type=int, default=5)
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--passes-per-epoch", type=int, default=1)
     ap.add_argument("--batch-anchors", type=int)
@@ -511,6 +512,8 @@ def main() -> int:
                     f"{REMOTE}/embed_lm_pack.safetensors",
                     "--out-dir",
                     f"{REMOTE}/out",
+                    "--num-layers",
+                    str(args.num_layers),
                     "--epochs",
                     str(args.epochs),
                     "--passes-per-epoch",
@@ -616,7 +619,14 @@ print('POLL:' + json.dumps([len(buf), buf.decode('utf-8', 'replace'), rc]), flus
             # Never publish a result until the final spend and cleanup have been verified.
             if summary.get("exported"):
                 shutil.move(str(staging / "model.safetensors"), str(args.out_dir / "model.safetensors"))
-                shutil.copy2(str(init_config), str(args.out_dir / "config.json"))
+                cfg = json.loads(init_config.read_text())
+                cfg["num_hidden_layers"] = int(args.num_layers)
+                if "max_window_layers" in cfg:
+                    cfg["max_window_layers"] = int(args.num_layers)
+                if "layer_types" in cfg and isinstance(cfg["layer_types"], list) and cfg["layer_types"]:
+                    lt0 = cfg["layer_types"][0]
+                    cfg["layer_types"] = [lt0] * int(args.num_layers)
+                (args.out_dir / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
                 rc = 0
             else:
                 rc = 3
