@@ -72,6 +72,33 @@ int main() {
     std::cout << "Suffix-only replay rel_err = " << err_suffix << "\n";
     assert(err_suffix > 1e-5);
 
+    // 4. Verify stack fast-path (DV=128, Qwen4 native) and heap fallback (DV=192 > 128)
+    for (uint32_t dv_test : {128u, 192u}) {
+        GdnReplayDims d2{2, 16, dv_test};
+        const size_t T2 = 17, split2 = 7;
+        std::vector<float> k2(T2 * d2.n_heads * d2.d_k), v2(T2 * d2.n_heads * d2.d_v);
+        std::vector<float> b2(T2 * d2.n_heads), g2(T2 * d2.n_heads);
+        for (auto& x : k2) x = nd(rng);
+        for (auto& x : v2) x = nd(rng);
+        for (auto& x : b2) x = ud_b(rng);
+        for (auto& x : g2) x = ud_g(rng);
+        std::vector<float> sf(d2.n_heads * d2.d_k * d2.d_v, 0.0f);
+        std::vector<float> ss(d2.n_heads * d2.d_k * d2.d_v, 0.0f);
+        replay_gdn_state_exact_fp32(sf.data(), k2.data(), v2.data(), b2.data(), g2.data(), T2, d2);
+        replay_gdn_state_exact_fp32(ss.data(), k2.data(), v2.data(), b2.data(), g2.data(), split2, d2);
+        replay_gdn_state_exact_fp32(
+            ss.data(),
+            k2.data() + split2 * d2.n_heads * d2.d_k,
+            v2.data() + split2 * d2.n_heads * d2.d_v,
+            b2.data() + split2 * d2.n_heads,
+            g2.data() + split2 * d2.n_heads,
+            T2 - split2,
+            d2
+        );
+        double e2 = gdn_state_rel_frob_error(sf.data(), ss.data(), sf.size());
+        assert(e2 < 1e-6);
+    }
+
     std::cout << "test_prefix_replay PASS\n";
     return 0;
 }
