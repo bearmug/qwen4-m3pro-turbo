@@ -3,6 +3,7 @@
 // Zero external dependencies (C++20 stdlib only).
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +29,70 @@ struct GdnReplayDims {
 //   v:    [n_tokens, n_heads, d_v] FP32 (post-conv)
 //   beta: [n_tokens, n_heads] FP32 (sigmoid(b))
 //   glog: [n_tokens, n_heads] FP32 (log-decay <= 0)
+//
+// Optimized via Loop 1 Kernel RSI (2026-12-23, Qwen4-35B-A3B Arm R):
+//   * Head-outer loop keeps S[h] (dk*dv*4 = 64 KiB for Qwen4) hot in L1/L2 across all tokens.
+//   * Per token, decay multiply and kv_mem reduction are fused into a single read-only pass
+//     over S, followed by one fused decay + rank-1 update pass (2R+1W vs 2R+2W).
+//   * Stack-allocated 64B-aligned scratch for DV <= 128 (with safe heap fallback for DV > 128).
+//   * Precondition: S, k, v, beta, and glog MUST reference non-overlapping memory regions
+//     (enforced via __restrict__ in detail::replay_gdn_state_exact_fp32_impl).
+namespace detail {
+inline void replay_gdn_state_exact_fp32_impl(
+    float* __restrict__ S,
+    const float* __restrict__ k,
+    const float* __restrict__ v,
+    const float* __restrict__ beta,
+    const float* __restrict__ glog,
+    float* __restrict__ kv,
+    float* __restrict__ dl,
+    size_t n_tokens,
+    size_t H,
+    size_t DK,
+    size_t DV
+) {
+    const size_t mat_stride = DK * DV;
+    for (size_t h = 0; h < H; ++h) {
+        float* __restrict__ Sh = S + h * mat_stride;
+
+        for (size_t t = 0; t < n_tokens; ++t) {
+            const size_t tok_idx = t * H + h;
+            const float* __restrict__ kh = k + tok_idx * DK;
+            const float* __restrict__ vh = v + tok_idx * DV;
+            const float b = beta[tok_idx];
+            const float decay = std::exp(glog[tok_idx]);
+
+            // Pass 1: compute a = decay*S and kv = a^T * k in one read-only pass.
+            for (size_t j = 0; j < DV; ++j) {
+                kv[j] = 0.0f;
+            }
+            for (size_t i = 0; i < DK; ++i) {
+                const float ki = kh[i];
+                const float* __restrict__ row = Sh + i * DV;
+                for (size_t j = 0; j < DV; ++j) {
+                    const float a = row[j] * decay;
+                    kv[j] += a * ki;
+                }
+            }
+
+            // delta = (v - kv) * beta
+            for (size_t j = 0; j < DV; ++j) {
+                dl[j] = (vh[j] - kv[j]) * b;
+            }
+
+            // Pass 2: S <- decay*S + k * delta^T (read-modify-write).
+            for (size_t i = 0; i < DK; ++i) {
+                const float ki = kh[i];
+                float* __restrict__ row = Sh + i * DV;
+                for (size_t j = 0; j < DV; ++j) {
+                    row[j] = row[j] * decay + ki * dl[j];
+                }
+            }
+        }
+    }
+}
+}  // namespace detail
+
 inline void replay_gdn_state_exact_fp32(
     float* S,
     const float* k,
@@ -40,38 +105,16 @@ inline void replay_gdn_state_exact_fp32(
     const size_t H = dims.n_heads;
     const size_t DK = dims.d_k;
     const size_t DV = dims.d_v;
-    const size_t mat_stride = DK * DV;
-    std::vector<float> kv_mem(DV, 0.0f);
-
-    for (size_t t = 0; t < n_tokens; ++t) {
-        for (size_t h = 0; h < H; ++h) {
-            float* Sh = S + h * mat_stride;
-            const float* kh = k + (t * H + h) * DK;
-            const float* vh = v + (t * H + h) * DV;
-            const float b = beta[t * H + h];
-            const float decay = std::exp(glog[t * H + h]);
-
-            for (size_t i = 0; i < mat_stride; ++i) {
-                Sh[i] *= decay;
-            }
-            for (size_t j = 0; j < DV; ++j) {
-                kv_mem[j] = 0.0f;
-            }
-            for (size_t i = 0; i < DK; ++i) {
-                const float ki = kh[i];
-                const float* row = Sh + i * DV;
-                for (size_t j = 0; j < DV; ++j) {
-                    kv_mem[j] += row[j] * ki;
-                }
-            }
-            for (size_t i = 0; i < DK; ++i) {
-                const float ki_b = kh[i] * b;
-                float* row = Sh + i * DV;
-                for (size_t j = 0; j < DV; ++j) {
-                    row[j] += ki_b * (vh[j] - kv_mem[j]);
-                }
-            }
-        }
+    constexpr size_t kStackDv = 128;
+    if (DV <= kStackDv) {
+        alignas(64) float kv_stack[kStackDv];
+        alignas(64) float dl_stack[kStackDv];
+        detail::replay_gdn_state_exact_fp32_impl(S, k, v, beta, glog, kv_stack, dl_stack, n_tokens, H, DK, DV);
+    } else {
+        std::vector<float> heap_scratch(2 * DV);
+        detail::replay_gdn_state_exact_fp32_impl(
+            S, k, v, beta, glog, heap_scratch.data(), heap_scratch.data() + DV, n_tokens, H, DK, DV
+        );
     }
 }
 
