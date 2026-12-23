@@ -32,6 +32,15 @@ class GdnReplayTrace:
     glog: torch.Tensor
     conv_qkv: torch.Tensor
 
+    def to(self, device) -> "GdnReplayTrace":
+        return GdnReplayTrace(
+            k=self.k.to(device),
+            v=self.v.to(device),
+            beta=self.beta.to(device),
+            glog=self.glog.to(device),
+            conv_qkv=self.conv_qkv.to(device),
+        )
+
 
 @torch.no_grad()
 def extract_gdn_trace(attn, x: torch.Tensor, cd: torch.dtype, cfg, eps: float = 1e-6) -> GdnReplayTrace:

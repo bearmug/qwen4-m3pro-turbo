@@ -56,7 +56,7 @@ def wait_for_ab_overnight() -> None:
     log("`ab-overnight` finished! Proceeding to Meta-10x Exp 1 + Exp 2.")
 
 
-def allocate_gpu(session: str, gpus=("A100", "L4"), max_wait_h: float = 10.0) -> str | None:
+def allocate_gpu(session: str, gpus=("L4", "A100", "G4", "H100"), max_wait_h: float = 10.0) -> str | None:
     deadline = time.monotonic() + max_wait_h * 3600.0
     attempt = 0
     while time.monotonic() < deadline:
@@ -65,17 +65,18 @@ def allocate_gpu(session: str, gpus=("A100", "L4"), max_wait_h: float = 10.0) ->
         for gpu in gpus:
             log(f"Attempt {attempt}: probing Colab {gpu}...")
             try:
-                p = subprocess.run(["colab", "new", "-s", session, "--gpu", gpu], capture_output=True, text=True, timeout=55)
+                p = subprocess.run(["colab", "new", "-s", session, "--gpu", gpu], capture_output=True, text=True, timeout=90)
                 if p.returncode == 0:
                     log(f"ALLOCATED Colab {gpu} session '{session}'!")
                     return gpu
+                log(f"  {gpu} rc={p.returncode}: {(p.stderr or p.stdout or '').strip()[:160]}")
             except subprocess.TimeoutExpired:
                 s = subprocess.run(["colab", "sessions"], capture_output=True, text=True)
                 if session in s.stdout:
                     log(f"Session '{session}' active after timeout!")
                     return gpu
-        log("No A100/L4 available; sleeping 600s before retry...")
-        time.sleep(600)
+        log("No L4/A100/G4/H100 available; sleeping 300s before retry...")
+        time.sleep(300)
     return None
 
 
@@ -83,6 +84,7 @@ def make_bundle(tar_path: Path) -> None:
     rels = [
         "tools/qwen4_chat_helper.py",
         "tools/counterfactual_lora/qwen4_cuda_trunk.py",
+        "tools/pareto_2bit/quant_2bit_core.py",
         "tools/pareto_2bit_mech/cached_decoder.py",
         "tools/pareto_2bit_mech/triton_moe.py",
         "tools/gdn_replay/gdn_replay_core.py",
@@ -95,10 +97,34 @@ def make_bundle(tar_path: Path) -> None:
             tf.add(REPO / r, arcname=r)
 
 
+def run_ssh_stage(session: str, label: str, script: str, timeout_s: int = 3300) -> int:
+    log(f"Starting stage '{label}' (fresh SSH token, timeout={timeout_s}s)...")
+    p = subprocess.run(
+        ["colab", "ssh", "-s", session, "--", "bash", "-lc", script],
+        timeout=timeout_s,
+        check=False,
+    )
+    log(f"Stage '{label}' finished with rc={p.returncode}")
+    return p.returncode
+
+
 def main() -> int:
-    wait_for_ab_overnight()
-    session = "meta10x-gpu"
-    gpu = allocate_gpu(session)
+    import argparse
+    ap = argparse.ArgumentParser(description="Colab GPU runner for Meta-10x Exp 1 (GDN Replay) + Exp 2 (Batch MoE Sharing).")
+    ap.add_argument("--no-wait", action="store_true", help="Do not wait for tmux ab-overnight; allocate GPU session immediately.")
+    ap.add_argument("--reuse-session", action="store_true", help="Reuse an already-active Colab session without reallocating.")
+    ap.add_argument("--only-exp2", action="store_true", help="Skip Exp 1 (already completed) and run only Exp 2.")
+    ap.add_argument("--session", default="meta10x-gpu")
+    args = ap.parse_args()
+
+    if not args.no_wait and not args.reuse_session:
+        wait_for_ab_overnight()
+    session = args.session
+    if args.reuse_session:
+        gpu = "L4-reused"
+        log(f"Reusing already-active Colab session '{session}'...")
+    else:
+        gpu = allocate_gpu(session)
     if not gpu:
         save_status(state="expired_no_gpu")
         return 1
@@ -110,20 +136,52 @@ def main() -> int:
         make_bundle(bundle)
         subprocess.run(["colab", "upload", "-s", session, str(bundle), "/content/meta10x_bundle.tar.gz"], check=True, timeout=90)
 
-        remote_cmd = r"""
+        stage_setup = r"""
 set -euo pipefail
 mkdir -p /content/repo /content/meta10x_out /content/hf_models
 tar -xzf /content/meta10x_bundle.tar.gz -C /content/repo
 python3 -c "import tiktoken, safetensors, huggingface_hub" 2>/dev/null || pip install -q tiktoken safetensors huggingface_hub
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+python3 - <<'PYEOF'
+import sys
+sys.path.insert(0, "/content/repo/tools/counterfactual_lora")
+import qwen4_cuda_trunk as T
+from huggingface_hub import snapshot_download
+from pathlib import Path
+d = Path("/content/hf_models/qwen4_oq3e")
+if not (d / "config.json").exists():
+    print(f"Downloading {T.PINNED_REPO}@{T.PINNED_REV[:12]} -> {d}", flush=True)
+    snapshot_download(repo_id=T.PINNED_REPO, revision=T.PINNED_REV, local_dir=str(d), ignore_patterns=["*.md", "*.txt"])
+print("oQ3e READY at", d, flush=True)
+PYEOF
+"""
+        save_status(state="stage_setup_download", gpu=gpu)
+        rc0 = run_ssh_stage(session, "setup_and_download_oq3e", stage_setup, timeout_s=1800)
+        if rc0 != 0:
+            save_status(state="failed_setup", gpu=gpu, rc=rc0)
+            return rc0
 
+        rc1 = 0
+        if not args.only_exp2:
+            stage_exp1 = r"""
+set -euo pipefail
 echo "=== RUNNING EXP 1: GDN REPLAY & FORGETTING SCREEN ==="
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   python3 -u /content/repo/tools/gdn_replay/colab_replay_screen.py \
   --work-dir /content/hf_models \
   --limit 24 \
   --out /content/meta10x_out/exp1_gdn_replay_screen.json
+"""
+            save_status(state="running_exp1", gpu=gpu)
+            rc1 = run_ssh_stage(session, "exp1_gdn_replay", stage_exp1, timeout_s=3300)
+            subprocess.run(
+                ["colab", "download", "-s", session, "/content/meta10x_out/exp1_gdn_replay_screen.json", str(OUT_LOCAL / "exp1_gdn_replay_screen.json")],
+                check=False,
+                timeout=90,
+            )
 
+        stage_exp2 = r"""
+set -euo pipefail
 echo "=== RUNNING EXP 2: BATCH EXPERT SHARING SCREEN ==="
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   python3 -u /content/repo/tools/batch_expert_share/colab_batch_share_screen.py \
@@ -131,32 +189,27 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   --batch-sizes 2 4 8 --steps 128 \
   --out /content/meta10x_out/exp2_batch_expert_share.json
 """
-        save_status(state="running_exp1_exp2", gpu=gpu)
-        p = subprocess.run(
-            ["colab", "ssh", "-s", session, "--", "bash", "-lc", remote_cmd],
-            timeout=7200,
+        save_status(state="running_exp2", gpu=gpu)
+        rc2 = run_ssh_stage(session, "exp2_batch_expert_share", stage_exp2, timeout_s=3300)
+        subprocess.run(
+            ["colab", "download", "-s", session, "/content/meta10x_out/exp2_batch_expert_share.json", str(OUT_LOCAL / "exp2_batch_expert_share.json")],
             check=False,
+            timeout=90,
         )
-        log(f"Remote Exp 1 + Exp 2 exited with rc={p.returncode}")
 
-        for fn in ("exp1_gdn_replay_screen.json", "exp2_batch_expert_share.json"):
-            subprocess.run(
-                ["colab", "download", "-s", session, f"/content/meta10x_out/{fn}", str(OUT_LOCAL / fn)],
-                check=False,
-                timeout=90,
-            )
         save_status(
             state="completed",
             gpu=gpu,
-            rc=p.returncode,
+            rc_exp1=rc1,
+            rc_exp2=rc2,
             gpu_elapsed_min=round((time.monotonic() - t0) / 60.0, 1),
             exp1_exists=(OUT_LOCAL / "exp1_gdn_replay_screen.json").exists(),
             exp2_exists=(OUT_LOCAL / "exp2_batch_expert_share.json").exists(),
         )
-        return p.returncode
+        return 0 if (rc1 == 0 and rc2 == 0) else 1
     finally:
-        log("Stopping all Colab sessions cleanly...")
-        subprocess.run(["colab", "stop", "--all"], check=False, timeout=60)
+        log(f"Stopping Colab session '{session}' cleanly...")
+        subprocess.run(["colab", "stop", "-s", session], check=False, timeout=60)
         u = subprocess.run(["colab", "usage"], capture_output=True, text=True, timeout=30)
         log("Post-stop Colab usage:\n" + (u.stdout or "").strip())
 
