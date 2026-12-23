@@ -1,8 +1,8 @@
 # Recursive Self-Improvement (RSI) Empirical Results — Qwen4-35B-A3B (2026-12-23)
 
-> **Total Colab spend:** `10.38 CU` on `T4 --high-mem` (`931.68 CU` remaining, `0` active sessions).
-> **Peer-reviewed by:** `gpt-6.3-astra` (pre-registration + post-experiment critique).
-> **Core finding:** Real **recursive artifact improvement** (`2.60×` production C++20 GDN replay kernel + `1.106×` T4 Triton launch-config discovery vs flat control) — **zero demonstrated recursive general-capability improvement** yet.
+> **Total Colab spend:** `16.62 CU` across two `T4 --high-mem` passes (`10.38 CU` initial + `6.24 CU` 4-arm multi-seed ablation; `925.44 CU` remaining, `0` active sessions).
+> **Peer-reviewed by:** `gpt-6.3-astra` (pre-registration + post-experiment critique + 4-arm ablation review).
+> **Core finding:** Real **one-shot LLM-assisted kernel optimization** (`2.60×` production C++20 GDN replay kernel + `1.125–1.134×` T4 Triton architectural wins beating a 18-config autotuner's `1.097×`), but **single-seed GPU `RECURSIVE_WIN` is RETRACTED after 4-arm multi-seed replication** (`R+FB` vs `F` = `1W/1L/2T` across 4 seeds; `95.1%` unrestricted Triton compile/parity failure rate). Zero demonstrated compounding RSI yet.
 
 ---
 
@@ -26,21 +26,25 @@
 
 ---
 
-## 2. Loop 1-GPU — Triton 3-Bit Packed MoE Kernel RSI on Tesla T4 (**Publish, Conditionally Ship**)
+## 2. Loop 1-GPU — Triton 3-Bit Packed MoE Kernel RSI on Tesla T4 (**Single-Seed `RECURSIVE_WIN` RETRACTED After 4-Arm Replication**)
 
+### 2.1 Initial Single-Seed Pass (12 evals/arm)
 - **Target:** Fused Triton 3-bit (`gs=64`) packed MoE matvec kernel (`triton 3.8.0`, FP16 scales/activations + FP32 accumulation on NVIDIA Tesla T4 `sm_75`, L2-flushed interleaved CUDA-event oracle across `B=1, 4, 8` Qwen4 `gate 512×2048` and `down 2048×512` shapes + unseen parity shapes).
-- **Protocol:** Pure `Qwen4-35B-A3B`, `3 rounds × 4 candidates = 12` evals per arm (`max_tokens=4096`), matched-compute Flat-Restart Control + strictly separated 1-shot Astra escape + Independent Confirmation Gate.
+- On the first seed (`3 rounds × 4 = 12` evals/arm), **Arm R** hit **`1.1063×`** (`[1.0960×, 1.1128×]`, `3/12` valid, via `num_warps=2` on `N < 1024`) vs **Arm F** `1.0017×` (`1/12` valid, `0` promoted) and **Arm R+A** `1.1061×`. Because timing CIs do not measure search-seed reproducibility and lacked a conventional autotuner + feedback-only control, `gpt-6.3-astra` required a 4-arm multi-seed replication.
 
-| Arm | Confirm Composite Speedup | 95% Timing CI | `max_abs_err` | Valid-Kernel Yield | Gate (`512×2048`) Speedup (`B=1/4/8`) | Down (`2048×512`) Speedup (`B=1/4/8`) |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Arm R** (Recursive + Feedback, pure Qwen4) | **`1.1063×`** (`0.3195 → 0.2889 ms`) | **`[1.0960×, 1.1128×]`** | `6e-6` (`rel=0.0`) | `3/12` (`25.0%`; `2/12` > base) | **`1.124×` / `1.170×` / `1.191×`** | `0.968×` / `0.999×` / `1.001×` |
-| **Arm F** (Matched Flat Restarts, pure Qwen4) | `1.0017×` (`0.2943 → 0.2938 ms`) | `[1.0001×, 1.0043×]` | `6e-6` (`rel=0.0`) | `1/12` (`8.3%`; `0` promoted) | `1.002×` / `1.006×` / `1.001×` | `1.001×` / `1.001×` / `1.000×` |
-| **Arm R+A** (+1-shot `gpt-6.3-astra` diagnosis) | `1.1061×` (`0.3210 → 0.2902 ms`) | `[1.1023×, 1.1099×]` | `6e-6` (`rel=0.0`) | — | `1.127×` / `1.155×` / `1.206×` | `1.003×` / `1.000×` / `0.998×` |
+### 2.2 Follow-Up 4-Arm Multi-Seed Ablation (`6.24 CU`, 99 GPU Triton Evals) — **Retraction**
+- **Protocol:** `3` fresh independent seeds × `3` matched-budget LLM arms (`3 rounds × 3 = 9` evals/arm/seed = `81` LLM evals) + **Arm 4 Conventional Launch-Parameter Autotuner** (`18` configs: `BLOCK_N ∈ {16, 32, 64} × num_warps ∈ {2, 4, 8} × num_stages ∈ {1, 2}`, `0` LLM calls, ~2.5 min). Every seed winner confirmed on unseen shapes/seeds.
 
-- **Preregistered Verdict:** `RECURSIVE_WIN` (`recursive_advantage_ratio = 1.1044`, non-overlapping timing CIs, `3×` valid-kernel yield).
-- **Honest Mechanism & Caveats (per `gpt-6.3-astra` peer review):**
-  1. Inspecting winning candidate `R2_c1` shows Qwen4 discovered a **T4-specific launch-parameter optimization** (`num_warps = 2` instead of `4` when `N < 1024`, i.e., `BLOCK_N = 16` on `gate`/`up` projections), NOT an algorithmic expert-grouped batching or vectorized `uint32` rewrite (radical rewrites crashed Triton's `tl.arange` power-of-2 and `constexpr` constraints, and Arm F repeatedly hit those same compiler errors in `F4/F6/F7/F9/F12` without feedback).
-  2. Timing CIs measure hardware timing variance, **not** multi-seed search reproducibility; this run bundles code inheritance with compiler-error feedback, and a conventional `num_warps` autotuner is the missing baseline (so we do **not** claim production promotion into `tools/pareto_2bit_mech/triton_moe.py` on L4/A100 without re-benchmarking there).
+| Arm | Confirm Mean (Median) | Per-Seed Confirm (`S0 / S1 / S2`) | Valid Yield | Promoted (`>=1.02×`) | Key Mechanism |
+| --- | --- | --- | --- | --- | --- |
+| **Arm 4: Conventional Autotuner** (`0` LLM calls, 18 configs) | **`1.0969×`** (`[1.0952×, 1.0986×]`) | Deterministic (`dev` max `1.111×` at `(32,4,2)`) | `18/18` (`100%`) | Yes | Per-regime `(64,2,1)` / `(32,2,1)`; `BN=64` regressed `B1_gate` to `0.742×` while lifting `B8_gate` to `1.213×` |
+| **Arm 1: `F` (Flat Restarts)** | `1.0329×` (`1.000×`) | `1.099×` / `1.000×` / `1.000×` | `1/27` (`3.7%`) | `1/3` | Seed 0 reversed the earlier single-seed win |
+| **Arm 2: `F+FB` (Flat + Feedback, zero inheritance)** | **`1.0861×` (`1.1249×`)** | `0.999×` / **`1.125×`** / **`1.134×`** | `2/27` (`7.4%`) | `2/3` | **Both wins occurred in Round 1** (one-shot discovery beating Autotuner!): `S1` invented adaptive `SPLIT_K=2 + tl.atomic_add` (no `B1` regression!); `S2` invented 1D grid + `BLOCK_N=64/32` + `num_stages=3` |
+| **Arm 3: `R+FB` (Recursive Inheritance + Feedback)** | `0.9992×` (`0.999×`) | `0.999×` / `1.000×` / `0.999×` | `1/27` (`3.7%`) | **`0/3`** | Single valid hit `s2_RFB_r3_c3 = 1.008×` (below `1.02×` gate) |
+
+- **Statistical Tests & Peer-Review Verdict (`gpt-6.3-astra`):**
+  1. **`RECURSIVE_WIN` RETRACTED:** Across all 4 seeds (initial + 3 ablation seeds), `R+FB` vs `F` is **`1W / 1L / 2T`**. In the 3-seed ablation: `R+FB` vs `F` = `0W/1L/2T` (`p=1.0`), `F+FB` vs `F` = `2W/1L/0T` (`p=1.0`), `R+FB` vs `F+FB` = `0W/2L/1T` (`p=0.5`); valid-yield Fisher exact `p=1.0` across all pairs.
+  2. **Real Bottleneck Exposed — Executable Candidate Validity:** **`95.1%` (`77/81`) of unrestricted Triton LLM evaluations produced no valid candidate** (`4/81 = 4.9%` valid overall). Pure Qwen4 shows genuine architectural creativity (`1.125×` Split-K and `1.134×` 3-stage 1D grid both beat the 18-config autotuner's `1.097×`), but catastrophically unreliable unrestricted Triton implementation starves recursion of viable parents to mutate.
 
 ---
 
@@ -58,14 +62,15 @@
 
 ## 4. Queued `oQ3e` GPU Runs (Blocked by Colab `L4/A100/G4/H100` HTTP 503 Outage)
 
-All four high-VRAM Colab GPU tiers returned `HTTP 503` / timeout throughout `2026-12-23 08:00–13:22 UTC`, blocking full-trunk `oQ3e` BF16 execution (`~22–28 GiB` peak). Both remaining scripts and the zero-leakage dataset are tested and ready to run in one shot when `L4`/`A100` returns:
+All four high-VRAM Colab GPU tiers returned `HTTP 503` / timeout throughout `2026-12-23 08:00–18:47 UTC`, blocking full-trunk `oQ3e` BF16 execution (`~22–28 GiB` peak). Both remaining scripts and the zero-leakage dataset are tested and ready to run in one shot when `L4`/`A100` returns:
 
 1. **Exp 2 live 40-layer KL screen (`XShare` / `SERE` on stock `oQ3e`):** `tools/gdn_replay/colab_replay_screen.py --only-exp2` (~9 min, `~0.6 CU`).
 2. **Loop 2 QSA-only Q/V rank-4 LoRA absorption pilot (`0.1×KL` anchor, GDN & MoE 100% frozen):** zero-leakage dataset verified at `rescues=8` (7 Track A wins + 1 verified AZR trace), `replays=8`, `holdout=12`, `regression=6`.
 
 ---
 
-## 5. Next Highest-Leverage Step (`gpt-6.3-astra` Recommendation)
+## 5. Next Highest-Leverage Steps (`gpt-6.3-astra` Recommendation)
 
-1. **Replicate Loop 1-GPU across `>=10` independent search seeds** with 4 matched-budget arms: (1) Flat restarts, (2) Flat restarts + diagnostic feedback, (3) Recursive inheritance + feedback, (4) Conventional launch-parameter autotuner — resolving whether recursion adds causal value beyond error-feedback + autotuning before investing heavily in LoRA.
-2. **On M3 Pro (Monday evening):** Benchmark promoted [`src/prefix_replay.h`](../src/prefix_replay.h) end-to-end inside an equal-memory-budget `FrontierReplay` vs `RadixPrefixCache` crossover test (`>=20%` median TTFT reduction gate, `0` greedy divergence).
+1. **Autotuner-backed, correctness-preserving kernel templates (before re-testing GPU recursion):** Replace unrestricted Triton codegen with constrained structural transforms on verified templates (Qwen4 selects structural changes like Split-K, grid decomposition, and adaptive dispatch; conventional autotuner sweeps `BLOCK_N`/`num_warps`/`num_stages`; deterministic pre-checks enforce a provisional **`>=50%` valid-yield target** before comparing `F` vs `F+FB` vs `R+FB`).
+2. **Once Colab `L4`/`A100` recovers:** Run queued `oQ3e` Exp 2 KL screen and Loop 2 QSA-only LoRA pilot.
+3. **On M3 Pro (Monday evening):** Benchmark promoted [`src/prefix_replay.h`](../src/prefix_replay.h) (`2.60×`) end-to-end inside an equal-memory-budget `FrontierReplay` vs `RadixPrefixCache` crossover test (`>=20%` median TTFT reduction gate, `0` greedy divergence).
