@@ -151,7 +151,7 @@ def prefill_with_gdn_traces(decoder, ids: List[int]):
         if blk.kind == "qsa":
             a_out, st = decoder._qsa_prefill(blk.attn, mixed, blk.cd)
         else:
-            gdn_traces[blk.idx] = extract_gdn_trace(blk.attn, mixed, blk.cd, c, eps=T.EPS)
+            gdn_traces[blk.idx] = extract_gdn_trace(blk.attn, mixed, blk.cd, c, eps=T.EPS).to("cpu")
             a_out, st = decoder._gdn_prefill(blk.attn, mixed, blk.cd)
         layer_states.append(st)
         h4 = h4 + a_out[:, :, None, :] * inj[..., None]
@@ -224,12 +224,13 @@ def run_screen(args) -> Dict[str, Any]:
             reasoning_effort="low",
         )
         out: List[int] = []
-        for s in segs:
-            out.extend(s)
+        for seg in segs:
+            if seg.text:
+                out.extend(fast_tok.tokenize_segment(seg.text, allow_special=seg.allow_special))
         return out
 
     def decode_ids(ids_seq: List[int]) -> str:
-        return fast_tok.decode(ids_seq)
+        return fast_tok._enc.decode(ids_seq)
 
     prompts = build_24_screen_prompts()[: args.limit]
     arms = ["suffix_128", "suffix_512", "suffix_2048", "frontier_exact_s1024", "early64_plus_suffix512"]
@@ -257,7 +258,8 @@ def run_screen(args) -> Dict[str, Any]:
             cand_state = ref_state.clone()
             layer_errs = []
             replay_ms_acc = 0.0
-            for l_idx, trace in gdn_traces.items():
+            for l_idx, trace_cpu in gdn_traces.items():
+                trace = trace_cpu.to(device)
                 S_ref = ref_state.layer_states[l_idx].S
                 if arm == "frontier_exact_s1024":
                     ckpt_pos = (b_pos // 1024) * 1024
@@ -295,7 +297,9 @@ def run_screen(args) -> Dict[str, Any]:
                     conv_buf=slice_conv_buf(trace.conv_qkv, b_pos, decoder.cfg.conv_k),
                     S=S_new,
                 )
+                del trace
             tf = teacher_forced_eval(decoder, cand_state, eval_suffix, [x.to(device) for x in ref_logits_seq])
+            del cand_state
             per_arm_records[arm].append({
                 "id": item["id"],
                 "group": item["group"],
@@ -308,6 +312,12 @@ def run_screen(args) -> Dict[str, Any]:
                 "replay_speedup": round(ref_prefill_ms / max(replay_ms_acc, 1e-3), 2),
                 **tf,
             })
+
+        # Free primary prompt traces/states before edit-leak sub-test
+        gdn_layer_ids = list(gdn_traces.keys())
+        del gdn_traces, ref_state, ref_logits_seq
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
 
         # Stale-fact edit-leak test on pos0_retrieval prompts:
         if "edited_prompt" in item:
@@ -325,26 +335,36 @@ def run_screen(args) -> Dict[str, Any]:
                     nxt = int(lg_n.argmax(-1).item())
                 return decode_ids(out_ids)
 
-            lg_new, st_new, _, _ = prefill_with_gdn_traces(decoder, edit_ids)
+            lg_new, st_new = decoder.prefill(edit_ids)
             ans_ref_new = gen_greedy(lg_new, st_new)
+            del lg_new, st_new
 
             # Evaluate last token through (new QSA KV + OLD GDN state) vs (new QSA KV + Suffix-512 new GDN state)
-            _, st_old_m1, _, _ = prefill_with_gdn_traces(decoder, full_ids[:-1])
+            _, st_old_m1 = decoder.prefill(full_ids[:-1])
+            old_gdn_only = {l_idx: st_old_m1.layer_states[l_idx].clone() for l_idx in gdn_layer_ids}
+            del st_old_m1
+
             _, st_new_m1, tr_new_m1, _ = prefill_with_gdn_traces(decoder, edit_ids[:-1])
             st_portal_m1 = st_new_m1.clone()
-            for l_idx in gdn_traces:
-                st_portal_m1.layer_states[l_idx] = st_old_m1.layer_states[l_idx].clone()
+            for l_idx in gdn_layer_ids:
+                st_portal_m1.layer_states[l_idx] = old_gdn_only[l_idx]
             lg_portal, st_portal = decoder.step(edit_ids[-1], st_portal_m1)
             ans_portal_stale_gdn = gen_greedy(lg_portal, st_portal)
+            del st_portal_m1, st_portal, old_gdn_only
 
             st_suf_m1 = st_new_m1.clone()
-            for l_idx, tr in tr_new_m1.items():
+            for l_idx, tr_cpu in tr_new_m1.items():
+                tr_dev = tr_cpu.to(device)
                 st_suf_m1.layer_states[l_idx] = GdnLayerState(
                     conv_buf=st_new_m1.layer_states[l_idx].conv_buf.clone(),
-                    S=replay_gdn_suffix(tr, end_pos=len(edit_ids) - 1, window_w=512),
+                    S=replay_gdn_suffix(tr_dev, end_pos=len(edit_ids) - 1, window_w=512),
                 )
+                del tr_dev
             lg_suf, st_suf = decoder.step(edit_ids[-1], st_suf_m1)
             ans_suffix_new = gen_greedy(lg_suf, st_suf)
+            del st_new_m1, tr_new_m1, st_suf_m1, st_suf
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
             edit_leak_records.append({
                 "id": item["id"],
@@ -358,7 +378,15 @@ def run_screen(args) -> Dict[str, Any]:
                 "ans_portal_stale_gdn": ans_portal_stale_gdn[:120],
                 "ans_suffix_new": ans_suffix_new[:120],
             })
-        print(f"[Exp1] {item['id']} T={T_len} b={b_pos} done", flush=True)
+        print(f"[Exp1] {item['id']} T={T_len} b={b_pos} done ({len(per_arm_records[arms[0]])}/{len(prompts)})", flush=True)
+        if len(per_arm_records[arms[0]]) % 4 == 0:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(json.dumps({
+                "partial": True,
+                "completed": len(per_arm_records[arms[0]]),
+                "per_arm_records": per_arm_records,
+                "edit_leak_records": edit_leak_records,
+            }, indent=2), encoding="utf-8")
 
     summary_by_arm = {}
     for arm, rows in per_arm_records.items():

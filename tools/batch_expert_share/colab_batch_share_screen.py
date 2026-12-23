@@ -112,8 +112,9 @@ def capture_and_evaluate(args) -> Dict[str, Any]:
             reasoning_effort="low",
         )
         out: List[int] = []
-        for s in segs:
-            out.extend(s)
+        for seg in segs:
+            if seg.text:
+                out.extend(fast_tok.tokenize_segment(seg.text, allow_special=seg.allow_special))
         return out
 
     prompts = build_batch_prompts()
@@ -227,6 +228,134 @@ def capture_and_evaluate(args) -> Dict[str, Any]:
                 "policies": agg_policies,
             }
             print(f"[Exp2] {regime} B={B}: exact_U={report['regimes'][regime][f'B{B}']['mean_exact_U']} / {8*B} (R={report['regimes'][regime][f'B{B}']['mean_natural_sharing_R']})", flush=True)
+
+    # --- LIVE AUTOREGRESSIVE KL & GREEDY-AGREEMENT CHECK (all 40 layers routed via XShare/SERE) ---
+    # Directly tests Astra's Experiment 2 promote/kill gate: real next-token KL & greedy match vs exact Top-8.
+    decoder._moe_step = orig_moe_step
+    all_sims = {}
+    for blk in model.layers:
+        gw = blk.moe.gate_w.detach().float().cpu()
+        gw_n = F.normalize(gw, dim=-1)
+        all_sims[blk.idx] = (gw_n @ gw_n.T).clamp(-1.0, 1.0)
+
+    def make_policy_moe_step(policy_name: str, target_frac: float, k_core: int, stats_acc: List[int]):
+        def _custom_moe_step(moe, x, cd):
+            c = decoder.cfg
+            B_cur, T_cur, H_cur = x.shape
+            xv = x.reshape(B_cur * T_cur, H_cur)
+            lg_cpu = F.linear(xv, moe.gate_w).detach().float().cpu()
+            if policy_name == "xshare":
+                res = route_oea_xshare(lg_cpu, k=c.topk, target_union_frac=target_frac, k_core=k_core)
+            elif policy_name == "sere":
+                res = route_sere_similarity(lg_cpu, all_sims[moe._exp2_layer_idx], k=c.topk, target_union_frac=target_frac, k_core=k_core)
+            else:
+                res = route_exact_topk(lg_cpu, k=c.topk)
+            stats_acc.append(res.unique_experts)
+            ti = res.expert_ids.to(x.device)
+            tw = res.expert_weights.to(x.device)
+            n_tok = B_cur * T_cur
+            try:
+                import triton_moe as TM
+                use_tm = (
+                    getattr(decoder, "use_triton_moe", True)
+                    and TM.can_use_triton_moe(moe.eg, xv)
+                    and TM.can_use_triton_moe(moe.eu, xv)
+                    and TM.can_use_triton_moe(moe.ed, xv)
+                )
+            except Exception:
+                use_tm = False
+            if use_tm:
+                tok_idx = torch.arange(n_tok, device=x.device).repeat_interleave(c.topk)
+                e_flat = ti.reshape(-1)
+                x_slots = xv[tok_idx]
+                g_out = F.silu(TM.triton_packed_moe_gemv(moe.eg, x_slots, e_flat))
+                u_out = TM.triton_packed_moe_gemv(moe.eu, x_slots, e_flat)
+                y_e = TM.triton_packed_moe_gemv(moe.ed, g_out * u_out, e_flat)
+                routed = (y_e.view(n_tok, c.topk, H_cur) * tw[:, :, None]).sum(1)
+            else:
+                uniq_e, inv = torch.unique(ti, return_inverse=True)
+                Wg = moe.eg.dequant(cd, uniq_e)
+                Wu = moe.eu.dequant(cd, uniq_e)
+                Wd = moe.ed.dequant(cd, uniq_e)
+                xc = xv.to(cd)
+                inv_flat = inv.reshape(-1)
+                tok_idx = torch.arange(n_tok, device=x.device).repeat_interleave(c.topk)
+                x_e = xc[tok_idx].unsqueeze(-1)
+                g_out = F.silu(torch.bmm(Wg[inv_flat], x_e))
+                u_out = torch.bmm(Wu[inv_flat], x_e)
+                y_e = torch.bmm(Wd[inv_flat], g_out * u_out).squeeze(-1).to(torch.float32)
+                routed = (y_e.view(n_tok, c.topk, H_cur) * tw[:, :, None]).sum(1)
+                del Wg, Wu, Wd
+            sact = F.silu(moe.sg(xv, cd)) * moe.su(xv, cd)
+            out = routed + torch.sigmoid(moe.sgate(xv, torch.float32)) * moe.sd(sact, cd)
+            return out.view(B_cur, T_cur, H_cur)
+        return _custom_moe_step
+
+    live_eval: Dict[str, Any] = {}
+    live_steps = min(64, n_steps)
+    for B_live in [b for b in (4, 8) if b in batch_sizes]:
+        singles = []
+        init_toks = []
+        for bi in range(B_live):
+            p_ids = encode_user_prompt(prompts[(bi + 2) % len(prompts)])
+            lg0, st0 = decoder.prefill(p_ids)
+            singles.append(st0)
+            init_toks.append(int(lg0.argmax(-1).item()))
+
+        # Reference exact Top-8 trajectory
+        bst_ref = BatchedDecodeState.from_single_states([s.clone() for s in singles])
+        ref_u: List[int] = []
+        decoder._moe_step = make_policy_moe_step("exact", 1.0, 8, ref_u)
+        ref_toks_seq: List[List[int]] = [list(init_toks)]
+        ref_logits_seq: List[torch.Tensor] = []
+        cur = list(init_toks)
+        for _ in range(live_steps):
+            lg_b, bst_ref = decoder.step_batch(cur, bst_ref)
+            ref_logits_seq.append(lg_b.detach().float().cpu())
+            cur = [int(lg_b[bi].argmax(-1).item()) for bi in range(B_live)]
+            ref_toks_seq.append(list(cur))
+        del bst_ref
+
+        live_eval[f"B{B_live}"] = {
+            "live_steps": live_steps,
+            "exact_mean_U": round(sum(ref_u) / max(1, len(ref_u)), 2),
+            "policies": {},
+        }
+        for pol_name, frac in [("xshare", 0.90), ("xshare", 0.85), ("xshare", 0.80), ("sere", 0.80)]:
+            bst_c = BatchedDecodeState.from_single_states([s.clone() for s in singles])
+            pol_u: List[int] = []
+            decoder._moe_step = make_policy_moe_step(pol_name, frac, 4, pol_u)
+            kls = []
+            agrees = 0
+            total_toks = 0
+            for step_i in range(live_steps):
+                # Teacher-forced on reference tokens to measure clean next-token KL & greedy agreement
+                lg_c, bst_c = decoder.step_batch(ref_toks_seq[step_i], bst_c)
+                lg_c_cpu = lg_c.detach().float().cpu()
+                lg_r_cpu = ref_logits_seq[step_i]
+                p_r = F.softmax(lg_r_cpu, dim=-1)
+                kl_vec = (p_r * (F.log_softmax(lg_r_cpu, dim=-1) - F.log_softmax(lg_c_cpu, dim=-1))).sum(-1)
+                kls.extend([max(0.0, float(v)) for v in kl_vec.tolist()])
+                agrees += int((lg_c_cpu.argmax(-1) == lg_r_cpu.argmax(-1)).sum().item())
+                total_toks += B_live
+            del bst_c
+            mean_pol_u = sum(pol_u) / max(1, len(pol_u))
+            mean_ref_u = sum(ref_u) / max(1, len(ref_u))
+            key = f"{pol_name}_f{int(round(frac*100))}"
+            live_eval[f"B{B_live}"]["policies"][key] = {
+                "mean_U": round(mean_pol_u, 2),
+                "unique_reduction_pct": round(100.0 * (1.0 - mean_pol_u / max(mean_ref_u, 1e-6)), 2),
+                "mean_next_tok_kl": round(sum(kls) / max(1, len(kls)), 6),
+                "max_next_tok_kl": round(max(kls) if kls else 0.0, 6),
+                "greedy_agree_rate": round(agrees / max(1, total_toks), 4),
+            }
+            print(f"[Exp2-Live] B={B_live} {key}: U={mean_pol_u:.1f}/{mean_ref_u:.1f} KL={live_eval[f'B{B_live}']['policies'][key]['mean_next_tok_kl']:.5f} agree={live_eval[f'B{B_live}']['policies'][key]['greedy_agree_rate']:.4f}", flush=True)
+        del singles, ref_logits_seq
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    decoder._moe_step = orig_moe_step
+    report["live_autoreg_eval"] = live_eval
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(report, indent=2), encoding="utf-8")
