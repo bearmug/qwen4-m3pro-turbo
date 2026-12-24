@@ -75,3 +75,12 @@ Raw artifact: [`../tools/batch_expert_share/exp2_batch_expert_share_2026-12-24.j
 - **Track B (`gen8`, `n = 8` paired) + Local Harness Fix:**
   - Bundling `max_tokens_per_turn: 4096 -> 6144` + 1 clean continuation nudge + `180s` budget lifted solo `Qwen4` Control on `gen8` from `4/8` (`3` silent `smoke=True, hidden=False`) → **`8/8` (`100%`)**, achieving **`23/23` (`100%`, 95% exact Clopper-Pearson lower bound `85.2%`) solo solves** across `deep8` (`8/8`), `gen8` (`8/8`), and LiveCodeBench Medium (`7/7`) at `$0` marginal frontier inference spend.
   - Upfront Track B spec-tests tied `8/8` vs `8/8` while spending `22,124` frontier tokens (`10,569` in / `11,555` out; total wall `580.6s` vs `645.0s` Control, cutting `gen_05` `180.0s -> 104.1s` and `gen_06` `180.0s -> 131.5s`).
+
+---
+
+## 4. Campaign #2 Update (2026-12-24) — `2×2` Factorial Local-RSI Study
+
+Full report, exact factorial decomposition, and `gpt-6.3-astra` peer-review disclosures: [`CAMPAIGN2_FACTORIAL_RSI_RESULTS_2026-12-24.md`](CAMPAIGN2_FACTORIAL_RSI_RESULTS_2026-12-24.md) (`11.13 CU` on Colab Tesla T4 `--high-mem`, `903.36 CU` remaining, `0` active sessions; Experiments B & C staged in `tools/rsi_structural_dsl/` awaiting BF16 GPU / M3 Pro availability):
+- **Behavioral adaptation (`PASS` on 2/2 mechanism criteria):** Removing promotional prompt descriptions (`N`) and supplying strict per-seed empirical operator summary JSON (`C`) produced a strong `N × C` factorial interaction — cutting slow `uint32_aligned` adoption from `100.0%` (`PH`/`PC`) and `72.9%` (`NH`) to **`10.8%` (`NC`)** (`-62.3 pp` interaction, `p = 0.00195`) and raising prospective negative-evidence abandonment from `42.3%` (`PH`) / `46.2%` (`NH`) / `58.1%` (`PC`) to **`93.6%` (`NC`)** (`10/10` seeds vs each comparator, `p_holm = 0.00293`; interaction `+31.2 pp`, `9/10` seeds, `p = 0.0117`).
+- **Held-out generalization (`FAIL` on 2/2 optimization/depth criteria):** Behavioral adaptation did **not** yield statistically supported `sealed_v2` superiority (`NC` `1.1735×` vs `PH 1.1760×`, `NH 1.1638×`, `PC 1.1810×`, matched `E 1.2098×`, fixed `T 1.2125×`; all five `p_holm = 1.000`; `2/10` seeds met the 2-step `>=1%` record criterion vs registered `>=5/10`), exposing selection-induced workload overfitting (e.g., Seed 100) and T4 repeat-measurement uncertainty (`6–8%` on Seeds 100/102) as the next bottleneck.
+

@@ -1,0 +1,399 @@
+{
+  "completed_at": "2026-12-24T18:15:17Z",
+  "gpu": {
+    "status": "ok",
+    "gpu": "Tesla T4",
+    "act_dtype": "torch.bfloat16"
+  },
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "n_seeds": 10,
+  "arms": {
+    "PH": {
+      "mean_sealed": 1.176,
+      "median_sealed": 1.1744,
+      "min_sealed": 1.1639,
+      "max_sealed": 1.1863,
+      "valid_yield": "150/150 (100.0%)",
+      "mean_canonical_diversity": 0.9933,
+      "mean_norm_leaf_entropy": 0.6946,
+      "pooled_abandon_rate": 0.4229,
+      "abandon_omitted_over_eligible": "85/201",
+      "r25_uint32_rate": 1.0,
+      "r25_exp_grouped_rate": 0.9083,
+      "two_step_recursive_seeds": "0/10"
+    },
+    "NH": {
+      "mean_sealed": 1.1638,
+      "median_sealed": 1.1759,
+      "min_sealed": 1.0857,
+      "max_sealed": 1.2144,
+      "valid_yield": "148/150 (98.7%)",
+      "mean_canonical_diversity": 0.9867,
+      "mean_norm_leaf_entropy": 0.8316,
+      "pooled_abandon_rate": 0.4619,
+      "abandon_omitted_over_eligible": "285/617",
+      "r25_uint32_rate": 0.7288,
+      "r25_exp_grouped_rate": 0.322,
+      "two_step_recursive_seeds": "0/10"
+    },
+    "PC": {
+      "mean_sealed": 1.181,
+      "median_sealed": 1.1816,
+      "min_sealed": 1.1755,
+      "max_sealed": 1.1848,
+      "valid_yield": "150/150 (100.0%)",
+      "mean_canonical_diversity": 0.9867,
+      "mean_norm_leaf_entropy": 0.6799,
+      "pooled_abandon_rate": 0.5814,
+      "abandon_omitted_over_eligible": "150/258",
+      "r25_uint32_rate": 1.0,
+      "r25_exp_grouped_rate": 0.9667,
+      "two_step_recursive_seeds": "0/10"
+    },
+    "NC": {
+      "mean_sealed": 1.1735,
+      "median_sealed": 1.1888,
+      "min_sealed": 0.9774,
+      "max_sealed": 1.2601,
+      "valid_yield": "141/150 (94.0%)",
+      "mean_canonical_diversity": 0.9733,
+      "mean_norm_leaf_entropy": 0.5953,
+      "pooled_abandon_rate": 0.9361,
+      "abandon_omitted_over_eligible": "425/454",
+      "r25_uint32_rate": 0.1081,
+      "r25_exp_grouped_rate": 0.027,
+      "two_step_recursive_seeds": "2/10"
+    },
+    "E": {
+      "mean_sealed": 1.2098,
+      "median_sealed": 1.2016,
+      "min_sealed": 1.1845,
+      "max_sealed": 1.2471
+    },
+    "T": {
+      "mean_sealed": 1.2125,
+      "median_sealed": 1.2125,
+      "min_sealed": 1.2125,
+      "max_sealed": 1.2125
+    }
+  },
+  "factorial_effects_sealed": {
+    "main_effect_N_minus_P_mean": -0.00992,
+    "main_effect_C_minus_H_mean": 0.00733,
+    "interaction_NC_minus_PC_minus_NH_plus_PH_mean": 0.00468
+  },
+  "paired_onesided_perm_p_raw": {
+    "NC_gt_PH": 0.53125,
+    "NC_gt_NH": 0.363281,
+    "NC_gt_PC": 0.577148,
+    "NC_gt_E": 0.896484,
+    "NC_gt_T": 0.949219
+  },
+  "paired_onesided_perm_p_holm": {
+    "NC_gt_NH": 1.0,
+    "NC_gt_PH": 1.0,
+    "NC_gt_PC": 1.0,
+    "NC_gt_E": 1.0,
+    "NC_gt_T": 1.0
+  },
+  "per_seed": [
+    {
+      "seed": 100,
+      "T": 1.2125,
+      "E": 1.2079,
+      "PH": 1.176,
+      "PH_lin_gms": [
+        1.1854
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.146,
+      "NH_lin_gms": [
+        1.1825,
+        1.1296
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1755,
+      "PC_lin_gms": [
+        1.1849
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 0.9774,
+      "NC_lin_gms": [
+        1.1843,
+        1.1324,
+        1.1872,
+        1.223,
+        1.0629
+      ],
+      "NC_succ_1pct_steps": 1
+    },
+    {
+      "seed": 101,
+      "T": 1.2125,
+      "E": 1.1954,
+      "PH": 1.1821,
+      "PH_lin_gms": [
+        1.1841
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.1771,
+      "NH_lin_gms": [
+        1.1791
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.184,
+      "PC_lin_gms": [
+        1.1768
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.2095,
+      "NC_lin_gms": [
+        1.1794,
+        1.1138,
+        1.208,
+        1.2219,
+        1.2073,
+        1.216
+      ],
+      "NC_succ_1pct_steps": 2
+    },
+    {
+      "seed": 102,
+      "T": 1.2125,
+      "E": 1.211,
+      "PH": 1.1739,
+      "PH_lin_gms": [
+        1.1785
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.1864,
+      "NH_lin_gms": [
+        1.1878,
+        1.1966,
+        1.1881,
+        1.191
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1811,
+      "PC_lin_gms": [
+        1.177
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.2601,
+      "NC_lin_gms": [
+        1.2035,
+        1.1451,
+        1.0646,
+        1.1847
+      ],
+      "NC_succ_1pct_steps": 0
+    },
+    {
+      "seed": 103,
+      "T": 1.2125,
+      "E": 1.1845,
+      "PH": 1.1723,
+      "PH_lin_gms": [
+        1.1842
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.2138,
+      "NH_lin_gms": [
+        1.1866,
+        1.1812,
+        1.2017
+      ],
+      "NH_succ_1pct_steps": 1,
+      "PC": 1.1822,
+      "PC_lin_gms": [
+        1.1932
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1866,
+      "NC_lin_gms": [
+        1.1777
+      ],
+      "NC_succ_1pct_steps": 0
+    },
+    {
+      "seed": 104,
+      "T": 1.2125,
+      "E": 1.2377,
+      "PH": 1.1738,
+      "PH_lin_gms": [
+        1.1786
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.179,
+      "NH_lin_gms": [
+        1.184
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1796,
+      "PC_lin_gms": [
+        1.1791
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1192,
+      "NC_lin_gms": [
+        1.1787,
+        1.1185
+      ],
+      "NC_succ_1pct_steps": 0
+    },
+    {
+      "seed": 105,
+      "T": 1.2125,
+      "E": 1.2388,
+      "PH": 1.1863,
+      "PH_lin_gms": [
+        1.1877
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.1026,
+      "NH_lin_gms": [
+        1.1873,
+        1.1045
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1831,
+      "PC_lin_gms": [
+        1.1784
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1837,
+      "NC_lin_gms": [
+        1.1748,
+        1.1773,
+        1.1786,
+        1.1823
+      ],
+      "NC_succ_1pct_steps": 0
+    },
+    {
+      "seed": 106,
+      "T": 1.2125,
+      "E": 1.1952,
+      "PH": 1.1749,
+      "PH_lin_gms": [
+        1.1829
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.1582,
+      "NH_lin_gms": [
+        1.1777,
+        1.1511
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1799,
+      "PC_lin_gms": [
+        1.1796
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1936,
+      "NC_lin_gms": [
+        1.1717,
+        1.1938
+      ],
+      "NC_succ_1pct_steps": 1
+    },
+    {
+      "seed": 107,
+      "T": 1.2125,
+      "E": 1.2471,
+      "PH": 1.1729,
+      "PH_lin_gms": [
+        1.1765
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.0857,
+      "NH_lin_gms": [
+        1.1836,
+        1.0856
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1848,
+      "PC_lin_gms": [
+        1.1765
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1909,
+      "NC_lin_gms": [
+        1.1762,
+        1.1822,
+        1.1879
+      ],
+      "NC_succ_1pct_steps": 0
+    },
+    {
+      "seed": 108,
+      "T": 1.2125,
+      "E": 1.1936,
+      "PH": 1.1639,
+      "PH_lin_gms": [
+        1.1844
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.2144,
+      "NH_lin_gms": [
+        1.2037,
+        1.1976,
+        1.181
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1759,
+      "PC_lin_gms": [
+        1.1774
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.1816,
+      "NC_lin_gms": [
+        1.1832,
+        1.1944,
+        1.1968,
+        1.1797
+      ],
+      "NC_succ_1pct_steps": 1
+    },
+    {
+      "seed": 109,
+      "T": 1.2125,
+      "E": 1.187,
+      "PH": 1.1843,
+      "PH_lin_gms": [
+        1.1762
+      ],
+      "PH_succ_1pct_steps": 0,
+      "NH": 1.1746,
+      "NH_lin_gms": [
+        1.1698
+      ],
+      "NH_succ_1pct_steps": 0,
+      "PC": 1.1842,
+      "PC_lin_gms": [
+        1.1676
+      ],
+      "PC_succ_1pct_steps": 0,
+      "NC": 1.2319,
+      "NC_lin_gms": [
+        1.1815,
+        1.1297,
+        1.2014,
+        1.2034,
+        1.2368
+      ],
+      "NC_succ_1pct_steps": 2
+    }
+  ]
+}
