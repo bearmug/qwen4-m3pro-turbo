@@ -1,0 +1,357 @@
+{
+  "train_s": 0.0,
+  "n_adapters": 20,
+  "n_trainable_params": 512000,
+  "zero_b_identity_diff": 0.0,
+  "n_train_items": 16,
+  "think_cap": 512,
+  "think_reserve": 512,
+  "eval_max_new": 1024,
+  "diag_rescue_ce_base": 0.69313,
+  "diag_rescue_ce_adapted": 0.69456,
+  "diag_rescue_ce_delta": 0.00143,
+  "diag_replay_kl_post": 0.005154,
+  "diag_max_lora_B_norm": 0.010123,
+  "holdout_n": 12,
+  "holdout_base_pass": 1,
+  "holdout_adapted_pass": 1,
+  "holdout_wins": 0,
+  "holdout_losses": 0,
+  "regression_n": 6,
+  "regression_base_pass": 1,
+  "regression_adapted_pass": 1,
+  "median_think_ratio_adapted_vs_base": 1.0,
+  "train_logs": [],
+  "holdout_base": [
+    {
+      "id": "lcb_hard_arc195_e",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_abc398_f",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 850,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_abc388_g",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 980,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_3777",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_abc394_e",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 953,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_3744",
+      "passed": true,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 679,
+      "batch_wall_s": 349.8
+    },
+    {
+      "id": "lcb_hard_3784",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 349.5
+    },
+    {
+      "id": "lcb_hard_abc397_d",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 834,
+      "batch_wall_s": 349.5
+    },
+    {
+      "id": "lcb_hard_abc388_f",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 886,
+      "batch_wall_s": 349.5
+    },
+    {
+      "id": "lcb_hard_arc196_a",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 349.5
+    },
+    {
+      "id": "lcb_hard_abc398_g",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 931,
+      "batch_wall_s": 349.5
+    },
+    {
+      "id": "lcb_hard_arc194_b",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 349.5
+    }
+  ],
+  "holdout_adapted": [
+    {
+      "id": "lcb_hard_arc195_e",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_abc398_f",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 692,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_abc388_g",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 920,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_3777",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1001,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_abc394_e",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_3744",
+      "passed": true,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 698,
+      "batch_wall_s": 344.7
+    },
+    {
+      "id": "lcb_hard_3784",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 347.6
+    },
+    {
+      "id": "lcb_hard_abc397_d",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 727,
+      "batch_wall_s": 347.6
+    },
+    {
+      "id": "lcb_hard_abc388_f",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 837,
+      "batch_wall_s": 347.6
+    },
+    {
+      "id": "lcb_hard_arc196_a",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 347.6
+    },
+    {
+      "id": "lcb_hard_abc398_g",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 347.6
+    },
+    {
+      "id": "lcb_hard_arc194_b",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 715,
+      "batch_wall_s": 347.6
+    }
+  ],
+  "regression_base": [
+    {
+      "id": "lcb_medium_abc389_d",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 763,
+      "batch_wall_s": 293.5
+    },
+    {
+      "id": "lcb_medium_3771",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 681,
+      "batch_wall_s": 293.5
+    },
+    {
+      "id": "lcb_medium_3794",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 682,
+      "batch_wall_s": 293.5
+    },
+    {
+      "id": "lcb_medium_arc192_a",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 921,
+      "batch_wall_s": 293.5
+    },
+    {
+      "id": "lcb_medium_3763",
+      "passed": false,
+      "think_toks": 217,
+      "closed_think": true,
+      "think_forced": false,
+      "total_toks": 610,
+      "batch_wall_s": 293.5
+    },
+    {
+      "id": "lcb_medium_abc395_c",
+      "passed": true,
+      "think_toks": 126,
+      "closed_think": true,
+      "think_forced": false,
+      "total_toks": 329,
+      "batch_wall_s": 293.5
+    }
+  ],
+  "regression_adapted": [
+    {
+      "id": "lcb_medium_abc389_d",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 986,
+      "batch_wall_s": 319.6
+    },
+    {
+      "id": "lcb_medium_3771",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 734,
+      "batch_wall_s": 319.6
+    },
+    {
+      "id": "lcb_medium_3794",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 624,
+      "batch_wall_s": 319.6
+    },
+    {
+      "id": "lcb_medium_arc192_a",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 1024,
+      "batch_wall_s": 319.6
+    },
+    {
+      "id": "lcb_medium_3763",
+      "passed": false,
+      "think_toks": 512,
+      "closed_think": true,
+      "think_forced": true,
+      "total_toks": 684,
+      "batch_wall_s": 319.6
+    },
+    {
+      "id": "lcb_medium_abc395_c",
+      "passed": true,
+      "think_toks": 125,
+      "closed_think": true,
+      "think_forced": false,
+      "total_toks": 253,
+      "batch_wall_s": 319.6
+    }
+  ]
+}

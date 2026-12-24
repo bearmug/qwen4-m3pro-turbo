@@ -36,13 +36,31 @@ Captured directly from stock `oQ3e` 40-layer batched decode on Colab L4:
 
 | Regime | Batch `B` | Max Slots (`8B`) | Mean Exact Unique Experts `U` | Ratio-of-Means Sharing (`8B / mean(U)`) | Mean-of-Ratios `mean(8B / U)` | Headroom for `XShare`/`BASE` (`K=8`) |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Sibling same-prompt (`T=0.6`) | `2` | `16` | `12.53` | **`1.28×`** | `1.37×` | Small |
 | Sibling same-prompt (`T=0.6`) | `4` | `32` | `20.31` | **`1.58×`** | `1.79×` | Moderate |
 | Sibling same-prompt (`T=0.6`) | `8` | `64` | `33.28` | **`1.92×`** | `2.47×` | Moderate |
 | Unrelated prompts | `2` | `16` | `14.72` | **`1.09×`** | `1.10×` | Small |
 | Unrelated prompts | `4` | `32` | `27.63` | **`1.16×`** | `1.18×` | High (`~86%` fan-out) |
 | Unrelated prompts | `8` | `64` | `45.74` | **`1.40×`** | `1.44×` | High (`~71%` fan-out) |
 
-*Note:* Live 40-layer autoregressive KL evaluation (`xshare_f90`, `xshare_f85`, `xshare_f80`, `sere_f80`) is implemented and ready in `tools/batch_expert_share/colab_batch_share_screen.py` (`--only-exp2` in `run_meta10x_after_ab.py`); pending Colab L4 capacity cooldown before running the 10-minute live KL gate (`<=0.6 CU`) prior to any `shaders/moe.metal::moe_select_union` edit.
+### 2.1 Live 40-Layer Autoregressive KL Screen (`2026-12-24`, stock `oQ3e`, unrelated prompts, `64` steps)
+
+Raw artifact: [`../tools/batch_expert_share/exp2_batch_expert_share_2026-12-24.json`](../tools/batch_expert_share/exp2_batch_expert_share_2026-12-24.json) (`KL(p_exact || p_approx)` measured on matched-prefix next-token distributions across `64` autoregressive decode steps).
+
+| Batch `B` | Exact Mean `U` | Policy | Shared Mean `U` | Unique Reduction | Mean Next-Tok KL | Max Next-Tok KL | Greedy Top-1 Agree |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| `4` | `26.62` | `xshare_f90` | `23.83` | `-10.48%` | `0.02277` | `0.6657` | `95.70%` |
+| `4` | `26.62` | `xshare_f85` | `22.70` | `-14.74%` | `0.03336` | `1.3884` | `94.53%` |
+| `4` | `26.62` | `xshare_f80` | `21.32` | `-19.91%` | `0.04462` | `1.0192` | `94.53%` |
+| `4` | `26.62` | `sere_f80` | `21.32` | `-19.91%` | `0.05537` | `1.6991` | `92.58%` |
+| `8` | `44.91` | `xshare_f90` | `40.35` | `-10.14%` | `0.02487` | `2.3293` | `96.48%` |
+| `8` | `44.91` | `xshare_f85` | `38.14` | `-15.06%` | `0.03182` | `2.2414` | `94.92%` |
+| `8` | `44.91` | `xshare_f80` | `35.96` | `-19.92%` | `0.03850` | `2.6289` | `92.77%` |
+| `8` | `44.91` | `sere_f80` | `36.05` | `-19.72%` | `0.05265` | `1.1456` | `92.97%` |
+
+### 2.2 `gpt-6.3-astra` Peer-Review Verdict & Disclosures
+- **GO (highest priority) — Exact Sibling Expert Batching (`0` KL):** Natural exact routing overlap reaches `1.92×` ratio-of-means (`2.47×` mean-of-ratios) at `B = 8` on same-prompt parallel reasoning traces without any routing approximation. **Caveat:** `2.47×` routing reuse is **not** `2.47×` wall-clock throughput; actual M3 Pro Metal speedup depends on memory bandwidth, dispatch overhead, dense QSA/GDN share, and Metal occupancy, and must be benchmarked end-to-end against stock MLX at `B = 2/4/8`.
+- **NO-GO — Production Approximate `XShare` / `SERE`:** Although `XShare` beats `SERE` at matched unique-expert budgets (`KL 0.0385` vs `0.0526` at `B = 8, f80`), even conservative `xshare_f90` exhibits `max_KL = 2.3293` at `B = 8` over a short 64-step horizon on matched prefixes. `>95%` single-step greedy agreement does not guarantee free-running multi-thousand-token reasoning fidelity; do **not** integrate approximate rerouting into `shaders/moe.metal` without a long-horizon reasoning benchmark.
 
 ---
 
