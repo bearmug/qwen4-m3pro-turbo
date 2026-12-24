@@ -1,0 +1,184 @@
+{
+  "completed_at": "2026-12-24T00:20:48Z",
+  "gpu_name": "NVIDIA L4",
+  "act_dtype": "torch.bfloat16",
+  "n_seeds": 8,
+  "rounds": 5,
+  "proposals_per_round": 3,
+  "pilot_gate": {
+    "gpu_name": "NVIDIA L4",
+    "act_dtype": "torch.bfloat16",
+    "n_total": 100,
+    "n_valid": 100,
+    "valid_rate": 1.0,
+    "pilot_pass_60pct": true
+  },
+  "arms": {
+    "U": {
+      "mean_sealed_geomean": 1.0501,
+      "median_sealed_geomean": 1.0631,
+      "min_sealed_geomean": 0.9645,
+      "max_sealed_geomean": 1.071,
+      "valid_yield": "120/120 (100.0%)"
+    },
+    "E": {
+      "mean_sealed_geomean": 1.0564,
+      "median_sealed_geomean": 1.0412,
+      "min_sealed_geomean": 1.0334,
+      "max_sealed_geomean": 1.1075,
+      "valid_yield": "120/120 (100.0%)"
+    },
+    "F": {
+      "mean_sealed_geomean": 1.0633,
+      "median_sealed_geomean": 1.0628,
+      "min_sealed_geomean": 1.0583,
+      "max_sealed_geomean": 1.0702,
+      "valid_yield": "117/120 (97.5%)",
+      "total_llm_prompt_tok": 130258,
+      "total_llm_comp_tok": 107155,
+      "total_llm_wall_s": 2992.9,
+      "total_duplicates": 1
+    },
+    "R": {
+      "mean_sealed_geomean": 1.0671,
+      "median_sealed_geomean": 1.0614,
+      "min_sealed_geomean": 1.0586,
+      "max_sealed_geomean": 1.1078,
+      "valid_yield": "120/120 (100.0%)",
+      "total_llm_prompt_tok": 159286,
+      "total_llm_comp_tok": 106723,
+      "total_llm_wall_s": 2982.0,
+      "total_duplicates": 1
+    },
+    "T": {
+      "mean_sealed_geomean": 1.0664,
+      "median_sealed_geomean": 1.0664,
+      "min_sealed_geomean": 1.0664,
+      "max_sealed_geomean": 1.0664
+    }
+  },
+  "arm_T_best_cfg": {
+    "block_n": 32,
+    "num_warps": 2,
+    "num_stages": 3,
+    "sealed_geomean": 1.0664,
+    "sealed_ci95": [
+      1.0884,
+      1.0959
+    ]
+  },
+  "paired_onesided_perm_p_raw": {
+    "R_gt_U": 0.152344,
+    "R_gt_E": 0.230469,
+    "R_gt_F": 0.347656,
+    "E_gt_U": 0.417969,
+    "R_gt_T": 0.5
+  },
+  "paired_onesided_perm_p_holm": {
+    "R_gt_U": 0.76172,
+    "R_gt_E": 0.921876,
+    "R_gt_F": 1.0,
+    "E_gt_U": 1.0,
+    "R_gt_T": 1.0
+  },
+  "recursive_depth_R_seeds_with_2_succ_1pct_steps": "0/8",
+  "per_seed": [
+    {
+      "seed": 0,
+      "T": 1.0664,
+      "U": 1.0491,
+      "E": 1.0334,
+      "F": 1.0645,
+      "R": 1.0634,
+      "R_confirmed_lineage_gms": [
+        1.0693
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 1,
+      "T": 1.0664,
+      "U": 1.071,
+      "E": 1.0349,
+      "F": 1.06,
+      "R": 1.0603,
+      "R_confirmed_lineage_gms": [
+        1.0647
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 2,
+      "T": 1.0664,
+      "U": 1.0663,
+      "E": 1.0415,
+      "F": 1.0657,
+      "R": 1.0635,
+      "R_confirmed_lineage_gms": [
+        1.0646
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 3,
+      "T": 1.0664,
+      "U": 1.0609,
+      "E": 1.0408,
+      "F": 1.0702,
+      "R": 1.1078,
+      "R_confirmed_lineage_gms": [
+        1.0688,
+        1.1099
+      ],
+      "R_successive_1pct_steps": 1
+    },
+    {
+      "seed": 4,
+      "T": 1.0664,
+      "U": 1.0654,
+      "E": 1.0402,
+      "F": 1.0594,
+      "R": 1.0611,
+      "R_confirmed_lineage_gms": [
+        1.0636
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 5,
+      "T": 1.0664,
+      "U": 1.0578,
+      "E": 1.0668,
+      "F": 1.0611,
+      "R": 1.0617,
+      "R_confirmed_lineage_gms": [
+        1.0622
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 6,
+      "T": 1.0664,
+      "U": 1.0655,
+      "E": 1.1075,
+      "F": 1.0668,
+      "R": 1.0586,
+      "R_confirmed_lineage_gms": [
+        1.0667
+      ],
+      "R_successive_1pct_steps": 0
+    },
+    {
+      "seed": 7,
+      "T": 1.0664,
+      "U": 0.9645,
+      "E": 1.086,
+      "F": 1.0583,
+      "R": 1.0602,
+      "R_confirmed_lineage_gms": [
+        1.0633
+      ],
+      "R_successive_1pct_steps": 0
+    }
+  ]
+}
