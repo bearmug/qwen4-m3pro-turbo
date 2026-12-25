@@ -1,0 +1,277 @@
+{
+  "frozen_hash": "005aacc7dca14940",
+  "base_shuf_ce": 0.98714,
+  "final_shuf_ce": 0.66058,
+  "shuf_ce_drop": 0.32657,
+  "final_replay_kl": 0.026466,
+  "eff_rank": {
+    "mean_eff_rank": 3.124,
+    "min_eff_rank": 2.116
+  },
+  "shuffled_control": {
+    "holdout_pass": 2,
+    "holdout_total": 12,
+    "holdout_mean_think_toks": 704.0,
+    "holdout_forced_count": 11,
+    "reg_pass": 2,
+    "reg_total": 6,
+    "holdout_rows": [
+      {
+        "id": "lcb_hard_arc195_e",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 472.5,
+        "code": "```python\nimport sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    MOD = 998244353\n    N = int(data[0]); Q = int(data[1])\n    A = [0] * (N + 1)\n    for i in range(2, N + 1):\n        A[i] = int(data[i]) % MOD\n    fact = [1] * (N + 1)\n    for i in range(1, N + 1):\n        fact[i] = fact[i - 1] * i % MOD\n    invfact = [1] * (N + 1)\n    invfact[N] = pow(fact[N], MOD - 2, MOD)\n    for i in range(N, 0, -1):\n        invfact[i - 1] = invfact[i] * i % MOD\n    # S[i] = sum_{j=1}^{i} 1/j\n    S = [0] * (N + 1)\n    for i in range(1, N + 1):\n        S[i] = (S[i - 1] + invfact[i] * fact[i - 1]) % MOD\n    # D[i] = sum_{j=1}^{i} 1/(j*(j+1))\n    D = [0] * (N + 1)\n    for i in range(1, N + 1):\n        D[i] = (D[i - 1] + invfact[i] * fact[i - 1] % MOD * invfact[i + 1] % MOD * fact[i]) % MOD\n    out = []\n    idx = N + 1\n    for _ in range(Q):\n        u = int(data[idx]); v = int(data[idx + 1]); idx += 2\n        if u > v:\n            u, v = v, u\n        if u == 1:\n            res = A[v] * fact[N - 1] % MOD\n        elif v == 1:\n            res = A[u] * fact[N - 1] % MOD\n        else:\n            res = (A[u] + A[v]) * fact[N - 1] % MOD\n            if u < v:\n",
+        "raw_tail": "w(fact[N], MOD - 2, MOD)\n    for i in range(N, 0, -1):\n        invfact[i - 1] = invfact[i] * i % MOD\n    # S[i] = sum_{j=1}^{i} 1/j\n    S = [0] * (N + 1)\n    for i in range(1, N + 1):\n        S[i] = (S[i - 1] + invfact[i] * fact[i - 1]) % MOD\n    # D[i] = sum_{j=1}^{i} 1/(j*(j+1))\n    D = [0] * (N + 1)\n    for i in range(1, N + 1):\n        D[i] = (D[i - 1] + invfact[i] * fact[i - 1] % MOD * invfact[i + 1] % MOD * fact[i]) % MOD\n    out = []\n    idx = N + 1\n    for _ in range(Q):\n        u = int(data[idx]); v = int(data[idx + 1]); idx += 2\n        if u > v:\n            u, v = v, u\n        if u == 1:\n            res = A[v] * fact[N - 1] % MOD\n        elif v == 1:\n            res = A[u] * fact[N - 1] % MOD\n        else:\n            res = (A[u] + A[v]) * fact[N - 1] % MOD\n            if u < v:"
+      },
+      {
+        "id": "lcb_hard_abc398_f",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1163,
+        "batch_wall_s": 472.5,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    if not data:\n        return\n    s = data[0]\n    n = len(s)\n    # For appended length k, condition: s[i] == s[n+k+1-i] for i in [k+1, n]\n    # i.e. s[k+1..n] must be a palindrome.\n    # Find the largest palindromic suffix length p (Manacher), then k = n - p.\n    t = bytearray(b'#')\n    for ch in s:\n        t.append(ch)\n        t.append(35)\n    m = len(t)\n    d = [0] * m\n    l, r, c = 0, 0, 0\n    for i in range(m):\n        if i < r:\n            d[i] = min(r - i, d[2 * c - i])\n        a = i + d[i]\n        b = i - d[i]\n        while a < m and b >= 0 and t[a] == t[b]:\n            d[i] += 1\n            a += 1\n            b -= 1\n        if i + d[i] > r:\n            l = i - d[i]\n            r = i + d[i]\n            c = i\n    # longest palindromic suffix of s\n    p = d[m - 1] // 2\n    k = n - p\n    out = bytearray(s)\n    for j in range(k):\n        out.append(s[n - 1 - j])\n    sys.stdout.buffer.write(bytes(out) + b'\\n')\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "palindrome.\n    # Find the largest palindromic suffix length p (Manacher), then k = n - p.\n    t = bytearray(b'#')\n    for ch in s:\n        t.append(ch)\n        t.append(35)\n    m = len(t)\n    d = [0] * m\n    l, r, c = 0, 0, 0\n    for i in range(m):\n        if i < r:\n            d[i] = min(r - i, d[2 * c - i])\n        a = i + d[i]\n        b = i - d[i]\n        while a < m and b >= 0 and t[a] == t[b]:\n            d[i] += 1\n            a += 1\n            b -= 1\n        if i + d[i] > r:\n            l = i - d[i]\n            r = i + d[i]\n            c = i\n    # longest palindromic suffix of s\n    p = d[m - 1] // 2\n    k = n - p\n    out = bytearray(s)\n    for j in range(k):\n        out.append(s[n - 1 - j])\n    sys.stdout.buffer.write(bytes(out) + b'\\n')\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_hard_abc388_g",
+        "passed": true,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 997,
+        "batch_wall_s": 472.5,
+        "code": "import sys\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    A = list(map(int, data[1:1 + n]))\n    q = int(data[1 + n])\n    out = []\n    idx = 2 + n\n    for _ in range(q):\n        l = int(data[idx]) - 1\n        r = int(data[idx + 1]) - 1\n        idx += 2\n        m = (l + r + 1) >> 1\n        # greedy: match largest small with smallest valid large\n        i = l\n        j = m\n        cnt = 0\n        while i < m and j <= r:\n            if 2 * A[i] <= A[j]:\n                cnt += 1\n                i += 1\n                j += 1\n            else:\n                j += 1\n        out.append(cnt)\n    sys.stdout.write('\\n'.join(map(str, out)))\n\nmain()\n",
+        "raw_tail": "ut is it always optimal to use the K smallest as smalls? Suppose x = [1, 1, 5, 5]. K=1: pair 1 with </think>```python\nimport sys\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    A = list(map(int, data[1:1 + n]))\n    q = int(data[1 + n])\n    out = []\n    idx = 2 + n\n    for _ in range(q):\n        l = int(data[idx]) - 1\n        r = int(data[idx + 1]) - 1\n        idx += 2\n        m = (l + r + 1) >> 1\n        # greedy: match largest small with smallest valid large\n        i = l\n        j = m\n        cnt = 0\n        while i < m and j <= r:\n            if 2 * A[i] <= A[j]:\n                cnt += 1\n                i += 1\n                j += 1\n            else:\n                j += 1\n        out.append(cnt)\n    sys.stdout.write('\\n'.join(map(str, out)))\n\nmain()\n```"
+      },
+      {
+        "id": "lcb_hard_3777",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 472.5,
+        "code": "Looking at this problem:\n\n- Values are 0..12, n \u2264 150, so any alternating sum lies in [-1800, 1800].\n- Products are bounded by `limit` \u2264 5000 (and 0 is a special absorbing value).\n- I do a DP over (alternating sum, product) reachable states, processing items one at a time.\n\nKey trick: for each product `p`, I keep a bitmask of achievable sums. When multiplying by `x`, the new product is `p*x`, and the sum mask shifts by `\u00b1x`. To avoid recomputing masks repeatedly, I memoize `mask[p][x]` (the mask of sums reachable with product `p*x`), and I only ever *add* bits (monotone growth), so memoized masks stay valid.\n\n```python\nfrom typing import List\n\nclass Solution:\n    def maxProduct(self, nums: List[int], k: int, limit: int) -> int:\n        n = len(nums)\n        OFF = 1800\n        SZ = 2 * OFF + 1\n        if abs(k) > OFF:\n            return -1\n        if k == 0:\n            return 0  # any single zero element gives sum 0, product 0\n\n        # dp[p] = bitmask of achievable alternating sums (offset by OFF)\n        dp = [0] * (limit + 1)\n        dp[0] = 1 << OFF  # empty subsequence, sum 0, product 1 (identity)\n\n        memo = {}  # (p, x) -> mask of sums for product p*x\n\n        def get(p, x):\n            key = (p, x)\n            m = memo.get(key)\n            if m is None:\n                if x == 0:\n                    m = 1 << OFF\n                else:\n                    m = dp[p]\n                    if x & (x - 1) == 0:  # power of two -> pure shift\n                        s = x.bit_length() - 1\n                        m = ((m << s) | (m >> s)) & ((1 << SZ) - 1)\n                    else:\n                        m = 0\n                        for sh in (x, -x):\n                            if sh > 0:\n",
+        "raw_tail": "s sum 0, product 0\n\n        # dp[p] = bitmask of achievable alternating sums (offset by OFF)\n        dp = [0] * (limit + 1)\n        dp[0] = 1 << OFF  # empty subsequence, sum 0, product 1 (identity)\n\n        memo = {}  # (p, x) -> mask of sums for product p*x\n\n        def get(p, x):\n            key = (p, x)\n            m = memo.get(key)\n            if m is None:\n                if x == 0:\n                    m = 1 << OFF\n                else:\n                    m = dp[p]\n                    if x & (x - 1) == 0:  # power of two -> pure shift\n                        s = x.bit_length() - 1\n                        m = ((m << s) | (m >> s)) & ((1 << SZ) - 1)\n                    else:\n                        m = 0\n                        for sh in (x, -x):\n                            if sh > 0:"
+      },
+      {
+        "id": "lcb_hard_abc394_e",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 472.5,
+        "code": "```python\nimport sys\nfrom collections import deque\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    rows = data[1:1 + n]\n    INF = float('inf')\n    ans = [[INF] * n for _ in range(n)]\n    for i in range(n):\n        ans[i][i] = 0\n    # frontier: list of (u, v, d) meaning d edges matched on each side,\n    # front vertex u, back vertex v, with d >= 1\n    frontier = []\n    for i in range(n):\n        row = rows[i]\n        for j in range(n):\n            if i != j and row[j] != '-':\n                frontier.append((i, j, 1))\n    while frontier:\n        nxt = []\n        for (u, v, d) in frontier:\n            ru = rows[u]\n            rv = rows[v]\n            for c in 'abcdefghijklmnopqrstuvwxyz':\n                # extend front: u -> u2 with label c\n                u2 = ru.find(c)\n                if u2 < 0:\n                    continue\n                # extend back: v2 -> v with label c\n                v2 = rv.find(c)\n                if v2 < 0:\n                    continue\n                if u2 == v2:\n                    # odd length palindrome: 2*d + 1 edges\n                    if ans[u2][v2] > 2 * d + 1:\n                        ans[u2][v2] = 2 * d + 1\n                        nxt.append((u2, v2, d + 1))\n                else:\n                    # even length palindrome: 2*d + 2 edges\n                    if ans[u2][v2] > 2 * d + 2:\n                        ans[u2][v2] = 2 * d + 2\n                        nxt.append((u2, v2, d + 1))\n        frontier = nxt\n    out = []\n    for i in range(n):\n        out.append(' '.join(str(ans[i][j]) if ans[i][j] != INF else '-1'\n                           for j in range(n)))\n    sys.stdout.write('\\n'.join(out) + '\\n')\n\nif __name__ ==\n",
+        "raw_tail": "label c\n                v2 = rv.find(c)\n                if v2 < 0:\n                    continue\n                if u2 == v2:\n                    # odd length palindrome: 2*d + 1 edges\n                    if ans[u2][v2] > 2 * d + 1:\n                        ans[u2][v2] = 2 * d + 1\n                        nxt.append((u2, v2, d + 1))\n                else:\n                    # even length palindrome: 2*d + 2 edges\n                    if ans[u2][v2] > 2 * d + 2:\n                        ans[u2][v2] = 2 * d + 2\n                        nxt.append((u2, v2, d + 1))\n        frontier = nxt\n    out = []\n    for i in range(n):\n        out.append(' '.join(str(ans[i][j]) if ans[i][j] != INF else '-1'\n                           for j in range(n)))\n    sys.stdout.write('\\n'.join(out) + '\\n')\n\nif __name__ =="
+      },
+      {
+        "id": "lcb_hard_3744",
+        "passed": true,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1219,
+        "batch_wall_s": 472.5,
+        "code": "from typing import List\n\nclass Solution:\n    def minOperations(self, queries: List[List[int]]) -> int:\n        def g(n):\n            # sum of (floor(log4 x) + 1) for x = 1..n\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1\n            k = 0\n            while p <= n:\n                hi = 4 * p - 1\n                if hi > n:\n                    hi = n\n                total += (hi - p + 1) * (k + 1)\n                p *= 4\n                k += 1\n            return total\n\n        def maxk(x):\n            # floor(log4 x) + 1\n            k = 0\n            p = 1\n            while p <= x:\n                k += 1\n                p *= 4\n            return k\n\n        ans = 0\n        for l, r in queries:\n            S = g(r) - g(l - 1)\n            M = maxk(r)\n            ans += M if M > (S + 1) // 2 else (S + 1) // 2\n        return ans\n",
+        "raw_tail": " List[List[int]]) -> int:\n        def g(n):\n            # sum of (floor(log4 x) + 1) for x = 1..n\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1\n            k = 0\n            while p <= n:\n                hi = 4 * p - 1\n                if hi > n:\n                    hi = n\n                total += (hi - p + 1) * (k + 1)\n                p *= 4\n                k += 1\n            return total\n\n        def maxk(x):\n            # floor(log4 x) + 1\n            k = 0\n            p = 1\n            while p <= x:\n                k += 1\n                p *= 4\n            return k\n\n        ans = 0\n        for l, r in queries:\n            S = g(r) - g(l - 1)\n            M = maxk(r)\n            ans += M if M > (S + 1) // 2 else (S + 1) // 2\n        return ans\n```"
+      },
+      {
+        "id": "lcb_hard_3784",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 417.9,
+        "code": "```python\nfrom typing import List\nfrom collections import defaultdict\n\n\nclass Solution:\n    def longestCommonPrefix(self, words: List[str], k: int) -> List[int]:\n        n = len(words)\n        if k > n:\n            return [0] * n\n\n        # ---- build a trie ----\n        children = [dict()]\n        cnt = [0]\n        for w in words:\n            node = 0\n            for ch in w:\n                nxt = children[node].get(ch)\n                if nxt is None:\n                    nxt = len(children)\n                    children.append(dict())\n                    cnt.append(0)\n                    children[node][ch] = nxt\n                node = nxt\n                cnt[node] += 1\n\n        # ---- for each depth, the best (count, node) pairs ----\n        # a node with count >= k+1 is usable for every removal index,\n        # a node with count == k is usable only if it is not a prefix of the removed word\n        best = defaultdict(lambda: [-1, -1])  # depth -> [count, node]\n        for v in range(1, len(cnt)):\n            c = cnt[v]\n            if c < k:\n                continue\n            d = len(children[v])  # depth of node v\n            if c > best[d][0]:\n                best[d] = [c, v]\n\n        depths = sorted(best)\n        if not depths:\n            return [0] * n\n\n        # ---- for each depth, the set of nodes with count == k ----\n        nodes_at_k = defaultdict(list)\n        for d in depths:\n            if best[d][0] == k:\n                nodes_at_k[d].append(best[d][1])\n\n        # ---- for each word, the nodes (count == k) that are prefixes of it ----\n        # a node v is a prefix of w iff len(children[v]) == len(w)\n        word_nodes = defaultdict(list)\n        for w in words:\n            node = 0\n            for ch in w:\n                node = children[node][ch]\n                if len(children[node]) == len(w):\n                    word_nodes[node].append(w)\n\n        # ---- for each depth, the maximum index of a word containing that node ----\n        max_idx_at_depth = {}\n        for d in depths\n",
+        "raw_tail": "      if not depths:\n            return [0] * n\n\n        # ---- for each depth, the set of nodes with count == k ----\n        nodes_at_k = defaultdict(list)\n        for d in depths:\n            if best[d][0] == k:\n                nodes_at_k[d].append(best[d][1])\n\n        # ---- for each word, the nodes (count == k) that are prefixes of it ----\n        # a node v is a prefix of w iff len(children[v]) == len(w)\n        word_nodes = defaultdict(list)\n        for w in words:\n            node = 0\n            for ch in w:\n                node = children[node][ch]\n                if len(children[node]) == len(w):\n                    word_nodes[node].append(w)\n\n        # ---- for each depth, the maximum index of a word containing that node ----\n        max_idx_at_depth = {}\n        for d in depths"
+      },
+      {
+        "id": "lcb_hard_abc397_d",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 964,
+        "batch_wall_s": 417.9,
+        "code": "import sys\nfrom math import isqrt\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    N = int(data[0])\n    d = 1\n    while d * d * d < N:\n        if N % d == 0:\n            K = N // d - d * d\n            if K % 3 == 0:\n                t = K // 3\n                disc = d * d + 4 * t\n                s = isqrt(disc)\n                if s * s == disc:\n                    diff = s - d\n                    if diff > 0 and diff % 2 == 0:\n                        y = diff // 2\n                        print(d + y, y)\n                        return\n        d += 1\n    print(-1)\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "              return\n        d += 1\n    print(-1)\n```\n\nWait, need y >= 1. Also need to check y positive. Also d^3 < N condition: since N = d(3y^2+3dy+d^2) > d</think>```python\nimport sys\nfrom math import isqrt\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    N = int(data[0])\n    d = 1\n    while d * d * d < N:\n        if N % d == 0:\n            K = N // d - d * d\n            if K % 3 == 0:\n                t = K // 3\n                disc = d * d + 4 * t\n                s = isqrt(disc)\n                if s * s == disc:\n                    diff = s - d\n                    if diff > 0 and diff % 2 == 0:\n                        y = diff // 2\n                        print(d + y, y)\n                        return\n        d += 1\n    print(-1)\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_hard_abc388_f",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 417.9,
+        "code": "```python\nimport sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    N = int(data[0]); M = int(data[1]); A = int(data[2]); B = int(data[3])\n    ivs = []\n    idx = 4\n    for _ in range(M):\n        l = int(data[idx]); r = int(data[idx+1]); idx += 2\n        ivs.append((l, r))\n    ivs.sort()\n\n    # good blocks: maximal runs of consecutive good squares\n    blocks = []\n    cur = 1\n    for (l, r) in ivs:\n        if l > cur:\n            blocks.append((cur, l - 1))\n        cur = r + 1\n    if cur <= N:\n        blocks.append((cur, N))\n\n    # reachability inside a block: from x, all of x+A..x+B are good,\n    # so the reachable set inside a block is a suffix [t, r]\n    def reach(l, r):\n        if l >= r:\n            return r\n        t = l + A\n        while t < r:\n            t += A\n        return t\n\n    # blocks sorted by start; N is in the last block\n    # process blocks in decreasing order of start\n    for k in range(len(blocks) - 1, -1, -1):\n        l, r = blocks[k]\n        if l == 1:\n            print(\"Yes\" if reach(l, r) >= N else \"No\")\n            return\n        # find the last block entirely before l\n        j = k - 1\n        while j >= 0 and blocks[j][1] >= l:\n            j -= 1\n        if j < 0:\n            continue\n        pl, pr = blocks[j]\n        # entry points into block k: positions q in [l, min(r, l+B)]\n        # reachable from p in [max(pl, l-B), pr]\n        lo = max(pl, l - B)\n        hi = min(pr, l - A)\n        if lo > hi:\n            continue\n        # best entry point is the largest reachable q\n        q = min(r, l + B)\n        if q < l:\n",
+        "raw_tail": "     return t\n\n    # blocks sorted by start; N is in the last block\n    # process blocks in decreasing order of start\n    for k in range(len(blocks) - 1, -1, -1):\n        l, r = blocks[k]\n        if l == 1:\n            print(\"Yes\" if reach(l, r) >= N else \"No\")\n            return\n        # find the last block entirely before l\n        j = k - 1\n        while j >= 0 and blocks[j][1] >= l:\n            j -= 1\n        if j < 0:\n            continue\n        pl, pr = blocks[j]\n        # entry points into block k: positions q in [l, min(r, l+B)]\n        # reachable from p in [max(pl, l-B), pr]\n        lo = max(pl, l - B)\n        hi = min(pr, l - A)\n        if lo > hi:\n            continue\n        # best entry point is the largest reachable q\n        q = min(r, l + B)\n        if q < l:\n           "
+      },
+      {
+        "id": "lcb_hard_arc196_a",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 916,
+        "batch_wall_s": 417.9,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    a = data[1:1 + n]\n    if n % 2 == 1:\n        print(0)\n        return\n    # Sort the numeric values (bytes of equal length sort lexicographically = numerically)\n    a.sort()\n    h = n // 2\n    total = 0\n    for i in range(h):\n        total += int(a[h + i]) - int(a[i])\n    print(total)\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "'s think about nesting: pair (i,j) and (k,l) with i<k<l<j (nested). To remove i,j adjacent, everything between removed, including k,l. So (k,l) must be removed first. That's fine, nested is achievable.\n\nCrossing: shown achievable above.\n\nSo actually any perfect matching is achievable? Let's verify with a small example: N=4, pairs (1,3),(2,4). Remove (</think>```python\nimport sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    a = data[1:1 + n]\n    if n % 2 == 1:\n        print(0)\n        return\n    # Sort the numeric values (bytes of equal length sort lexicographically = numerically)\n    a.sort()\n    h = n // 2\n    total = 0\n    for i in range(h):\n        total += int(a[h + i]) - int(a[i])\n    print(total)\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_hard_abc398_g",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1121,
+        "batch_wall_s": 417.9,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0]); m = int(data[1])\n    adj = [[] for _ in range(n + 1)]\n    idx = 2\n    for _ in range(m):\n        u = int(data[idx]); v = int(data[idx + 1]); idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n\n    color = [-1] * (n + 1)\n    cnt = [0, 0]\n    for s in range(1, n + 1):\n        if color[s] != -1:\n            continue\n        color[s] = 0\n        stack = [s]\n        while stack:\n            u = stack.pop()\n            cu = color[u]\n            for v in adj[u]:\n                if color[v] == -1:\n                    color[v] = cu ^ 1\n                    stack.append(v)\n        for v in range(1, n + 1):\n            if color[v] == 0:\n                cnt[0] += 1\n            elif color[v] == 1:\n                cnt[1] += 1\n\n    a = cnt[0]; b = cnt[1]\n    if a == 0 or b == 0:\n        print(\"Takahashi\")\n    else:\n        print(\"Aoki\" if (a * b) % 2 else \"Takahashi\")\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": " v = int(data[idx + 1]); idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n\n    color = [-1] * (n + 1)\n    cnt = [0, 0]\n    for s in range(1, n + 1):\n        if color[s] != -1:\n            continue\n        color[s] = 0\n        stack = [s]\n        while stack:\n            u = stack.pop()\n            cu = color[u]\n            for v in adj[u]:\n                if color[v] == -1:\n                    color[v] = cu ^ 1\n                    stack.append(v)\n        for v in range(1, n + 1):\n            if color[v] == 0:\n                cnt[0] += 1\n            elif color[v] == 1:\n                cnt[1] += 1\n\n    a = cnt[0]; b = cnt[1]\n    if a == 0 or b == 0:\n        print(\"Takahashi\")\n    else:\n        print(\"Aoki\" if (a * b) % 2 else \"Takahashi\")\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_hard_arc194_b",
+        "passed": false,
+        "think_toks": 0,
+        "closed_think": true,
+        "think_forced": false,
+        "total_toks": 619,
+        "batch_wall_s": 417.9,
+        "code": "import sys\n\ndef solve():\n    data = sys.stdin.buffer.read().split()\n    N = int(data[0])\n    P = [int(data[i + 1]) for i in range(N)]\n    \n    # BIT for counting elements in range\n    tree = [0] * (N + 1)\n    \n    def update(i):\n        while i <= N:\n            tree[i] += 1\n            i += i & (-i)\n    \n    def query(i):\n        s = 0\n        while i > 0:\n            s += tree[i]\n            i -= i & (-i)\n        return s\n    \n    # Process from right to left\n    # For each element, count how many larger elements are to its left\n    # Cost = sum of positions the element moves through\n    \n    total_cost = 0\n    for i in range(N - 1, -1, -1):\n        # Count elements <= P[i] in positions 0..i-1\n        count_le = query(P[i])\n        # Larger elements to the left = i - count_le\n        larger_left = i - count_le\n        \n        # Cost: sum of positions from (P[i] - larger_left) to (P[i] - 1)\n        # = sum from k to k + larger_left - 1 where k = P[i] - larger_left\n        k = P[i] - larger_left\n        if larger_left > 0:\n            total_cost += larger_left * (2 * k + larger_left - 1) // 2\n        \n        update(P[i])\n    \n    print(total_cost)\n\nsolve()\n",
+        "raw_tail": "e[i]\n            i -= i & (-i)\n        return s\n    \n    # Process from right to left\n    # For each element, count how many larger elements are to its left\n    # Cost = sum of positions the element moves through\n    \n    total_cost = 0\n    for i in range(N - 1, -1, -1):\n        # Count elements <= P[i] in positions 0..i-1\n        count_le = query(P[i])\n        # Larger elements to the left = i - count_le\n        larger_left = i - count_le\n        \n        # Cost: sum of positions from (P[i] - larger_left) to (P[i] - 1)\n        # = sum from k to k + larger_left - 1 where k = P[i] - larger_left\n        k = P[i] - larger_left\n        if larger_left > 0:\n            total_cost += larger_left * (2 * k + larger_left - 1) // 2\n        \n        update(P[i])\n    \n    print(total_cost)\n\nsolve()\n```"
+      }
+    ],
+    "reg_rows": [
+      {
+        "id": "lcb_medium_abc389_d",
+        "passed": true,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1278,
+        "batch_wall_s": 417.1,
+        "code": "import sys\nfrom math import isqrt\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    R = int(data[0])\n    N = 4 * R * R\n    total = 0\n    a = 0\n    while (2 * a + 1) ** 2 <= N:\n        M = N - (2 * a + 1) ** 2\n        s = isqrt(M)\n        cnt = (s + 1) // 2  # number of valid b >= 0\n        if cnt > 0:\n            wb = 2 * cnt - 1  # weight sum over b: 1 for b=0, 2 for b>0\n            wa = 1 if a == 0 else 2\n            total += wa * wb\n        a += 1\n    print(total)\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "__ == '__main__':\n    solve()\n```\n\nWait \u2014 the weight logic for b needs care: cnt counts b values 0..b_max. If cnt == 1, only b=0 \u2192 weight 1. If cnt >= 2, b=0 weight 1 and b=1..cnt-1 weight 2 \u2192 total weight sum = 1 + 2*(cnt-1) = 2*cnt - 1, not 2*cnt. Let me fix.\n\n```python\nimport sys\nfrom math import isqrt\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    R = int(data[0])\n    N = 4 * R * R\n    total = 0\n    a = 0\n    while (2 * a + 1) ** 2 <= N:\n        M = N - (2 * a + 1) ** 2\n        s = isqrt(M)\n        cnt = (s + 1) // 2  # number of valid b >= 0\n        if cnt > 0:\n            wb = 2 * cnt - 1  # weight sum over b: 1 for b=0, 2 for b>0\n            wa = 1 if a == 0 else 2\n            total += wa * wb\n        a += 1\n    print(total)\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_medium_3771",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1022,
+        "batch_wall_s": 417.1,
+        "code": "class Solution:\n    def maxSubstringLength(self, s: str, k: int) -> bool:\n        n = len(s)\n        first = [-1] * 26\n        last = [-1] * 26\n        for i, ch in enumerate(s):\n            idx = ord(ch) - 97\n            if first[idx] == -1:\n                first[idx] = i\n            last[idx] = i\n\n        intervals = [(first[c], last[c]) for c in range(26) if first[c] != -1]\n        intervals.sort()\n\n        count = 0\n        cur_start, cur_end = intervals[0]\n        for start, end in intervals[1:]:\n            if start <= cur_end:\n                cur_end = max(cur_end, end)\n            else:\n                if not (cur_start == 0 and cur_end == n - 1):\n                    count += 1\n                cur_start, cur_end = start, end\n        if not (cur_start == 0 and cur_end == n - 1):\n            count += 1\n\n        return k <= count\n",
+        "raw_tail": ": str, k: int) -> bool:\n        n = len(s)\n        first = [-1] * 26\n        last = [-1] * 26\n        for i, ch in enumerate(s):\n            idx = ord(ch) - 97\n            if first[idx] == -1:\n                first[idx] = i\n            last[idx] = i\n\n        intervals = [(first[c], last[c]) for c in range(26) if first[c] != -1]\n        intervals.sort()\n\n        count = 0\n        cur_start, cur_end = intervals[0]\n        for start, end in intervals[1:]:\n            if start <= cur_end:\n                cur_end = max(cur_end, end)\n            else:\n                if not (cur_start == 0 and cur_end == n - 1):\n                    count += 1\n                cur_start, cur_end = start, end\n        if not (cur_start == 0 and cur_end == n - 1):\n            count += 1\n\n        return k <= count\n```"
+      },
+      {
+        "id": "lcb_medium_3794",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 978,
+        "batch_wall_s": 417.1,
+        "code": "from typing import List\n\nclass Solution:\n    def minTime(self, skill: List[int], mana: List[int]) -> int:\n        n, m = len(skill), len(mana)\n        # dp[j] = time when potion j finishes at the last wizard\n        dp = [0] * m\n        for j in range(m):\n            last = skill[n - 1] * mana[j]\n            if j == 0:\n                dp[j] = last\n            else:\n                # potion j can only start at wizard n-1 once wizard n-1 is free\n                # and once wizard n-2 finished potion j-1\n                gap = dp[j - 1] - dp[j - 2] - skill[n - 2] * mana[j]\n                dp[j] = dp[j - 1] + last + (gap if gap > 0 else 0)\n        return dp[m - 1]\n",
+        "raw_tail": "2][j-1], dp[n-1][j-1] - skill[n-1]*mana[j]) + skill[n-1]*mana[j].\n\nNow dp[n-2][j-1] = dp[n-3][j-1] + skill[n-2]*</think>```python\nfrom typing import List\n\nclass Solution:\n    def minTime(self, skill: List[int], mana: List[int]) -> int:\n        n, m = len(skill), len(mana)\n        # dp[j] = time when potion j finishes at the last wizard\n        dp = [0] * m\n        for j in range(m):\n            last = skill[n - 1] * mana[j]\n            if j == 0:\n                dp[j] = last\n            else:\n                # potion j can only start at wizard n-1 once wizard n-1 is free\n                # and once wizard n-2 finished potion j-1\n                gap = dp[j - 1] - dp[j - 2] - skill[n - 2] * mana[j]\n                dp[j] = dp[j - 1] + last + (gap if gap > 0 else 0)\n        return dp[m - 1]\n```"
+      },
+      {
+        "id": "lcb_medium_arc192_a",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1073,
+        "batch_wall_s": 417.1,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    a = data[1:1 + n]\n    zeros = [i for i in range(n) if a[i] == b'0']\n    if not zeros:\n        print(\"Yes\")\n        return\n    # A triple starting at j is usable iff S[j+1] == 'R' and S[j] != S[j+2]\n    # (i.e. \"ARC\" or \"CRA\").\n    # Position i is covered iff triple i-1 or triple i is usable.\n    # Triple j usable requires S[j+1] == 'R', so triples j and j+1 can never\n    # both be usable (they share the middle index j+1).\n    # Hence for consecutive zeros i, i+1 we need triple i-1 usable and triple\n    # i+1 usable, which forces S[i] == S[i+1] == 'R'.\n    for i in range(len(zeros) - 1):\n        if zeros[i + 1] - zeros[i] == 1 and a[zeros[i] + 1] == b'0':\n            print(\"No\")\n            return\n    print(\"Yes\")\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": ".split()\n    n = int(data[0])\n    a = data[1:1 + n]\n    zeros = [i for i in range(n) if a[i] == b'0']\n    if not zeros:\n        print(\"Yes\")\n        return\n    # A triple starting at j is usable iff S[j+1] == 'R' and S[j] != S[j+2]\n    # (i.e. \"ARC\" or \"CRA\").\n    # Position i is covered iff triple i-1 or triple i is usable.\n    # Triple j usable requires S[j+1] == 'R', so triples j and j+1 can never\n    # both be usable (they share the middle index j+1).\n    # Hence for consecutive zeros i, i+1 we need triple i-1 usable and triple\n    # i+1 usable, which forces S[i] == S[i+1] == 'R'.\n    for i in range(len(zeros) - 1):\n        if zeros[i + 1] - zeros[i] == 1 and a[zeros[i] + 1] == b'0':\n            print(\"No\")\n            return\n    print(\"Yes\")\n\nif __name__ == '__main__':\n    solve()\n```"
+      },
+      {
+        "id": "lcb_medium_3763",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 968,
+        "batch_wall_s": 417.1,
+        "code": "import numpy as np\nfrom typing import List\n\n\nclass Solution:\n    def separateSquares(self, squares: List[List[int]]) -> float:\n        arr = np.array(squares, dtype=np.float64)\n        ys = arr[:, 1]\n        ls = arr[:, 2]\n        total = float(np.sum(ls * ls))\n        half = total / 2.0\n\n        lo = 0.0\n        hi = 2e9\n        for _ in range(60):\n            mid = (lo + hi) / 2.0\n            d = mid - ys\n            np.clip(d, 0.0, None, out=d)\n            np.minimum(d, ls, out=d)\n            below = float(np.sum(d * ls))\n            if below >= half:\n                hi = mid\n            else:\n                lo = mid\n        return hi\n",
+        "raw_tail": "'s use numpy for speed:\n\n```python\nimport numpy as np\nclass Solution:\n    def separateSquares(self, squares):\n        arr = np.array</think>```python\nimport numpy as np\nfrom typing import List\n\n\nclass Solution:\n    def separateSquares(self, squares: List[List[int]]) -> float:\n        arr = np.array(squares, dtype=np.float64)\n        ys = arr[:, 1]\n        ls = arr[:, 2]\n        total = float(np.sum(ls * ls))\n        half = total / 2.0\n\n        lo = 0.0\n        hi = 2e9\n        for _ in range(60):\n            mid = (lo + hi) / 2.0\n            d = mid - ys\n            np.clip(d, 0.0, None, out=d)\n            np.minimum(d, ls, out=d)\n            below = float(np.sum(d * ls))\n            if below >= half:\n                hi = mid\n            else:\n                lo = mid\n        return hi\n```"
+      },
+      {
+        "id": "lcb_medium_abc395_c",
+        "passed": true,
+        "think_toks": 180,
+        "closed_think": true,
+        "think_forced": false,
+        "total_toks": 314,
+        "batch_wall_s": 417.1,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    a = data[1:1+n]\n    last = {}\n    best = -1\n    for i in range(n):\n        v = a[i]\n        if v in last:\n            length = i - last[v] + 1\n            if best == -1 or length < best:\n                best = length\n        last[v] = i\n    print(best)\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "] appeared before at position j, then subarray A[j..i] has duplicate, length i-j+1. The minimum such is the answer. Because any subarray with duplicate contains a shorter one between two equal elements.\n\nSo answer = min(i - last[a[i]] + 1).\n\nWait sample 1: 3 9 5 3 1 \u2014 3 at index 0 and 3 (0-based) index 3, length 4. Correct.\n\nSample 3: 1 1 ... length 2. Correct.\n\nImplement with dict.</think>```python\nimport sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    a = data[1:1+n]\n    last = {}\n    best = -1\n    for i in range(n):\n        v = a[i]\n        if v in last:\n            length = i - last[v] + 1\n            if best == -1 or length < best:\n                best = length\n        last[v] = i\n    print(best)\n\nif __name__ == '__main__':\n    solve()\n```"
+      }
+    ]
+  },
+  "genuine_audit": {
+    "audit_ids": [
+      "lcb_hard_abc388_g",
+      "lcb_hard_3744"
+    ],
+    "base_pass": 1,
+    "genuine_pass": 1,
+    "base_rows": [
+      {
+        "id": "lcb_hard_abc388_g",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1280,
+        "batch_wall_s": 301.0,
+        "code": "## Approach\n\nFor a sorted array, the maximum number of pairs `K` in interval `[L,R]` satisfies: the `K` smallest elements can be matched with the `K` largest elements in order, i.e. `2*A[L+i] \u2264 A[R-K+1+i]` for all `i = 0..K-1`.\n\nThis condition is monotone in `K` (if it holds for `K`, it holds for `K-1`), so we binary search on `K`.\n\nTo check quickly, define `C[i] = 2*A[i] - A[i + N/2]`. Then the condition becomes: `C[L..L+K-1]` are all `\u2264 A[R-K+1..R]` elementwise, which is checked with a sparse table for range maximum on `C` plus a comparison of sorted arrays (done via a merge with a Fenwick tree of counts, `O(log N)` per check).\n\nTotal complexity: `O((N+Q) log N)`.\n\n```python\nimport sys\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    p = 0\n    n = int(data[p]); p += 1\n    A = [int(x) for x in data[p:p + n]]; p += n\n    q = int(data[p]); p += 1\n\n    h = n // 2\n    C = [2 * A[i] - A[i + h] for i in range(h)]\n    m = len(C)\n\n    # sparse table for range maximum of C\n    LOG = max(1, m.bit_length())\n    sp = [C]\n    for k in range(1, LOG):\n        prev = sp[k - 1]\n        step = 1 << (k - 1)\n        length = m - (1 << k) + 1\n        if length <= 0:\n            break\n        sp.append([prev[i] if prev[i] >= prev[i + step] else prev[i + step]\n                   for i in range(length)])\n\n    def rmq(l, r):  # inclusive, l <= r\n        k = (r - l + 1).bit_length() - 1\n        row = sp[k]\n        a = row[l]\n        b = row[r - (1 << k) +\n",
+        "raw_tail": " log N)`.\n\n```python\nimport sys\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    p = 0\n    n = int(data[p]); p += 1\n    A = [int(x) for x in data[p:p + n]]; p += n\n    q = int(data[p]); p += 1\n\n    h = n // 2\n    C = [2 * A[i] - A[i + h] for i in range(h)]\n    m = len(C)\n\n    # sparse table for range maximum of C\n    LOG = max(1, m.bit_length())\n    sp = [C]\n    for k in range(1, LOG):\n        prev = sp[k - 1]\n        step = 1 << (k - 1)\n        length = m - (1 << k) + 1\n        if length <= 0:\n            break\n        sp.append([prev[i] if prev[i] >= prev[i + step] else prev[i + step]\n                   for i in range(length)])\n\n    def rmq(l, r):  # inclusive, l <= r\n        k = (r - l + 1).bit_length() - 1\n        row = sp[k]\n        a = row[l]\n        b = row[r - (1 << k) +"
+      },
+      {
+        "id": "lcb_hard_3744",
+        "passed": true,
+        "think_toks": 515,
+        "closed_think": true,
+        "think_forced": false,
+        "total_toks": 1004,
+        "batch_wall_s": 301.0,
+        "code": "from typing import List\n\nclass Solution:\n    def minOperations(self, queries: List[List[int]]) -> int:\n        def S(n: int) -> int:\n            # sum of steps(x) for x in 1..n, steps(x) = floor(log4 x) + 1\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1  # 4^(k-1)\n            while p <= n:\n                total += n - p + 1\n                p *= 4\n            return total\n\n        ans = 0\n        for l, r in queries:\n            total = S(r) - S(l - 1)\n            ans += (total + 1) // 2\n        return ans\n",
+        "raw_tail": "lass Solution:\n    def minOperations(self, queries: List[List[int]]) -> int:\n        def S(n: int) -> int:\n            # sum of steps(x) for x in 1..n, steps(x) = floor(log4 x) + 1\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1  # 4^(k-1)\n            while p <= n:\n                total += n - p + 1\n                p *= 4\n            return total\n\n        ans = 0\n        for l, r in queries:\n            total = S(r) - S(l - 1)\n            ans += (total + 1) // 2\n        return ans\n```\n\n**Verification:**\n- `queries = [[1,2],[2,4]]`: `S(2)=2`, `S(0)=0` \u2192 total 2 \u2192 1 op. `S(4)=5`, `S(1)=1` \u2192 total 4 \u2192 2 ops. Sum = 3 \u2713\n- `queries = [[2,6]]`: `S(6)=9`, `S(1)=1` \u2192 total 8 \u2192 4 ops \u2713\n\nTime complexity: O(Q \u00b7 log\u2084(r)) which is at most ~15 iterations per query."
+      }
+    ],
+    "genuine_rows": [
+      {
+        "id": "lcb_hard_abc388_g",
+        "passed": false,
+        "think_toks": 768,
+        "closed_think": true,
+        "think_forced": true,
+        "total_toks": 1060,
+        "batch_wall_s": 307.3,
+        "code": "import sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    p = 0\n    n = int(data[p]); p += 1\n    A = [int(data[p + i]) for i in range(n)]\n    p += n\n    q = int(data[p]); p += 1\n    out = []\n    for _ in range(q):\n        l = int(data[p]) - 1; r = int(data[p + 1]) - 1; p += 2\n        m = (l + r + 1) >> 1\n        # smalls: A[l..m-1], larges: A[m..r]\n        # count of larges >= 2*A[m-1]\n        thr = 2 * A[m - 1]\n        lo, hi = m, r\n        while lo < hi:\n            mid = (lo + hi) >> 1\n            if A[mid] >= thr:\n                hi = mid\n            else:\n                lo = mid + 1\n        cnt = r - lo + 1\n        out.append(m - l if cnt > m - l else cnt)\n    sys.stdout.write('\\n'.join(map(str, out)) + '\\n')\n\nif __name__ == '__main__':\n    solve()\n",
+        "raw_tail": "\u2265 2 s</think>\nimport sys\n\ndef solve() -> None:\n    data = sys.stdin.buffer.read().split()\n    p = 0\n    n = int(data[p]); p += 1\n    A = [int(data[p + i]) for i in range(n)]\n    p += n\n    q = int(data[p]); p += 1\n    out = []\n    for _ in range(q):\n        l = int(data[p]) - 1; r = int(data[p + 1]) - 1; p += 2\n        m = (l + r + 1) >> 1\n        # smalls: A[l..m-1], larges: A[m..r]\n        # count of larges >= 2*A[m-1]\n        thr = 2 * A[m - 1]\n        lo, hi = m, r\n        while lo < hi:\n            mid = (lo + hi) >> 1\n            if A[mid] >= thr:\n                hi = mid\n            else:\n                lo = mid + 1\n        cnt = r - lo + 1\n        out.append(m - l if cnt > m - l else cnt)\n    sys.stdout.write('\\n'.join(map(str, out)) + '\\n')\n\nif __name__ == '__main__':\n    solve()"
+      },
+      {
+        "id": "lcb_hard_3744",
+        "passed": true,
+        "think_toks": 719,
+        "closed_think": true,
+        "think_forced": false,
+        "total_toks": 1280,
+        "batch_wall_s": 307.3,
+        "code": "from typing import List\n\nclass Solution:\n    def minOperations(self, queries: List[List[int]]) -> int:\n        def S(n: int) -> int:\n            # sum of f(x) for x in [1, n], where f(x) = floor(log4 x) + 1\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1   # 4^k\n            k = 0\n            while p <= n:\n                hi = p * 4 - 1\n                if hi > n:\n                    hi = n\n                total += (k + 1) * (hi - p + 1)\n                p *= 4\n                k += 1\n            return total\n\n        ans = 0\n        for l, r in queries:\n            ans += (S(r) - S(l - 1) + 1) // 2\n        return ans\n",
+        "raw_tail": "\n- `[2,4]`: `1+1+2 = 4` \u2192 `ceil(4/2) = 2` \u2713\n- `[2,6]`: `1+1+2+2+2 = 8` \u2192 `ceil(8/2) = 4` \u2713\n\n```python\nfrom typing import List\n\nclass Solution:\n    def minOperations(self, queries: List[List[int]]) -> int:\n        def S(n: int) -> int:\n            # sum of f(x) for x in [1, n], where f(x) = floor(log4 x) + 1\n            if n <= 0:\n                return 0\n            total = 0\n            p = 1   # 4^k\n            k = 0\n            while p <= n:\n                hi = p * 4 - 1\n                if hi > n:\n                    hi = n\n                total += (k + 1) * (hi - p + 1)\n                p *= 4\n                k += 1\n            return total\n\n        ans = 0\n        for l, r in queries:\n            ans += (S(r) - S(l - 1) + 1) // 2\n        return ans\n```\n\n**Complexity:** Time `O(Q \u00b7 log"
+      }
+    ]
+  }
+}

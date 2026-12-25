@@ -1,0 +1,714 @@
+{
+  "created": "2026-12-24",
+  "excluded_prior_ids": [
+    "3674",
+    "3687",
+    "3696",
+    "3714",
+    "3737",
+    "3744",
+    "3760",
+    "3763",
+    "3771",
+    "3777",
+    "3784",
+    "3794",
+    "3809",
+    "abc388_f",
+    "abc388_g",
+    "abc389_d",
+    "abc390_f",
+    "abc394_e",
+    "abc395_c",
+    "abc396_f",
+    "abc397_c",
+    "abc397_d",
+    "abc398_b",
+    "abc398_c",
+    "abc398_f",
+    "abc398_g",
+    "abc399_f",
+    "arc192_a",
+    "arc192_d",
+    "arc194_b",
+    "arc195_e",
+    "arc196_a",
+    "azr_00_cyclic_necklace_dp",
+    "replay_lcb_hard_3733"
+  ],
+  "fresh_hard_dev_20": [
+    {
+      "question_id": "abc387_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc388_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc395_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 4
+    },
+    {
+      "question_id": "3692",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 4
+    },
+    {
+      "question_id": "3701",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "3733",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 4
+    },
+    {
+      "question_id": "3739",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc195_c",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "abc391_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc193_b",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc397_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc397_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc393_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc389_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc193_a",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc396_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc195_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "3762",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc390_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc390_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    }
+  ],
+  "fresh_hard_sealed_40": [
+    {
+      "question_id": "arc195_b",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc392_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc190_a",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 4
+    },
+    {
+      "question_id": "arc194_c",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc400_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc395_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 4
+    },
+    {
+      "question_id": "arc193_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "abc393_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc389_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc196_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc397_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc192_b",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3783",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc391_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc399_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 4
+    },
+    {
+      "question_id": "3765",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc391_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc196_c",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc396_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3801",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3770",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc192_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc389_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "3697",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc194_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc191_c",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "abc394_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "3781",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc393_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc196_b",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "abc392_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc194_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc191_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc394_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc190_c",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "3717",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3789",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc190_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3725",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc398_d",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "testtype": "stdin",
+      "n_public": 3
+    }
+  ],
+  "fresh_medium_regression_35": [
+    {
+      "question_id": "abc400_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 4
+    },
+    {
+      "question_id": "3720",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 4
+    },
+    {
+      "question_id": "3677",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3791",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc391_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc392_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc195_a",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc394_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc397_b",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3795",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 4
+    },
+    {
+      "question_id": "3743",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "arc194_a",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc388_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc396_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3750",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc394_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc387_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3776",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3793",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 4
+    },
+    {
+      "question_id": "abc396_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc399_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 1
+    },
+    {
+      "question_id": "abc390_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3754",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "arc191_a",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3786",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3764",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3722",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3785",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "3748",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 3
+    },
+    {
+      "question_id": "3751",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3779",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "abc388_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "abc400_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "testtype": "stdin",
+      "n_public": 3
+    },
+    {
+      "question_id": "3759",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 2
+    },
+    {
+      "question_id": "3805",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "testtype": "functional",
+      "n_public": 4
+    }
+  ],
+  "counts": {
+    "hard_total": 61,
+    "med_total": 39
+  }
+}
