@@ -155,21 +155,20 @@ def generate_siblings_batched(
     think_forced = [False] * n_siblings
     step0_lane0_logits = logits[0].detach().float().cpu() if collect_expert_stats else None
 
-    # Optional hook to measure exact unique MoE experts per layer per batched step
+    # Optional wrapper around decoder._moe_step to measure exact unique MoE experts per layer per batched step
     uniq_counts: List[int] = []
     active_lane_counts: List[int] = []
-    hook_handles = []
+    orig_moe_step = None
     if collect_expert_stats:
-        for blk in decoder.model.layers:
-            def _make_hook():
-                def _hook(_mod, _inp, out):
-                    # Router outputs logits [B_act, E]
-                    if out.ndim == 2 and out.shape[1] == 256:
-                        topi = torch.topk(out, 8, dim=-1).indices
-                        uniq_counts.append(int(torch.unique(topi).numel()))
-                        active_lane_counts.append(int(out.shape[0]))
-                return _hook
-            hook_handles.append(blk.moe.router.register_forward_hook(_make_hook()))
+        orig_moe_step = decoder._moe_step
+        def _wrapped_moe_step(moe, x, cd):
+            xv = x.reshape(-1, x.shape[-1])
+            probs = torch.softmax(F.linear(xv.float(), moe.gate_w), dim=-1)
+            topi = torch.topk(probs, moe.cfg.topk, dim=-1).indices
+            uniq_counts.append(int(torch.unique(topi).numel()))
+            active_lane_counts.append(int(xv.shape[0]))
+            return orig_moe_step(moe, x, cd)
+        decoder._moe_step = _wrapped_moe_step
 
     try:
         for step_idx in range(max_new_tokens):
@@ -204,8 +203,8 @@ def generate_siblings_batched(
             active = keep_orig
             logits, bstate = decoder.step_batch(next_toks, bstate)
     finally:
-        for hh in hook_handles:
-            hh.remove()
+        if orig_moe_step is not None:
+            decoder._moe_step = orig_moe_step
 
     wall_s = time.monotonic() - t0
     tot_toks = sum(len(g) for g in gen_ids)

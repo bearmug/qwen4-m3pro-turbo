@@ -1,0 +1,1699 @@
+{
+  "systems_benchmark": {
+    "sys_steps": 96,
+    "seq_b1x8_wall_s": 208.263,
+    "seq_b1x8_toks": 768,
+    "seq_b1x8_tps": 3.69,
+    "batched_b4x2_wall_s": 66.5,
+    "batched_b4x2_tps": 11.55,
+    "batched_b4_speedup_vs_seq": 3.13,
+    "batched_b4_mean_of_ratios_reuse": 1.776,
+    "batched_b8x1_wall_s": 40.433,
+    "batched_b8x1_toks": 768,
+    "batched_b8x1_tps": 18.99,
+    "batched_b8_speedup_vs_seq": 5.146,
+    "batched_b8_mean_unique_experts": 28.219,
+    "batched_b8_ratio_of_means_reuse": 2.268,
+    "batched_b8_mean_of_ratios_reuse": 2.555,
+    "lane0_step0_max_abs_logit_diff": 0.0,
+    "lane0_matched_rng_prefix_len": 36,
+    "systems_pass_b8_1p5x_tps_and_2x_reuse": true
+  },
+  "intelligence_summary": {
+    "n_tasks": 12,
+    "b1_lane0_solves": 0,
+    "b4_public_selected_solves": 0,
+    "b8_public_selected_solves": 0,
+    "b8_gain_vs_b1": 0,
+    "intelligence_pass_ge_3_gain": false,
+    "oracle_b4_pass_at_4": 1,
+    "oracle_b8_pass_at_8": 1,
+    "full_b8_total_tokens": 112502
+  },
+  "offline_deepconf_grid": [
+    {
+      "prune_at_tok": 256,
+      "keep_k": 2,
+      "sim_tokens": 45822,
+      "token_savings_pct": 59.27,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    },
+    {
+      "prune_at_tok": 256,
+      "keep_k": 4,
+      "sim_tokens": 67592,
+      "token_savings_pct": 39.92,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    },
+    {
+      "prune_at_tok": 384,
+      "keep_k": 2,
+      "sim_tokens": 55540,
+      "token_savings_pct": 50.63,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    },
+    {
+      "prune_at_tok": 384,
+      "keep_k": 4,
+      "sim_tokens": 74324,
+      "token_savings_pct": 33.94,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    },
+    {
+      "prune_at_tok": 512,
+      "keep_k": 2,
+      "sim_tokens": 64721,
+      "token_savings_pct": 42.47,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    },
+    {
+      "prune_at_tok": 512,
+      "keep_k": 4,
+      "sim_tokens": 80673,
+      "token_savings_pct": 28.29,
+      "public_selected_solves": 0,
+      "lost_solves_vs_full_b8": 0,
+      "deepconf_pass": true
+    }
+  ],
+  "tasks": [
+    {
+      "id": "lcb_hard_arc195_e",
+      "n_public_examples": 3,
+      "wall_s": 491.403,
+      "tok_per_s": 20.84,
+      "b8_reuse_mor": 2.034,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34836,
+          "conf_at": {
+            "256": -0.47,
+            "384": -0.44772,
+            "512": -0.4361
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.28299,
+          "conf_at": {
+            "256": -0.30115,
+            "384": -0.3159,
+            "512": -0.3244
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.38744,
+          "conf_at": {
+            "256": -0.378,
+            "384": -0.4222,
+            "512": -0.40848
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43056,
+          "conf_at": {
+            "256": -0.36782,
+            "384": -0.3644,
+            "512": -0.3922
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.41982,
+          "conf_at": {
+            "256": -0.28887,
+            "384": -0.34502,
+            "512": -0.37639
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.343,
+          "conf_at": {
+            "256": -0.37012,
+            "384": -0.37436,
+            "512": -0.35971
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.35296,
+          "conf_at": {
+            "256": -0.37876,
+            "384": -0.36188,
+            "512": -0.36709
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34435,
+          "conf_at": {
+            "256": -0.50888,
+            "384": -0.46857,
+            "512": -0.41732
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc398_f",
+      "n_public_examples": 3,
+      "wall_s": 437.734,
+      "tok_per_s": 20.33,
+      "b8_reuse_mor": 1.937,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1141,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.28712,
+          "conf_at": {
+            "256": -0.36837,
+            "384": -0.40014,
+            "512": -0.37775
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1266,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.27776,
+          "conf_at": {
+            "256": -0.37333,
+            "384": -0.40342,
+            "512": -0.36796
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1052,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.28388,
+          "conf_at": {
+            "256": -0.3557,
+            "384": -0.35607,
+            "512": -0.35902
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1091,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.30061,
+          "conf_at": {
+            "256": -0.34109,
+            "384": -0.38067,
+            "512": -0.36979
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1099,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.2479,
+          "conf_at": {
+            "256": -0.29058,
+            "384": -0.27494,
+            "512": -0.26596
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 974,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.31684,
+          "conf_at": {
+            "256": -0.33375,
+            "384": -0.31104,
+            "512": -0.2895
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.30583,
+          "conf_at": {
+            "256": -0.46574,
+            "384": -0.41091,
+            "512": -0.36447
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 997,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.28969,
+          "conf_at": {
+            "256": -0.34562,
+            "384": -0.3085,
+            "512": -0.3042
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc388_g",
+      "n_public_examples": 2,
+      "wall_s": 472.506,
+      "tok_per_s": 19.11,
+      "b8_reuse_mor": 1.812,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.40707,
+          "conf_at": {
+            "256": -0.59448,
+            "384": -0.57145,
+            "512": -0.56712
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1119,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.37962,
+          "conf_at": {
+            "256": -0.45805,
+            "384": -0.48669,
+            "512": -0.48404
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1055,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.45066,
+          "conf_at": {
+            "256": -0.52422,
+            "384": -0.58116,
+            "512": -0.54003
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1068,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.2992,
+          "conf_at": {
+            "256": -0.52424,
+            "384": -0.46497,
+            "512": -0.40125
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43981,
+          "conf_at": {
+            "256": -0.54144,
+            "384": -0.55344,
+            "512": -0.53464
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1020,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43431,
+          "conf_at": {
+            "256": -0.53718,
+            "384": -0.56711,
+            "512": -0.55148
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1069,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.39252,
+          "conf_at": {
+            "256": -0.45677,
+            "384": -0.51139,
+            "512": -0.48297
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1140,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.41148,
+          "conf_at": {
+            "256": -0.49454,
+            "384": -0.50749,
+            "512": -0.53715
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_3777",
+      "n_public_examples": 3,
+      "wall_s": 459.087,
+      "tok_per_s": 21.95,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.40447,
+          "conf_at": {
+            "256": -0.51364,
+            "384": -0.45534,
+            "512": -0.49567
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.36522,
+          "conf_at": {
+            "256": -0.52769,
+            "384": -0.56272,
+            "512": -0.48404
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.42031,
+          "conf_at": {
+            "256": -0.45281,
+            "384": -0.48742,
+            "512": -0.49717
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1238,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34381,
+          "conf_at": {
+            "256": -0.58177,
+            "384": -0.55346,
+            "512": -0.51041
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.39072,
+          "conf_at": {
+            "256": -0.53404,
+            "384": -0.46452,
+            "512": -0.47039
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.35757,
+          "conf_at": {
+            "256": -0.49755,
+            "384": -0.51196,
+            "512": -0.48682
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1157,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.42437,
+          "conf_at": {
+            "256": -0.50082,
+            "384": -0.53049,
+            "512": -0.53943
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.37183,
+          "conf_at": {
+            "256": -0.50237,
+            "384": -0.51448,
+            "512": -0.47152
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc394_e",
+      "n_public_examples": 2,
+      "wall_s": 468.996,
+      "tok_per_s": 21.46,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.36333,
+          "conf_at": {
+            "256": -0.34453,
+            "384": -0.38881,
+            "512": -0.43226
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.36565,
+          "conf_at": {
+            "256": -0.50614,
+            "384": -0.53549,
+            "512": -0.49781
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1215,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34828,
+          "conf_at": {
+            "256": -0.53298,
+            "384": -0.50775,
+            "512": -0.45372
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.29659,
+          "conf_at": {
+            "256": -0.39433,
+            "384": -0.42342,
+            "512": -0.40675
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34373,
+          "conf_at": {
+            "256": -0.4674,
+            "384": -0.43871,
+            "512": -0.41939
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.30569,
+          "conf_at": {
+            "256": -0.48419,
+            "384": -0.48118,
+            "512": -0.4523
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1168,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.32796,
+          "conf_at": {
+            "256": -0.40354,
+            "384": -0.38288,
+            "512": -0.38997
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.36582,
+          "conf_at": {
+            "256": -0.45984,
+            "384": -0.51936,
+            "512": -0.48147
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_3744",
+      "n_public_examples": 2,
+      "wall_s": 423.824,
+      "tok_per_s": 18.72,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": true,
+      "oracle_b8_pass": true,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 755,
+          "think_toks": 394,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.20661,
+          "conf_at": {
+            "256": -0.27199,
+            "384": -0.22727,
+            "512": -0.23618
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1048,
+          "think_toks": 508,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.16533,
+          "conf_at": {
+            "256": -0.30126,
+            "384": -0.25311,
+            "512": -0.22442
+          },
+          "hidden_pass": true
+        },
+        {
+          "lane": 2,
+          "n_toks": 813,
+          "think_toks": 383,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.14881,
+          "conf_at": {
+            "256": -0.19598,
+            "384": -0.15747,
+            "512": -0.18573
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1108,
+          "think_toks": 424,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.1876,
+          "conf_at": {
+            "256": -0.29079,
+            "384": -0.25007,
+            "512": -0.27866
+          },
+          "hidden_pass": true
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 708,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.19508,
+          "conf_at": {
+            "256": -0.43614,
+            "384": -0.36094,
+            "512": -0.28989
+          },
+          "hidden_pass": true
+        },
+        {
+          "lane": 5,
+          "n_toks": 1082,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.37015,
+          "conf_at": {
+            "256": -0.50513,
+            "384": -0.55632,
+            "512": -0.52288
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 962,
+          "think_toks": 446,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.21069,
+          "conf_at": {
+            "256": -0.25581,
+            "384": -0.25999,
+            "512": -0.24612
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 884,
+          "think_toks": 315,
+          "think_forced": false,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.19853,
+          "conf_at": {
+            "256": -0.34888,
+            "384": -0.31353,
+            "512": -0.28763
+          },
+          "hidden_pass": true
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_3784",
+      "n_public_examples": 2,
+      "wall_s": 453.655,
+      "tok_per_s": 22.38,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.33221,
+          "conf_at": {
+            "256": -0.29438,
+            "384": -0.31239,
+            "512": -0.37858
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1267,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.35915,
+          "conf_at": {
+            "256": -0.38386,
+            "384": -0.44398,
+            "512": -0.48118
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.37139,
+          "conf_at": {
+            "256": -0.446,
+            "384": -0.43356,
+            "512": -0.43662
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34829,
+          "conf_at": {
+            "256": -0.43722,
+            "384": -0.4223,
+            "512": -0.43332
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.3469,
+          "conf_at": {
+            "256": -0.36914,
+            "384": -0.40925,
+            "512": -0.42742
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34836,
+          "conf_at": {
+            "256": -0.3931,
+            "384": -0.40968,
+            "512": -0.39624
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.28342,
+          "conf_at": {
+            "256": -0.3862,
+            "384": -0.31614,
+            "512": -0.33231
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1208,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34779,
+          "conf_at": {
+            "256": -0.33799,
+            "384": -0.36399,
+            "512": -0.37123
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc397_d",
+      "n_public_examples": 3,
+      "wall_s": 401.326,
+      "tok_per_s": 21.23,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1158,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.1322,
+          "conf_at": {
+            "256": -0.11515,
+            "384": -0.17632,
+            "512": -0.17521
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1149,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.17583,
+          "conf_at": {
+            "256": -0.15518,
+            "384": -0.17231,
+            "512": -0.18993
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1052,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.20912,
+          "conf_at": {
+            "256": -0.20659,
+            "384": -0.25722,
+            "512": -0.22235
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1095,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.22604,
+          "conf_at": {
+            "256": -0.24578,
+            "384": -0.23516,
+            "512": -0.29568
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 945,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.19296,
+          "conf_at": {
+            "256": -0.11893,
+            "384": -0.17138,
+            "512": -0.20707
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1044,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.17218,
+          "conf_at": {
+            "256": -0.13562,
+            "384": -0.16484,
+            "512": -0.19737
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1034,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.19792,
+          "conf_at": {
+            "256": -0.25834,
+            "384": -0.23249,
+            "512": -0.25711
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1042,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.16962,
+          "conf_at": {
+            "256": -0.20391,
+            "384": -0.21502,
+            "512": -0.18748
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc388_f",
+      "n_public_examples": 3,
+      "wall_s": 459.476,
+      "tok_per_s": 22.04,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.39215,
+          "conf_at": {
+            "256": -0.51135,
+            "384": -0.53098,
+            "512": -0.51397
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1166,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.42208,
+          "conf_at": {
+            "256": -0.49871,
+            "384": -0.52719,
+            "512": -0.53483
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.44862,
+          "conf_at": {
+            "256": -0.51642,
+            "384": -0.51295,
+            "512": -0.4865
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.37743,
+          "conf_at": {
+            "256": -0.50042,
+            "384": -0.51571,
+            "512": -0.49282
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.44483,
+          "conf_at": {
+            "256": -0.56811,
+            "384": -0.58093,
+            "512": -0.59266
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43044,
+          "conf_at": {
+            "256": -0.53155,
+            "384": -0.56393,
+            "512": -0.52344
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.40388,
+          "conf_at": {
+            "256": -0.50271,
+            "384": -0.47793,
+            "512": -0.51974
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.4663,
+          "conf_at": {
+            "256": -0.60274,
+            "384": -0.60255,
+            "512": -0.53148
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_arc196_a",
+      "n_public_examples": 3,
+      "wall_s": 446.191,
+      "tok_per_s": 20.8,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.32893,
+          "conf_at": {
+            "256": -0.37256,
+            "384": -0.35381,
+            "512": -0.39069
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34061,
+          "conf_at": {
+            "256": -0.41887,
+            "384": -0.43729,
+            "512": -0.38379
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1206,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.29833,
+          "conf_at": {
+            "256": -0.35621,
+            "384": -0.36465,
+            "512": -0.35977
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 886,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.29549,
+          "conf_at": {
+            "256": -0.34481,
+            "384": -0.37919,
+            "512": -0.35255
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1181,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.32909,
+          "conf_at": {
+            "256": -0.44701,
+            "384": -0.39267,
+            "512": -0.36174
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 888,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.41777,
+          "conf_at": {
+            "256": -0.45389,
+            "384": -0.42155,
+            "512": -0.44451
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.41156,
+          "conf_at": {
+            "256": -0.42348,
+            "384": -0.40573,
+            "512": -0.38644
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.40567,
+          "conf_at": {
+            "256": -0.45589,
+            "384": -0.44049,
+            "512": -0.43201
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_abc398_g",
+      "n_public_examples": 3,
+      "wall_s": 452.64,
+      "tok_per_s": 21.54,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1066,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.3848,
+          "conf_at": {
+            "256": -0.4399,
+            "384": -0.48049,
+            "512": -0.48717
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1226,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.31875,
+          "conf_at": {
+            "256": -0.37016,
+            "384": -0.39636,
+            "512": -0.3961
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1059,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 3,
+          "mean_logprob": -0.40415,
+          "conf_at": {
+            "256": -0.47203,
+            "384": -0.4914,
+            "512": -0.52694
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.34767,
+          "conf_at": {
+            "256": -0.37733,
+            "384": -0.41791,
+            "512": -0.44766
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.35207,
+          "conf_at": {
+            "256": -0.34007,
+            "384": -0.39391,
+            "512": -0.37295
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.4017,
+          "conf_at": {
+            "256": -0.46024,
+            "384": -0.49603,
+            "512": -0.5026
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.35539,
+          "conf_at": {
+            "256": -0.44008,
+            "384": -0.47649,
+            "512": -0.44979
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.40262,
+          "conf_at": {
+            "256": -0.48134,
+            "384": -0.46713,
+            "512": -0.47489
+          },
+          "hidden_pass": false
+        }
+      ]
+    },
+    {
+      "id": "lcb_hard_arc194_b",
+      "n_public_examples": 3,
+      "wall_s": 418.981,
+      "tok_per_s": 20.12,
+      "b8_reuse_mor": 0.0,
+      "b1_pass": false,
+      "b4_public_selected_pass": false,
+      "b8_public_selected_pass": false,
+      "oracle_b4_pass": false,
+      "oracle_b8_pass": false,
+      "lanes": [
+        {
+          "lane": 0,
+          "n_toks": 1280,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": false,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43325,
+          "conf_at": {
+            "256": -0.47553,
+            "384": -0.44274,
+            "512": -0.42125
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 1,
+          "n_toks": 1114,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.41101,
+          "conf_at": {
+            "256": -0.42915,
+            "384": -0.45333,
+            "512": -0.44612
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 2,
+          "n_toks": 1027,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.42508,
+          "conf_at": {
+            "256": -0.48964,
+            "384": -0.51005,
+            "512": -0.54073
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 3,
+          "n_toks": 966,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 2,
+          "mean_logprob": -0.40457,
+          "conf_at": {
+            "256": -0.47141,
+            "384": -0.51683,
+            "512": -0.49763
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 4,
+          "n_toks": 1003,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 0,
+          "mean_logprob": -0.43352,
+          "conf_at": {
+            "256": -0.44305,
+            "384": -0.5009,
+            "512": -0.49288
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 5,
+          "n_toks": 947,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.47114,
+          "conf_at": {
+            "256": -0.38401,
+            "384": -0.44733,
+            "512": -0.47593
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 6,
+          "n_toks": 1000,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.42136,
+          "conf_at": {
+            "256": -0.4795,
+            "384": -0.49027,
+            "512": -0.49506
+          },
+          "hidden_pass": false
+        },
+        {
+          "lane": 7,
+          "n_toks": 1092,
+          "think_toks": 768,
+          "think_forced": true,
+          "syntax_ok": true,
+          "n_public_pass": 1,
+          "mean_logprob": -0.32244,
+          "conf_at": {
+            "256": -0.38931,
+            "384": -0.36318,
+            "512": -0.36768
+          },
+          "hidden_pass": false
+        }
+      ]
+    }
+  ]
+}

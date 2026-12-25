@@ -49,7 +49,8 @@ def frozen_weights_digest(model) -> str:
         for name, param in blk.named_buffers():
             if param.numel() > 0:
                 h.update(name.encode("utf-8"))
-                h.update(param.detach().cpu().view(-1)[:256].numpy().tobytes())
+                raw = param.detach().contiguous().cpu().view(torch.uint8).reshape(-1)[:512]
+                h.update(raw.numpy().tobytes())
     return h.hexdigest()[:16]
 
 
