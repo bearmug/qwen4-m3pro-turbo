@@ -1,0 +1,543 @@
+{
+  "created": "2026-12-25",
+  "counts": {
+    "train_hard": 40,
+    "train_medium": 24,
+    "dev_lockbox": 16,
+    "sealed_40": 40,
+    "bet4_eval_12": 12,
+    "cached_dev20_astra600_hints": 16
+  },
+  "train_hard": [
+    {
+      "task_id": "lcb_hard_arc193_b",
+      "question_id": "arc193_b",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3687",
+      "question_id": "3687",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc400_e",
+      "question_id": "abc400_e",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_3696",
+      "question_id": "3696",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_arc194_b",
+      "question_id": "arc194_b",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc390_g",
+      "question_id": "abc390_g",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc397_d",
+      "question_id": "abc397_d",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_arc193_a",
+      "question_id": "arc193_a",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3692",
+      "question_id": "3692",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3744",
+      "question_id": "3744",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_3701",
+      "question_id": "3701",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc395_e",
+      "question_id": "abc395_e",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_arc195_e",
+      "question_id": "arc195_e",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_arc192_d",
+      "question_id": "arc192_d",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc398_g",
+      "question_id": "abc398_g",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc390_f",
+      "question_id": "abc390_f",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc391_g",
+      "question_id": "abc391_g",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc390_e",
+      "question_id": "abc390_e",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc388_f",
+      "question_id": "abc388_f",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_arc196_a",
+      "question_id": "arc196_a",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc396_g",
+      "question_id": "abc396_g",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3784",
+      "question_id": "3784",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_3674",
+      "question_id": "3674",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc396_f",
+      "question_id": "abc396_f",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_3762",
+      "question_id": "3762",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc388_g",
+      "question_id": "abc388_g",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc387_f",
+      "question_id": "abc387_f",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3739",
+      "question_id": "3739",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc394_e",
+      "question_id": "abc394_e",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc397_g",
+      "question_id": "abc397_g",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc398_f",
+      "question_id": "abc398_f",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_abc397_e",
+      "question_id": "abc397_e",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_arc195_d",
+      "question_id": "arc195_d",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_3733",
+      "question_id": "3733",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc388_e",
+      "question_id": "abc388_e",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc389_g",
+      "question_id": "abc389_g",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc399_f",
+      "question_id": "abc399_f",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_3777",
+      "question_id": "3777",
+      "in_dev20": false
+    },
+    {
+      "task_id": "lcb_hard_arc195_c",
+      "question_id": "arc195_c",
+      "in_dev20": true
+    },
+    {
+      "task_id": "lcb_hard_abc393_f",
+      "question_id": "abc393_f",
+      "in_dev20": true
+    }
+  ],
+  "train_medium": [
+    {
+      "task_id": "lcb_medium_3793",
+      "question_id": "3793"
+    },
+    {
+      "task_id": "lcb_medium_3794",
+      "question_id": "3794"
+    },
+    {
+      "task_id": "lcb_medium_3805",
+      "question_id": "3805"
+    },
+    {
+      "task_id": "lcb_medium_3809",
+      "question_id": "3809"
+    },
+    {
+      "task_id": "lcb_medium_abc387_c",
+      "question_id": "abc387_c"
+    },
+    {
+      "task_id": "lcb_medium_abc388_c",
+      "question_id": "abc388_c"
+    },
+    {
+      "task_id": "lcb_medium_abc388_d",
+      "question_id": "abc388_d"
+    },
+    {
+      "task_id": "lcb_medium_abc389_d",
+      "question_id": "abc389_d"
+    },
+    {
+      "task_id": "lcb_medium_abc390_c",
+      "question_id": "abc390_c"
+    },
+    {
+      "task_id": "lcb_medium_abc390_d",
+      "question_id": "abc390_d"
+    },
+    {
+      "task_id": "lcb_medium_abc392_c",
+      "question_id": "abc392_c"
+    },
+    {
+      "task_id": "lcb_medium_abc394_d",
+      "question_id": "abc394_d"
+    },
+    {
+      "task_id": "lcb_medium_abc395_c",
+      "question_id": "abc395_c"
+    },
+    {
+      "task_id": "lcb_medium_abc396_c",
+      "question_id": "abc396_c"
+    },
+    {
+      "task_id": "lcb_medium_abc396_d",
+      "question_id": "abc396_d"
+    },
+    {
+      "task_id": "lcb_medium_abc397_c",
+      "question_id": "abc397_c"
+    },
+    {
+      "task_id": "lcb_medium_abc398_b",
+      "question_id": "abc398_b"
+    },
+    {
+      "task_id": "lcb_medium_abc398_c",
+      "question_id": "abc398_c"
+    },
+    {
+      "task_id": "lcb_medium_abc399_c",
+      "question_id": "abc399_c"
+    },
+    {
+      "task_id": "lcb_medium_abc399_d",
+      "question_id": "abc399_d"
+    },
+    {
+      "task_id": "lcb_medium_abc400_c",
+      "question_id": "abc400_c"
+    },
+    {
+      "task_id": "lcb_medium_arc191_a",
+      "question_id": "arc191_a"
+    },
+    {
+      "task_id": "lcb_medium_arc192_a",
+      "question_id": "arc192_a"
+    },
+    {
+      "task_id": "lcb_medium_arc194_a",
+      "question_id": "arc194_a"
+    }
+  ],
+  "dev_lockbox_16": [
+    {
+      "task_id": "lcb_medium_3714",
+      "question_id": "3714"
+    },
+    {
+      "task_id": "lcb_medium_3721",
+      "question_id": "3721"
+    },
+    {
+      "task_id": "lcb_medium_3722",
+      "question_id": "3722"
+    },
+    {
+      "task_id": "lcb_medium_3737",
+      "question_id": "3737"
+    },
+    {
+      "task_id": "lcb_medium_3748",
+      "question_id": "3748"
+    },
+    {
+      "task_id": "lcb_medium_3751",
+      "question_id": "3751"
+    },
+    {
+      "task_id": "lcb_medium_3754",
+      "question_id": "3754"
+    },
+    {
+      "task_id": "lcb_medium_3759",
+      "question_id": "3759"
+    },
+    {
+      "task_id": "lcb_medium_3760",
+      "question_id": "3760"
+    },
+    {
+      "task_id": "lcb_medium_3763",
+      "question_id": "3763"
+    },
+    {
+      "task_id": "lcb_medium_3764",
+      "question_id": "3764"
+    },
+    {
+      "task_id": "lcb_medium_3771",
+      "question_id": "3771"
+    },
+    {
+      "task_id": "lcb_medium_3776",
+      "question_id": "3776"
+    },
+    {
+      "task_id": "lcb_medium_3779",
+      "question_id": "3779"
+    },
+    {
+      "task_id": "lcb_medium_3785",
+      "question_id": "3785"
+    },
+    {
+      "task_id": "lcb_medium_3786",
+      "question_id": "3786"
+    }
+  ],
+  "sealed_40_qids": [
+    "3697",
+    "3717",
+    "3725",
+    "3765",
+    "3770",
+    "3781",
+    "3783",
+    "3789",
+    "3801",
+    "abc389_e",
+    "abc389_f",
+    "abc391_e",
+    "abc391_f",
+    "abc392_f",
+    "abc392_g",
+    "abc393_d",
+    "abc393_e",
+    "abc394_f",
+    "abc394_g",
+    "abc395_f",
+    "abc396_e",
+    "abc397_f",
+    "abc398_d",
+    "abc399_e",
+    "abc400_g",
+    "arc190_a",
+    "arc190_c",
+    "arc190_d",
+    "arc191_c",
+    "arc191_d",
+    "arc192_b",
+    "arc192_e",
+    "arc193_d",
+    "arc194_c",
+    "arc194_d",
+    "arc194_e",
+    "arc195_b",
+    "arc196_b",
+    "arc196_c",
+    "arc196_d"
+  ],
+  "bet4_eval_12_tids": [
+    "lcb_medium_3677",
+    "lcb_medium_3720",
+    "lcb_medium_3743",
+    "lcb_medium_3750",
+    "lcb_medium_3791",
+    "lcb_medium_3795",
+    "lcb_medium_abc391_d",
+    "lcb_medium_abc392_d",
+    "lcb_medium_abc394_c",
+    "lcb_medium_abc397_b",
+    "lcb_medium_abc400_d",
+    "lcb_medium_arc195_a"
+  ],
+  "cached_dev20_astra600_hints": {
+    "lcb_hard_abc387_f": {
+      "text": "## 1. Why the public test failed\n\nThe immediate cause is an **`UnboundLocalError`**.\n\nAlthough `ans = 1` is defined globally, Python treats `ans` as a local variable inside `solve()` because it is assigned there:\n\n```python\nans = ans * total % MOD\n```\n\nThe right-hand side reads the local variable before initialization.\n\n**Fix:** Initialize `ans = 1` inside `solve()`, before either DP branch.\n\nHowever, fixing this exception alone will still produce wrong answers.\n\n## 2. Additional correctness bugs\n\n| Bug | Required fix |\n|---|---|\n| Cycle vertices are treated as independent roots. | Contract each entire cycle into one vertex. |\n| Edges between non-cycle vertices are reversed. | Always attach the original vertex as a child of its parent. |\n| NumPy includes value `0` in prefix sums and final sums. | Set index `0` to zero, or use arrays of length `M` with zero-based value indexing. |\n| `if total:` skips zero contributions. | Always multiply by `total`, even when it is zero modulo `MOD`. |\n\nFor example, Sample 1 requires \\(x_1=x_2\\). Treating these vertices as independent roots incorrectly allows different values.\n\n## 3. Correct algorithm\n\n### Step A \u2014 Contract cycles\n\nConstruct the functional graph with directed edges \\(i\\to A_i\\).\n\nEvery connected component contains exactly one directed cycle. Along a cycle,\n\n\\[\nx_{v_1}\\le x_{v_2}\\le\\cdots\\le x_{v_k}\\le x_{v_1},\n\\]\n\nso all cycle vertices must have equal values.\n\nAssign every vertex a representative `rep[i]`:\n\n- All vertices on the same cycle share one representative.\n- Each non-cycle vertex represents itself.\n\nThe existing cycle detection can be adapted to assign representatives when a cycle is discovered.\n\n### Step B \u2014 Build the rooted forest\n\nFor every original edge \\(i\\to A_i\\), compute:\n\n```python\nu = rep[i]\np = rep[A[i]]\nif u != p:\n    children[p].append(u)\n```\n\nEach contracted cycle becomes exactly one root. Internal cycle edges disappear.\n\n### Step C \u2014 Tree DP\n\nDefine \\(dp[v][j]\\) as the number of valid assignments in the subtree rooted at \\(v\\), given \\(x_v=j\\).\n\nFor a leaf:\n\n\\[\ndp[v][j]=1.\n\\]\n\nFor each child \\(c\\), its value must be at most \\(j\\). Since child subtrees are independent,\n\n\\[\ndp[v][j]\n=\\prod_{c\\in children[v]}\n\\left(\\sum_{k=1}^{j}dp[c][k]\\right)\n\\bmod 998244353.\n\\]\n\nProcess vertices in postorder. Compute each child's prefix sums in \\(O(M)\\).\n\nFinally, multiply the independent component counts:\n\n\\[\n\\boxed{\n\\text{answer}=\n\\prod_{\\text{roots }r}\n\\left(\\sum_{j=1}^{M}dp[r][j]\\right)\n\\bmod 998244353\n}\n\\]\n\n## 4. Complexity\n\n- **Time:** \\(O(NM)\\).\n- **Space:** \\(O(NM)\\) worst case.\n- Use iterative postorder traversal to avoid Python recursion-depth errors.\n\n## 5. Edge cases\n\n- **\\(M=1\\):** Answer is always `1`.\n- **Single cycle containing every vertex:** Answer is `M`.\n- **All self-loops:** Answer is \\(M^N\\bmod 998244353\\).\n- **Multiple components:** Multiply their counts independently.\n- **Deep chains:** Ensure correct edge orientation and iterative traversal.\n- **Zero modular contribution:** The entire answer must become zero.",
+      "words": 458,
+      "chars": 3044,
+      "wall_s": 22.77
+    },
+    "lcb_hard_abc395_e": {
+      "text": "## Why the attempt failed\n\nThe two-layer Dijkstra approach is correct in principle, but the implementation has **four indexing and transition errors**.\n\n1. **Mixed 0-based and 1-based indexing.** The CSR adjacency uses vertices `1..N`, but the initial state `0` decodes to vertex `0`. Since `start[0] == start[1] == 0`, there are no outgoing edges to explore.\n2. **Incorrect neighbor encoding.** `w = adj[k]` is a vertex number, but `dist[w]` treats it as an encoded state. This loses the current orientation and maps to the wrong vertex.\n3. **Missing reversed adjacency.** Both branches traverse the original outgoing edges. The reversed layer must traverse the original incoming edges.\n4. **Incorrect target state.** `target = N - 1` is a vertex index, not the encoded destination state. Either orientation at vertex `N` is acceptable.\n\n**Why case 0 prints `inf`:** The algorithm starts at state `0`, can only flip to state `1`, and both decode to nonexistent vertex `0`. Neither has outgoing edges. The heap empties without reaching the target.\n\n## Exact algorithmic fix\n\nUse consistent **0-based vertices** by subtracting one from both endpoints during input.\n\nBuild two adjacency lists (or two CSR structures):\n\n- `forward[u]` contains `v` for every original edge `u \u2192 v`.\n- `reverse[v]` contains `u` for every original edge `u \u2192 v`.\n\nEncode each state as:\n\n```python\nstate = 2 * vertex + orientation\n```\n\nHere, orientation `0` means original and `1` means reversed.\n\nInitialize Dijkstra with `dist[0] = 0` and heap `[(0, 0)]`.\n\nFor each non-stale popped state `(d, node)`, decode:\n\n```python\nv = node >> 1\norientation = node & 1\n```\n\nApply these transitions using standard Dijkstra relaxation:\n\n| Operation | Destination state | New cost |\n|---|---|---|\n| Move to neighbor `w` | `2 * w + orientation` | `d + 1` |\n| Flip all edges | `node ^ 1` | `d + X` |\n\nSelect neighbors from `forward[v]` when orientation is `0`, otherwise from `reverse[v]`.\n\nTerminate when a non-stale popped state satisfies:\n\n```python\nv == N - 1\n```\n\nAlternatively, after Dijkstra finishes, return:\n\n```python\nmin(dist[2*N - 2], dist[2*N - 1])\n```\n\n## Correctness\n\nReversing twice restores the original graph, so only the parity of the number of reversals matters. Every legal operation corresponds exactly to a transition in this two-layer graph with identical cost. All edge weights are positive, so Dijkstra finds the minimum total cost.\n\n## Complexity\n\nThe expanded graph has `2N` states and `2M + 2N` directed transitions.\n\n- **Time:** `O((N + M) log(N + M))` with a lazy binary heap.\n- **Space:** `O(N + M)`.\n\n## Edge cases\n\n- An optimal path may require an immediate reversal.\n- Multiple reversals may be necessary.\n- The destination may be reached in either orientation.\n- Large `X` can produce answers exceeding 32-bit integers. Python integers handle this automatically.\n- Self-loops and parallel edges require no special handling.",
+      "words": 475,
+      "chars": 2920,
+      "wall_s": 18.17
+    },
+    "lcb_hard_3701": {
+      "text": "## Why the attempt failed\n\nThere are four independent bugs in the DP and reconstruction.\n\n1. **Incorrect base cases.** At `i == n`, runs of length 1 or 2 are invalid. Initializing all three states to zero permits unfinished final groups.\n2. **Incorrect transitions.** `n1` and `n2` allow switching characters before completing a group. Conversely, `n3` forces a switch when continuing the same character should also be allowed.\n3. **Double-counted cost.** `base` already includes the cost of placing the new character at position `i`. Adding `d` again in `h1 = base + d` incorrectly charges for the previous character too.\n4. **Incorrect reconstruction.** `rem` must decrease by the cost of each selected character. Instead, `rem = d + gg` leaves it unchanged. Reconstruction also permits illegal switches and silently skips positions when no candidate matches.\n\nFor `\"cdcd\"`, the attempt computes `best = 2`, selects two `'c'` characters, finds no matching candidate at index 2, then selects `'b'` at index 3 because its conversion cost is 2. Hence `\"ccb\"`.\n\n## Exact algorithmic fix\n\nKeep the existing suffix DP structure.\n\nLet \\(G_r(i,c)\\) be the minimum cost of filling positions \\(i\\) through \\(n-1\\), given that the preceding run consists of character \\(c\\) with length \\(r\\), capped at 3.\n\nDefine \\(d_i(x)=|s[i]-x|\\).\n\n**Base cases**\n\n\\[\nG_1(n,c)=G_2(n,c)=\\infty,\\qquad G_3(n,c)=0.\n\\]\n\n**Transitions**\n\nRuns shorter than three must continue.\n\n\\[\nG_1(i,c)=d_i(c)+G_2(i+1,c)\n\\]\n\n\\[\nG_2(i,c)=d_i(c)+G_3(i+1,c)\n\\]\n\nA completed run may continue or switch.\n\n\\[\nG_3(i,c)=\\min\\left(\nd_i(c)+G_3(i+1,c),\n\\min_{x\\ne c}\\{d_i(x)+G_1(i+1,x)\\}\n\\right).\n\\]\n\nReuse the existing smallest and second-smallest optimization for the switching cost, including equal-valued minima from distinct characters.\n\nThe corrected inner assignments are:\n\n```python\nn1[c] = d + g2[c]\nn2[c] = d + g3[c]\nn3[c] = min(d + g3[c], base)\n```\n\n## Lexicographically smallest reconstruction\n\n- Choose the smallest first character minimizing `abs(s[0]-x) + store1[1][x]`.\n- Initialize `rem = store1[1][bx]`.\n- At each subsequent position, examine characters alphabetically.\n- Reject `x != c` whenever `r < 3`.\n- Compute the resulting capped run length and corresponding suffix cost `gg`.\n- Accept the first candidate satisfying `d + gg == rem`, then set `rem = gg`.\n\nThis guarantees the smallest lexicographic choice preserving global optimality. Every position must produce exactly one character.\n\n## Complexity\n\n- **Time:** \\(O(26n)\\), using two minima per position.\n- **Space:** \\(O(26n)\\), storing suffix costs for reconstruction.\n\n## Edge cases\n\n- `n < 3` \u2192 `\"\"`.\n- `3 \u2264 n \u2264 5` \u2192 exactly one uniform run.\n- Runs longer than three must permit continuation.\n- Already-good captions remain unchanged.\n- Equal-cost answers such as `\"cdcd\"` must return `\"cccc\"`.\n- Final runs of length 1 or 2 must always be rejected.",
+      "words": 432,
+      "chars": 2879,
+      "wall_s": 21.44
+    },
+    "lcb_hard_3733": {
+      "text": "## Why the attempt failed\n\nThere are **four independent correctness bugs**.\n\n1. **Incorrect clockwise direction order.**  \n   Matrix row indices increase downward. The supplied `dirs` are actually in counterclockwise order. The correct clockwise order is:\n   ```python\n   dirs = ((1, 1), (1, -1), (-1, -1), (-1, 1))\n   ```\n   This corresponds to \u2198 \u2192 \u2199 \u2192 \u2196 \u2192 \u2197.\n\n2. **Incorrect sequence validation.**  \n   The code accepts consecutive `2`s, allows `1 \u2192 0`, and rejects `0` after a turn. The required next value depends on the current cell:\n   ```python\n   expected = 2 if grid[i][j] == 1 else 2 - grid[i][j]\n   ```\n   This enforces `1 \u2192 2 \u2192 0 \u2192 2 \u2192 0 \u2192 ...`.\n\n3. **Incorrect turning logic.**  \n   The code forces a turn whenever it encounters `0`. A turn is optional and can occur at either `2` or `0`. Straight and clockwise transitions must be explored independently.\n\n4. **Off-by-one counting.**  \n   `dfs()` already counts its current cell through `best = 1`. Therefore, `2 + dfs(neighbor, ...)` counts the neighbor twice.\n\n### Why public case 0 fails\n\nThe optimal path is:\n\n```text\n(0,2) \u2192 (1,3) \u2192 (2,4) \u2192 (3,3) \u2192 (4,2)\n  1        2        0        2        0\n       \u2198        \u2198        \u2199        \u2199\n```\n\nAt `(2,4)`, the required clockwise turn is from \u2198 to \u2199. The attempted code instead turns from \u2198 to \u2197, leaving the grid. Even with the direction corrected, its sequence logic would reject the final `0` because the turn was already used.\n\n## Exact algorithmic fix\n\nKeep the memoized DFS approach.\n\nDefine `dfs(i, j, d, turned)` as the longest valid segment **including the current cell**, with direction `d` and whether the turn has already been used.\n\nFor each state:\n\n- Initialize `best = 1`.\n- Compute `expected` from the current cell.\n- **Straight transition:** Move in direction `d`. If the destination is in bounds and equals `expected`, consider:\n  ```python\n  1 + dfs(ni, nj, d, turned)\n  ```\n- **Clockwise transition:** If `not turned`, compute `nd = (d + 1) % 4`. Move from the current cell in direction `nd`. If valid and matching `expected`, consider:\n  ```python\n  1 + dfs(ni, nj, nd, True)\n  ```\n- Memoize and return the maximum.\n\nInitialize `ans = 0`. For every cell containing `1`, evaluate all four directions directly:\n\n```python\nans = max(ans, dfs(i, j, d, False))\n```\n\nThis eliminates the special first-neighbor handling and fixes double-counting.\n\n## Complexity\n\n- **Time:** \\(O(nm)\\) \u2014 at most \\(8nm\\) memoized states, each with at most two transitions.\n- **Space:** \\(O(nm)\\) for memoization, plus \\(O(\\max(n,m))\\) recursion depth.\n\n## Edge cases\n\n- No `1` anywhere \u2192 `0`.\n- Isolated `1` or single-cell `[[1]]` \u2192 `1`.\n- First diagonal neighbor is `0` \u2192 invalid.\n- Consecutive `2`s or `0`s \u2192 invalid.\n- Entirely straight segments are valid.\n- Turns at either `0` or `2` are valid.\n- Counterclockwise turns and second turns are forbidden.",
+      "words": 466,
+      "chars": 2862,
+      "wall_s": 19.72
+    },
+    "lcb_hard_arc195_c": {
+      "text": "## Why the attempt failed\n\nThe parity check is incomplete, and the construction violates both movement and piece-count requirements.\n\n- **Case `(2,3)`**: The red piece at `(1,2)` cannot move to `(3,2)` because the distance is two. The final blue piece at `(5,4)` also cannot return to `(1,1)`.\n- **Case `(4,0)`**: The code prints two red and two blue pieces instead of four red pieces.\n- **Case `(0,2)`**: The `n == 2` branch incorrectly prints two red pieces.\n- **Case `(0,3)`**: The code incorrectly declares an impossible instance feasible.\n\nThe sample placement is only one possible answer. A different valid placement should be accepted by a proper constructive checker.\n\n## Correct feasibility condition\n\nPrint `No` exactly when:\n\n```python\nR % 2 == 1 or (R == 0 and B % 2 == 1)\n```\n\n**Proof of necessity:**\n\n- Every red move changes the parity of `r+c`, while every blue move preserves it. A closed cycle therefore requires even `R`.\n- If all pieces are blue, every move changes row parity. Returning to the starting square requires even `B`.\n\nThe following constructions prove sufficiency.\n\n## Exact construction\n\nConstruct a closed sequence of moves. Start at `(300000,300000)`. **Before each move**, output the current square with the color corresponding to that move, then update the coordinates.\n\nUse these directions:\n\n| Direction | `(\u0394r, \u0394c)` | Color |\n|---|---|---|\n| E | `(0,1)` | R |\n| W | `(0,-1)` | R |\n| S | `(1,0)` | R |\n| N | `(-1,0)` | R |\n| SE | `(1,1)` | B |\n| SW | `(1,-1)` | B |\n| NW | `(-1,-1)` | B |\n| NE | `(-1,1)` | B |\n\nLet `D^k` mean repeat direction `D` exactly `k` times. Skip zero-length segments.\n\n### 1. Only red pieces\n\nLet `a = R // 2`.\n\n```text\nE^(a-1), S, W^(a-1), N\n```\n\n### 2. Only blue pieces\n\nLet `b = B // 2`.\n\n```text\nSE^(b-1), SW, NW^(b-1), NE\n```\n\n### 3. Both colors, even B\n\nLet `a = R // 2`, `b = B // 2`.\n\n```text\nE^a, SE^b, W^a, NW^b\n```\n\n### 4. Both colors, odd B\n\nLet `a = R // 2`, `b = B // 2`.\n\n```text\nE^a, SE^b, S, W^(a-1), NW^(b+1)\n```\n\nThe last construction uses exactly `a+1+(a-1)=R` red moves and `b+(b+1)=B` blue moves.\n\nAll constructions have zero net displacement and trace boundaries without revisiting any square before closure.\n\n## Edge cases\n\n- `(2,0)` and `(0,2)` naturally produce two-square cycles.\n- `(2,1)` produces a triangle.\n- The starting offset guarantees every coordinate remains within board bounds.\n- Never print the starting square again after completing the cycle.\n\n## Complexity\n\n- **Time:** `O(R+B)` per feasible case, optimal for the required output.\n- **Auxiliary space:** `O(1)` when streaming output, or `O(\u03a3(R+B))` when buffering.",
+      "words": 462,
+      "chars": 2623,
+      "wall_s": 22.43
+    },
+    "lcb_hard_abc391_g": {
+      "text": "## Why the attempt failed\n\nThe **bitmask representation is correct**, but the transition calculation is wrong.\n\nThe current implementation effectively computes:\n\n```python\nnew_mask = mask | positions_matching_character\n```\n\nThis tracks which positions of `S` have encountered matching characters, ignoring subsequence order and repeated-character constraints.\n\nFor the failing sample `S = \"ab\"`, consider generating `\"ba\"`:\n\n| Generated prefix | Incorrect mask | Correct mask |\n|---|---|---|\n| `\"\"` | `00` | `00` |\n| `\"b\"` | `10` | `10` |\n| `\"ba\"` | `11` | `01` |\n\nThe attempt incorrectly assigns `\"ba\"` an LCS length of 2. Only `\"ab\"` should have length 2.\n\nThis explains the exact discrepancy:\n\n- Expected `576 99 1`\n- Received `576 98 2`\n\n## Exact algorithmic fix\n\nKeep the bitmask DP, transition precomputation, and character grouping. Replace the transition construction with the standard LCS recurrence.\n\nLet:\n\n- `old[i]` be the LCS length between `S[:i]` and the generated string so far.\n- `new[i]` be the corresponding length after appending character `c`.\n\nThen `new[0] = 0`, and\n\n\\[\nnew[i]=\n\\begin{cases}\nold[i-1]+1 & S[i-1]=c\\\\\n\\max(old[i],new[i-1]) & \\text{otherwise}.\n\\end{cases}\n\\]\n\nSince adjacent LCS values differ by either 0 or 1, the existing bitmask encoding remains valid.\n\nReplace the inner transition loop with this logic:\n\n```python\nold = new = nm = 0\nfor i in range(ns):\n    diagonal = old\n    old += (mask >> i) & 1\n\n    if S[i] == chr(97 + ch):\n        value = diagonal + 1\n    else:\n        value = max(old, new)\n\n    if value > new:\n        nm |= 1 << i\n    new = value\n```\n\nHere, `diagonal` preserves the previous row's preceding value, while `new` tracks the current row's preceding value.\n\nCrucially, a transition can **remove existing bits**, which the failed implementation never permits.\n\n## Second bug: missing final modulo\n\nThe final aggregation also needs modular reduction. Individual states are reduced modulo `MOD`, but their sum may exceed it.\n\nReplace the accumulation with:\n\n```python\nk = mask.bit_count()\nans[k] = (ans[k] + cur[mask]) % MOD\n```\n\n## Complexity\n\nLet \\(D\\) be the number of distinct characters in `S`.\n\n- Transition precomputation: \\(O(26N2^N)\\)\n- Grouped counting DP: \\(O(M(D+1)2^N)\\)\n- Space: \\(O(26\\cdot2^N)\\)\n\nWith \\(N\\le10\\), there are at most 1024 states and 11 character groups, comfortably within practical limits.\n\n## Edge cases\n\n- **Repeated characters:** `S=\"aaa\"`, generated `\"a\"` must yield LCS 1, never 3.\n- **Reversed order:** `S=\"ab\"`, generated `\"ba\"` must yield 1.\n- **Absent characters:** Appending a character absent from `S` leaves the mask unchanged.\n- **\\(M<N\\):** All answers for \\(k>M\\) must be zero.\n- **Consistency check:** The sum of all answers modulo `MOD` must equal `pow(26, M, MOD)`.",
+      "words": 426,
+      "chars": 2774,
+      "wall_s": 18.18
+    },
+    "lcb_hard_arc193_b": {
+      "text": "## Why the attempt failed\n\nThe immediate crash comes from the initialization:\n\n```python\ncur = {((0, 0), (0, 0, 0)): 1}\n```\n\nHere, `mask` is the tuple `(0, 0)`, so `mask & 1` raises a `TypeError`.\n\nThere are additional fundamental problems:\n\n- `T1[(lo, hi)]` indexes a list with a tuple.\n- The loop variable `key` shadows the precomputed lookup table.\n- `mask` never changes during transitions.\n- The DP lacks a valid invariant for counting distinct in-degree sequences.\n\nFixing the runtime errors alone will not produce a correct solution.\n\n## Correct algorithm \u2014 subset DP\n\nThe hub's in-degree is uniquely determined by the rim's in-degrees, since their total equals the number of edges. Therefore, count distinct feasible rim in-degree sequences.\n\nDefine:\n\n- \\(x_i=1\\) if the rim edge is directed from \\(i\\) to \\((i+1)\\bmod N\\), otherwise \\(0\\).\n- \\(y_i=1\\) if the spoke is directed toward vertex \\(i\\), otherwise \\(0\\). Thus \\(0\\le y_i\\le s_i\\).\n\nThen\n\n\\[\nd_i=1+x_{i-1}-x_i+y_i.\n\\]\n\nThe challenge is that multiple orientations can generate the same sequence.\n\n### DP state\n\nFor each distinct prefix of in-degrees, maintain the **set of all feasible pairs**\n\n\\[\n(a,b)=(x_{N-1},x_{i-1}).\n\\]\n\nThere are four possible pairs, so represent their set using a 4-bit mask, with bit \\(2a+b\\).\n\nLet `dp[mask]` count distinct prefixes having exactly that feasible set.\n\nInitially, both directions of the closing edge are possible:\n\n```text\ndp[9] = 1    # {(0,0), (1,1)}\n```\n\n### Transitions\n\nFor each vertex \\(i\\), each nonempty mask, and each candidate in-degree \\(d\\in\\{0,\\ldots,2+s_i\\}\\):\n\n1. Start with an empty destination mask.\n2. For every feasible pair \\((a,b)\\) in the current mask, try \\(c=x_i\\in\\{0,1\\}\\).\n3. Compute\n   \\[\n   y=d-1-b+c.\n   \\]\n4. If \\(0\\le y\\le s_i\\), insert \\((a,c)\\) into the destination mask.\n5. If the destination mask is nonempty, add `dp[mask]` to its next-layer count modulo \\(998244353\\).\n\n**Crucially, union all feasible transitions for the same candidate \\(d\\) before adding the count once.** This prevents duplicate orientations from being counted separately.\n\nPrecompute destination masks for both possible characters, all 16 masks, and all candidate degrees.\n\n### Cycle closure\n\nAfter processing all \\(N\\) vertices, the last chosen direction must equal the initial closing-edge direction.\n\nAccept every mask containing \\((0,0)\\) or \\((1,1)\\):\n\n```text\nanswer = sum(dp[m] for m if m & 9) modulo MOD\n```\n\nCount each accepted mask once, even if both diagonal pairs are present.\n\n## Complexity\n\n- **Time:** \\(O(N)\\), with at most 16 states and four candidate degrees per vertex.\n- **Auxiliary space:** \\(O(1)\\), using two rolling arrays and precomputed transitions.\n\n## Edge cases\n\n- **All zeros:** The answer is \\(2^N-1\\), because the two consistently directed cycles produce the same sequence.\n- **Exactly one spoke:** The answer is \\(2(2^N-1)\\), giving `14` for sample 1.\n- **All ones:** Allow degree 3 at every rim vertex.\n- **Multiple feasible closing directions:** Count the sequence only once.\n- **\\(N=10^6\\):** Precompute transitions and avoid per-iteration set construction.",
+      "words": 469,
+      "chars": 3111,
+      "wall_s": 21.48
+    },
+    "lcb_hard_abc397_e": {
+      "text": "## Why the attempt failed\n\nThere are **two independent correctness bugs** causing false positives.\n\n### 1. Broken adjacency list indexing\n\nThe code initializes `head` with zeros and uses `while ei:`, meaning index `0` represents the end of an adjacency list. However, the first edge is also stored at index `0`.\n\nConsequently, the first directed edge is invisible during traversal. In Sample 2, the edge `1 \u2192 2` is skipped, so BFS visits only vertex `1`. The remaining entries in `order` stay zero, and the algorithm incorrectly prints `Yes`.\n\n**Fix:** Start `e = 1`, or consistently use `-1` as the sentinel.\n\n### 2. Incorrect subtree DP\n\nEven after fixing adjacency indexing, the DP remains incorrect.\n\n- Leaves set `cnt[v] = 1` but never propagate that value to their parent.\n- Since every count starts at zero, no positive count ever reaches a parent.\n- The algorithm also fails to enforce that each vertex has at most two neighbors within its selected path.\n- It never verifies that the root is completely covered.\n\nThus, fixing BFS alone will still produce `Yes` for impossible instances.\n\n## Correct algorithm \u2014 bottom-up tree DP\n\nRoot the tree at vertex `1` and process vertices in reverse BFS order.\n\nDefine `dp[v]` as:\n\n- `0` if the entire subtree is partitioned into complete paths.\n- A positive integer `s` if exactly one unfinished path of `s` vertices remains, with `v` as an endpoint that must connect to its parent.\n\nFor each vertex, collect the **nonzero** DP values of its children into `parts`.\n\nLet `s = 1 + sum(parts)`, counting the current vertex.\n\nApply these transitions:\n\n| Condition | Action |\n|---|---|\n| `len(parts) > 2` | Reject |\n| `s > K` | Reject |\n| `s == K` | Set `dp[v] = 0` |\n| `s < K` and `len(parts) == 2` | Reject |\n| Otherwise | Set `dp[v] = s` |\n\nFinally, print `Yes` exactly when `dp[1] == 0` and no rejection occurred.\n\n### Why this works\n\nEach subtree has only one edge connecting it to the rest of the tree. Therefore, at most one unfinished path can leave it.\n\nIf two unfinished child paths meet at `v`, both available path edges at `v` are consumed. Their combined path must contain exactly `K` vertices because it cannot extend upward.\n\nIn Sample 2, vertex `3` receives unfinished paths from leaves `4` and `6`. Their combined size is `1 + 1 + 1 = 3`, exceeding `K = 2`, so the algorithm correctly rejects.\n\n## Complexity\n\nLet \\(M=NK\\).\n\n- **Time:** \\(O(M)\\), since every edge is examined a constant number of times.\n- **Space:** \\(O(M)\\) for adjacency, traversal order, parents, and DP.\n\n## Edge cases\n\n- `K = 1`: Always `Yes`.\n- `N = 1`: Valid exactly when the tree itself is a simple path.\n- High-degree vertices are allowed if enough child subtrees are already complete.\n- Use iterative traversal to avoid Python recursion-depth failures on chains of up to \\(2\\times10^5\\) vertices.",
+      "words": 495,
+      "chars": 2834,
+      "wall_s": 17.7
+    },
+    "lcb_hard_abc397_g": {
+      "text": "## Why the attempt fails\n\nThe bug is in the first BFS inside `feasible(D)`.\n\nFor every `D >= 1`, the BFS starts at vertex 1 and follows **every edge without restriction**. Newly discovered vertices are immediately enqueued and expanded, so the first iteration computes the entire reachability closure.\n\nSince vertex N is guaranteed reachable, this condition always triggers:\n\n```python\nif cur[N - 1]:\n    return False\n```\n\nConsequently, every positive distance is rejected, explaining the output `0` instead of `1`. The matching logic is never reached.\n\nThe deeper issue is that reachability depends on which edges receive weight 1. The proposed greedy layering cannot determine this independently.\n\n## Correct algorithm \u2014 binary search and minimum cut\n\nBinary-search the maximum achievable distance `D` over `[0, min(K, N-1)]`.\n\nFor each candidate `D`, compute the **minimum number of edges that must receive weight 1** to achieve distance at least `D`.\n\n### 1. Reformulate using vertex labels\n\nAssign each vertex an integer label \\(d_v\\in[0,D]\\), with\n\n- \\(d_1=0\\)\n- \\(d_N=D\\)\n\nFor every directed edge \\(u\\to v\\), require\n\n\\[\nd_v\\le d_u+1.\n\\]\n\nIf \\(d_v=d_u+1\\), the edge must cost 1. Otherwise, it can cost 0.\n\nMinimize\n\n\\[\n\\sum_{(u,v)\\in E}\\max(0,d_v-d_u).\n\\]\n\nThis formulation is exact. Any valid weighting induces labels given by shortest distances capped at \\(D\\), assigning unreachable vertices \\(D\\). Conversely, summing the edge inequalities along any path guarantees cost at least \\(D\\).\n\n### 2. Construct a minimum-cut network\n\nCreate nodes \\(X(v,i)\\) for every vertex and \\(1\\le i\\le D\\).\n\nA node belongs to the source side exactly when \\(d_v\\ge i\\).\n\nUse capacity `INF = M + 1`.\n\nAdd these directed arcs:\n\n| Arc | Capacity | Purpose |\n|---|---:|---|\n| \\(S\\to X(N,i)\\) | INF | Force \\(d_N=D\\) |\n| \\(X(1,i)\\to T\\) | INF | Force \\(d_1=0\\) |\n| \\(X(v,i+1)\\to X(v,i)\\) | INF | Enforce consistent labels |\n| \\(X(v,i+1)\\to X(u,i)\\) for each original \\(u\\to v\\) | INF | Enforce \\(d_v\\le d_u+1\\) |\n| \\(X(v,i)\\to X(u,i)\\) for each original \\(u\\to v\\) | 1 | Charge for label increases |\n\nUse all valid layer indices for each arc.\n\nThe unit-capacity arcs contribute exactly \\(\\max(0,d_v-d_u)\\) per original edge.\n\n### 3. Check feasibility\n\nCompute maximum flow from \\(S\\) to \\(T\\).\n\n```python\nfeasible(D) = (max_flow <= K)\n```\n\nBy max-flow/min-cut, this gives the required minimum cost. If fewer than K edges are needed, upgrade arbitrary remaining edges. Increasing weights cannot decrease shortest distance.\n\n## Complexity\n\nEach network has \\(O(ND)\\) vertices and \\(O((N+M)D)\\) arcs.\n\nUsing integral augmenting paths and stopping once flow exceeds K:\n\n- **Time:** \\(O(K(N+M)N\\log N)\\) overall.\n- **Space:** \\(O((N+M)N)\\).\n\n## Edge cases\n\n- `D = 0` is always feasible.\n- Preserve parallel edges separately. Sample 3 requires upgrading both edges to achieve distance 1.\n- Cycles and unreachable vertices are handled naturally.\n- When `K = M`, the answer equals the unweighted shortest-path length.",
+      "words": 463,
+      "chars": 2997,
+      "wall_s": 19.51
+    },
+    "lcb_hard_abc393_f": {
+      "text": "## Why the attempt failed\n\nThe Fenwick tree mixes up **subsequence lengths and array positions**, so its queries do not compute the intended LIS recurrence.\n\nSpecifically:\n\n- `update(nl, p)` indexes the tree by length and stores a minimum position.\n- `query(p)` therefore returns a minimum position among lengths up to `p`. The code incorrectly interprets this as the maximum subsequence length ending before position `p`.\n- An empty query returns `INF`, which is clamped to `n - 1`. Consequently, the very first element is assigned length `n` instead of `1`.\n- The final loop counts qualifying Fenwick tree nodes, which represent overlapping or aggregated ranges, rather than finding the maximum feasible length.\n- Equal values are processed immediately, potentially allowing them to extend one another, violating strict increase.\n\nFor Sample 1, the first processed value is `1` at zero-based position `2`. Since the tree is empty, the algorithm assigns it length `5`. The DP state is already invalid before answering any query.\n\n## Exact algorithmic fix\n\nUse **offline queries grouped by prefix endpoint, combined with standard LIS patience sorting**. No Fenwick tree or coordinate compression is necessary.\n\nMaintain a sorted array `tails`, where:\n\n> `tails[k]` is the minimum possible ending value of a strictly increasing subsequence of length `k + 1` in the prefix processed so far.\n\n### 1. Group queries by `R`\n\nStore each query as `(X, original_index)` in a bucket for its prefix endpoint `R`.\n\n### 2. Process the array from left to right\n\nFor each element `a`, update the LIS state:\n\n```python\nj = bisect_left(tails, a)\nif j == len(tails):\n    tails.append(a)\nelse:\n    tails[j] = a\n```\n\nUsing `bisect_left` ensures equal values replace an existing tail instead of extending the subsequence.\n\n### 3. Answer queries at the current endpoint\n\nAfter processing `A[R-1]`, answer every query in bucket `R` using:\n\n```python\nans[idx] = bisect_right(tails, x)\n```\n\nFinally, print answers in original input order.\n\n## Why this works\n\nA strictly increasing subsequence has all elements at most `X` exactly when its last element is at most `X`.\n\nBy the minimum-tail invariant, a valid subsequence of length `L` exists exactly when:\n\n```python\ntails[L - 1] <= X\n```\n\nSince `tails` is strictly increasing, `bisect_right(tails, X)` gives the maximum feasible length.\n\nFor Sample 1:\n\n| R | X | tails | Answer |\n|---|---|---|---|\n| 2 | 5 | `[2, 4]` | 2 |\n| 5 | 2 | `[1, 3]` | 1 |\n| 5 | 3 | `[1, 3]` | 2 |\n\n## Complexity\n\n- **Time:** \\(O((N+Q)\\log N)\\)\n- **Space:** \\(O(N+Q)\\)\n\n## Edge cases\n\n- **Duplicates:** Use `bisect_left` for updates.\n- **Threshold equals a tail:** Use `bisect_right` for queries because the bound is inclusive.\n- **Decreasing or all-equal array:** Every valid query returns `1`.\n- **Multiple queries with identical `R`:** Reuse the same `tails` state.\n- **Large thresholds:** Return the entire prefix LIS length.\n- **Single-element prefix:** The guarantee ensures the answer is `1`.",
+      "words": 484,
+      "chars": 2999,
+      "wall_s": 18.31
+    },
+    "lcb_hard_abc389_g": {
+      "text": "## Why the attempt failed\n\nThe DP does not correctly model BFS distance layers. Several independent counting errors explain the huge overcount.\n\n- **Incorrect initialization.** Vertex 1 must form a fixed singleton layer at distance 0. Initially, exactly \\(N-1\\) vertices remain.\n- **Insufficient state.** Remaining vertices and last-layer parity cannot determine whether exactly \\(N/2\\) vertices have each parity. The previous layer\u2019s size is also essential.\n- **Incorrect edge counting.** `f[x][y] = (2^x-1)^y` counts valid bipartite graphs across **all** edge counts. The code applies that same count to every possible additional edge count `e`.\n- **Incorrect layer sizes.** `f[r][s]` uses the number of remaining vertices instead of the previous BFS layer\u2019s size.\n- **Incorrect internal edges.** Adding `s*(s-1)//2` forces each layer to be a clique. Internal edges should be optional.\n- **Missing label choices.** Selecting \\(s\\) vertices from \\(r\\) remaining vertices requires a factor \\(\\binom rs\\).\n- **Invalid termination.** A final singleton layer is perfectly legal.\n\nThe supplied code is also truncated, but these visible errors already invalidate the recurrence.\n\n## Correct algorithm\n\nUse **BFS-layer DP with generating functions and polynomial interpolation**.\n\nLet \\(h=N/2\\), \\(D=\\binom N2\\), and define\n\n\\[\nF(z)=\\sum_M \\text{answer}[M]z^M.\n\\]\n\nEvaluate \\(F(z)\\) separately at \\(z=0,1,\\ldots,D\\).\n\nFor each evaluation, maintain\n\n\\[\ndp[a][b][k][p],\n\\]\n\nwhere:\n\n- \\(a,b\\) are the numbers of even- and odd-distance vertices already assigned.\n- \\(k\\) is the previous layer\u2019s size.\n- \\(p\\) is its parity.\n\nInitialize \\(dp[1][0][1][0]=1\\).\n\nProcess states in increasing order of \\(a+b\\). Choose a nonempty next layer of size \\(s\\), with parity \\(1-p\\), ensuring neither parity count exceeds \\(h\\).\n\nThe transition multiplier is\n\n\\[\n\\boxed{\n\\binom{N-a-b}{s}\n\\left((1+z)^k-1\\right)^s\n(1+z)^{\\binom s2}\n}\n\\]\n\nThe three factors respectively count:\n\n1. Choices of labeled vertices.\n2. Nonempty neighbor subsets in the preceding layer for every new vertex.\n3. Arbitrary edges within the new layer.\n\nEdges between layers differing by two or more are forbidden because they would shorten BFS distances.\n\nUpdate the appropriate parity count, replace \\(k\\) by \\(s\\), and flip parity. Sum all terminal states with \\(a=b=h\\) to obtain \\(F(z)\\).\n\nEvery connected graph has a unique BFS-layer decomposition, so each valid graph is counted exactly once.\n\nFinally, interpolate the degree-at-most-\\(D\\) polynomial modulo \\(P\\), using Newton forward differences or quadratic-time Lagrange interpolation. Output coefficients \\(N-1\\) through \\(D\\).\n\n## Complexity\n\nPrecompute transition powers for each evaluation.\n\n- **Time:** \\(O(N^6)\\) \u2014 \\(O(N^2)\\) evaluations, each requiring \\(O(N^4)\\) DP work. Interpolation adds \\(O(N^4)\\).\n- **Space:** \\(O(N^3)\\) with reusable DP storage and linear-space interpolation.\n\n## Edge cases\n\n- \\(N=2\\): output `1`.\n- Singleton layers must always be permitted.\n- \\(P>D\\), so all interpolation points are distinct modulo \\(P\\).\n- For \\(N>2\\), the complete graph contributes zero because every vertex except vertex 1 has odd distance.\n\nFor \\(N=4\\), the corrected polynomial is \\(12z^3+9z^4+3z^5\\), producing `12 9 3 0`.",
+      "words": 453,
+      "chars": 3240,
+      "wall_s": 21.33
+    },
+    "lcb_hard_arc193_a": {
+      "text": "## Why the attempt failed\n\nThe code uses global endpoint extrema and minimum weights that do not characterize graph adjacency or shortest paths.\n\n- `Ri < Li` and `rs < ls` are impossible because every input satisfies \\(L_i\\le R_i\\). Consequently, several branches are unreachable.\n- `ls == p or lt == p` does not guarantee that the two intervals are disjoint.\n- `leftmin` and `rightmin` do not ensure that the selected intermediate vertex is adjacent to the required endpoints.\n- The algorithm ignores paths requiring two intermediate vertices.\n\nFor the public test:\n\n| Query | Expected | Got | Reason |\n|---|---:|---:|---|\n| 1 \u2192 4 | 11 | 9 | Adds weight 2 instead of the valid intermediate vertex\u2019s weight 4. |\n| 4 \u2192 3 | 6 | 6 | Correct by coincidence. |\n| 5 \u2192 2 | -1 | 4 | Vertex 5 intersects every interval and is isolated. |\n\n## Correct algorithm\n\n**Every minimum-weight path uses at most three edges.** Exploit this property using prefix and suffix minimum arrays.\n\n### 1. Preprocessing\n\nFor coordinates \\(0\\) through \\(2N+1\\), compute:\n\n\\[\nA[x]=\\min_{R_i\\le x}W_i\n\\]\n\n\\[\nB[x]=\\min_{L_i\\ge x}W_i\n\\]\n\nInitialize both arrays to infinity. Insert each weight at its corresponding endpoint, then compute prefix minima for \\(A\\) and suffix minima for \\(B\\).\n\n### 2. Answer each query\n\nLet \\(C=W_s+W_t\\).\n\n**Direct edge:** If \\(R_s<L_t\\) or \\(R_t<L_s\\), return \\(C\\). Positive weights make this optimal.\n\nOtherwise, the intervals overlap. Evaluate all four possible additional costs:\n\n**One intermediate vertex** disjoint from both endpoints:\n\n- Entirely left: \\(A[\\min(L_s,L_t)-1]\\)\n- Entirely right: \\(B[\\max(R_s,R_t)+1]\\)\n\n**Two intermediate vertices** on opposite sides:\n\n- Left of \\(s\\), right of \\(t\\):\n  \\[\n  A[L_s-1]+B[R_t+1]\n  \\]\n- Right of \\(s\\), left of \\(t\\):\n  \\[\n  B[R_s+1]+A[L_t-1]\n  \\]\n\nTake the minimum of these four costs. Return \\(C+\\text{minimum}\\), or `-1` if all are infinite.\n\n## Why this is sufficient\n\nConsider any path between overlapping endpoints. Its first intermediate vertex lies entirely left or right of \\(s\\), and its last intermediate vertex lies entirely left or right of \\(t\\).\n\n- If they lie on opposite sides, they are necessarily disjoint because \\(s\\) and \\(t\\) overlap. They can therefore connect directly.\n- If they lie on the same side, at least one is disjoint from both endpoints and can serve as the sole intermediate vertex.\n\nRemoving unnecessary vertices never increases cost because all weights are positive.\n\n## Complexity\n\n- Preprocessing: \\(O(N)\\)\n- Each query: \\(O(1)\\)\n- Total: **\\(O(N+Q)\\)**\n- Auxiliary space: \\(O(N)\\)\n\n## Edge cases\n\n- Touching intervals intersect, so use strict inequalities.\n- Nested, identical, and singleton intervals follow the same formulas.\n- Keep sentinel entries \\(A[0]\\) and \\(B[2N+1]\\) infinite.\n- Compare all candidates because two cheap intermediates can beat one expensive intermediate.\n- Use 64-bit integers in fixed-width languages.",
+      "words": 455,
+      "chars": 2921,
+      "wall_s": 18.69
+    },
+    "lcb_hard_abc396_g": {
+      "text": "## Why the attempt failed\n\nThe **XOR convolution approach is correct**. The bug is in the population count (popcount) computation.\n\n```python\nt, sh = np.divmod(t, 2)\npc += t & 1\n```\n\n`np.divmod` returns the quotient and remainder. The code counts the lowest bit of the **quotient**, discarding the original lowest bit before counting it.\n\nConsequently, it computes:\n\n\\[\npc[x]=\\operatorname{popcount}(x \\gg 1)\n\\]\n\ninstead of \\(\\operatorname{popcount}(x)\\).\n\nFor sample 1, the row masks are `1`, `2`, and `3`. With column flip mask `2`, the resulting masks are `3`, `0`, and `1`.\n\n| Mask | Correct popcount | Buggy popcount |\n|---|---:|---:|\n| `011` | 2 | 1 |\n| `000` | 0 | 0 |\n| `001` | 1 | 0 |\n\nThe buggy total is `1`, explaining the public test failure. The correct total after optimal row flips is `2`.\n\n## Exact fix\n\nReplace the entire popcount loop with:\n\n```python\nt = idx.copy()\nfor _ in range(W):\n    pc += t & 1\n    t >>= 1\n```\n\nAlternatively, accumulate the remainder `sh` from `np.divmod` instead of `t & 1`, using exactly `W` iterations.\n\nNo changes to the FWHT implementation are necessary.\n\n## Algorithm and correctness\n\n1. Encode each row as a \\(W\\)-bit integer and build its frequency array `cnt`.\n2. Let \\(c\\) represent the set of flipped columns. A row with mask \\(r\\) becomes \\(r\\oplus c\\).\n3. Each row can independently be flipped or left unchanged. Its minimum contribution is therefore\n\n\\[\ng(x)=\\min(\\operatorname{popcount}(x),W-\\operatorname{popcount}(x)).\n\\]\n\n4. The total minimum cost for column mask \\(c\\) is\n\n\\[\nS[c]=\\sum_r cnt[r]\\,g(r\\oplus c).\n\\]\n\nThis is an XOR convolution. Compute all costs simultaneously using the Fast Walsh\u2013Hadamard Transform:\n\n\\[\nS=\\frac{\\operatorname{FWHT}\n(\\operatorname{FWHT}(cnt)\\cdot\\operatorname{FWHT}(g))}{2^W}.\n\\]\n\n5. Return the minimum entry of \\(S\\).\n\nEvery operation is its own inverse, and all flips commute, so enumerating column masks and independently optimizing rows covers every possible outcome.\n\n## Complexity\n\n- **Time:** \\(O(HW+W2^W)\\).\n- **Auxiliary space:** \\(O(2^W+H)\\), excluding stored input.\n- Signed `int64` is sufficient for the transform intermediates under the given constraints.\n\n## Edge cases\n\n- **\\(W=1\\):** Answer is always zero.\n- **\\(H=1\\):** Answer is always zero.\n- **Uniform rows:** All-zero and all-one rows can each be reduced to zero by row flips.\n- **Even \\(W\\):** Exactly \\(W/2\\) ones gives equal cost with either row choice.\n- **Repeated rows:** Their frequencies must be preserved through `cnt`.\n- **Least significant bit:** Include masks differing only in bit zero in regression tests. These directly expose the original bug.",
+      "words": 404,
+      "chars": 2625,
+      "wall_s": 17.59
+    },
+    "lcb_hard_arc195_d": {
+      "text": "## 1. Why the attempt failed\n\nThere are two independent bugs.\n\n**Incorrect value compression.** On the first occurrence of a value, `seen[v]` is updated, but `s` remains zero. Consequently, `comp[i] = s - 1` assigns `-1` to every first occurrence.\n\nSince `prev` is also initialized to `-1`, the initial elements are skipped during run construction. This explains why the all-distinct second sample produces `0`.\n\nFix this by assigning `comp[i] = seen[v] - 1`, or simply use the original values because they already lie in `[1, N]`.\n\n**Fundamentally incorrect DP.** After run compression, adjacent runs necessarily have different values. Therefore,\n\n```python\nvals[j] == vals[j + 1]\n```\n\ncan never be true. Moreover, even if it were true, the transition costs two operations, exactly the same as deleting two runs separately.\n\nThe algorithm effectively counts incorrectly constructed runs. Fixing compression alone would produce `4, 4, 11`, still incorrect.\n\n## 2. Correct algorithm\n\nThe key observation is that **there exists an optimal solution where every element participates in at most one swap**, as established in the [official editorial](https://atcoder.jp/contests/arc195/editorial/12528).\n\nFirst, postpone all deletions until after all swaps. This is possible because deleting a prefix merely shifts subsequent swap indices.\n\nThe resulting cost is\n\n\\[\n\\text{number of swaps}+1+\n\\sum_{i=2}^{N}[B_i\\ne B_{i-1}],\n\\]\n\nwhere \\(B\\) is the sequence after swapping.\n\nTo see why disjoint swaps suffice, choose an optimal solution minimizing the number of swaps. If an element participates in at least two swaps, remove all swaps involving that element, preserving the relative order of the others. Reinserting it at its original position increases the run count by at most two, while saving at least two swaps. This contradicts minimality.\n\n## 3. Exact DP transitions\n\nUse the **original uncompressed array**, with 1-based indexing.\n\nDefine \\(dp[i][s]\\) as the minimum cost for the first \\(i\\) elements, including swaps and resulting runs.\n\n- \\(s=0\\) means element \\(i\\) remains unswapped.\n- \\(s=1\\) means elements \\(i-1,i\\) were swapped.\n\nInitialize \\(dp[0][0]=0\\), with all other states infinite. Use a sentinel \\(A_0=0\\).\n\nFor each reachable state, let\n\n\\[\nx=\\begin{cases}\nA_i & s=0,\\\\\nA_{i-1} & s=1.\n\\end{cases}\n\\]\n\nLet \\(c=dp[i][s]\\). Apply minimum updates.\n\n**Append one unchanged element** if \\(i+1\\le N\\).\n\n\\[\ndp[i+1][0]\\gets\\min(dp[i+1][0],\nc+[x\\ne A_{i+1}]).\n\\]\n\n**Append a swapped pair** if \\(i+2\\le N\\).\n\n\\[\n\\begin{aligned}\ndp[i+2][1]\\gets\\min(&dp[i+2][1],\\\\\n&c+1+[x\\ne A_{i+2}]\\\\\n&+[A_{i+2}\\ne A_{i+1}]).\n\\end{aligned}\n\\]\n\nThe extra \\(1\\) pays for the swap. Each inequality charges for starting a new run.\n\nReturn \\(\\min(dp[N][0],dp[N][1])\\).\n\n## 4. Complexity and edge cases\n\n- **Time:** \\(O(N)\\) per case, \\(O(\\sum N)\\) overall.\n- **Space:** \\(O(N)\\), reducible to \\(O(1)\\) auxiliary DP space.\n- All equal \u2192 `1`.\n- All distinct \u2192 `N`.\n- Equal adjacent elements never benefit from swapping.\n- The sentinel ensures the first run costs exactly one.\n- Alternating sequences allow multiple disjoint beneficial swaps.\n\nThe corrected DP produces **`3, 4, 8`** for the public sample.",
+      "words": 462,
+      "chars": 3190,
+      "wall_s": 37.4
+    },
+    "lcb_hard_3762": {
+      "text": "## Why the attempt failed\n\nThe binary search idea is correct, but `min_moves(X)` incorrectly models the relationship between visits and edge traversals.\n\nFor `points = [2,4]`, `m = 3`, consider `X = 6`:\n\n- Required visits are `[3,2]`.\n- The only possible three-move walk is `-1 \u2192 0 \u2192 1 \u2192 0`.\n- Actual visits are `[2,1]`, yielding scores `[4,4]`.\n\nReaching `6` requires **five moves**, so returning `6` is impossible.\n\nThe underlying mistakes are:\n\n- `need[i]` is a **lower bound** on visits, not an exact equality.\n- Edge traversal parity does not determine the parity of required visits.\n- The recurrence `cur = need[i] - prev` does not correctly account for movement costs.\n- The reciprocal-prefix heuristic has no valid optimality justification.\n\nThe supplied code is truncated, so the precise branch accepting `6` cannot be identified, but the feasibility model itself is incorrect.\n\n## Exact algorithmic fix\n\nUse **binary search on the answer with a greedy feasibility check**.\n\nFor a candidate minimum score `X`, each index requires:\n\n\\[\nr_i=\\left\\lceil\\frac{X}{points[i]}\\right\\rceil\n\\]\n\nProcess indices from left to right, tracking:\n\n- `moves` \u2014 total moves used.\n- `carry` \u2014 visits already made to the current index while bouncing from the previous index.\n\nInitially, both are zero.\n\n### Feasibility pseudocode\n\n```text\nfor each index i:\n    required = (X + points[i] - 1) // points[i]\n    remaining = required - carry\n\n    if remaining > 0:\n        moves += 2 * remaining - 1\n        carry = remaining - 1\n    else:\n        if i is not the last index:\n            moves += 1\n        carry = 0\n\n    if moves > m:\n        return false\n\nreturn true\n```\n\n### Why this works\n\nWhen `remaining = k > 0`:\n\n- Moving onto index `i` costs one move.\n- Each additional visit requires two moves, leaving and returning.\n- Therefore, the minimum cost is `1 + 2(k-1) = 2k-1`.\n- Bounce through `i+1` whenever possible, contributing `k-1` visits toward its requirement.\n\nAt the last index, bounce through `i-1` instead.\n\nIf the current requirement is already satisfied, spend one move advancing through it, unless it is the last index, where you can stop immediately.\n\nThis greedy strategy minimizes necessary movement while making every useful bounce contribute toward the next requirement.\n\n## Public test walkthrough\n\n| Target | Required visits | Minimum moves | Feasible |\n|---|---|---:|---|\n| 4 | `[2,1]` | 3 | Yes |\n| 5 | `[3,2]` | 5 | No |\n| 6 | `[3,2]` | 5 | No |\n\nThus the maximum feasible target is **4**.\n\n## Binary search and complexity\n\nSearch the inclusive range `[0, m * min(points)]`, using an upper midpoint to find the largest feasible target.\n\n- **Time:** \\(O(n\\log(m\\cdot\\min(points)))\\)\n- **Extra space:** \\(O(1)\\)\n\n## Edge cases\n\n- `m < n` \u2192 return `0`, since some index remains unvisited.\n- `X = 0` \u2192 always feasible.\n- Already-satisfied last index \u2192 do not charge an unnecessary move.\n- `n = 2` \u2192 the same greedy logic works.\n- Use integer ceiling division and 64-bit arithmetic in fixed-width languages.",
+      "words": 497,
+      "chars": 3019,
+      "wall_s": 19.9
+    },
+    "lcb_hard_abc390_g": {
+      "text": "## 1. Why the public test failed\n\nThe combinatorial reasoning is correct. The immediate bug is in the **Kronecker substitution decoding**:\n\n```python\npb[i * B // 8:(i * B + 7) // 8]\n```\n\nWith `B = 64`, both slice boundaries equal `8*i`. Every slice is empty, so `int.from_bytes()` returns zero. Consequently, every coefficient of `g` becomes zero, and the final answer is always zero.\n\nThe correct slice is:\n\n```python\npb[i * (B // 8):(i + 1) * (B // 8)]\n```\n\nThere are two additional problems:\n\n- **Coefficient overflow:** 64 bits cannot accommodate convolution coefficients as large as \\((N+1)(MOD-1)^2\\). Use at least 78 bits, rounded up to 80 bits for byte alignment.\n- **Performance:** Repeatedly shifting growing Python integers incurs quadratic packing time.\n\nFixing the slice alone will pass the first sample but does not guarantee acceptance.\n\n## 2. Recommended algorithmic fix\n\nAvoid big-integer multiplication entirely by computing the generating polynomial through its logarithmic derivative.\n\nKeep the existing digit-length groups, with weights \\(W_d=10^d\\), counts \\(c_d\\), and sums \\(s_d\\).\n\nDefine\n\n\\[\nG(x)=\\prod_d(1+W_dx)^{c_d}.\n\\]\n\nFor each group, define\n\n\\[\nH_d(x)=\\frac{G(x)}{1+W_dx}.\n\\]\n\nThe coefficient \\(H_{d,t}\\) represents the sum of positional multipliers over all ways to choose exactly \\(t\\) numbers following a fixed number in group \\(d\\).\n\nEach such choice contributes \\(t!(N-1-t)!\\) arrangements. Therefore, the existing final summation is correct.\n\n### Compute coefficients efficiently\n\nDifferentiate \\(G\\):\n\n\\[\nG'(x)=\\sum_d c_dW_dH_d(x).\n\\]\n\nAlso, from \\(G(x)=(1+W_dx)H_d(x)\\),\n\n\\[\nH_{d,t}=G_t-W_dH_{d,t-1}.\n\\]\n\nCombining these identities gives\n\n\\[\nG_{t+1}=(t+1)^{-1}\\sum_d c_dW_dH_{d,t}.\n\\]\n\nInitialize \\(G_0=1\\) and \\(H_{d,-1}=0\\).\n\nFor each \\(t=0,\\ldots,N-1\\):\n\n1. Update every group's \\(H_{d,t}\\) using the recurrence.\n2. Accumulate the answer:\n\n\\[\nans\\mathrel{+}=t!(N-1-t)!\\sum_d s_dH_{d,t}.\n\\]\n\n3. Compute \\(G_{t+1}\\) using the derivative recurrence.\n\nPerform all operations modulo \\(998244353\\). Precompute modular inverses in linear time using\n\n```python\ninv[1] = 1\ninv[i] = MOD - (MOD // i) * inv[MOD % i] % MOD\n```\n\nOnly the previous coefficient of each \\(H_d\\) needs to be stored.\n\n## 3. Complexity\n\nLet \\(D\\) be the number of digit-length groups, at most six.\n\n- **Time:** \\(O(ND)=O(N\\log N)\\), effectively linear under these constraints.\n- **Space:** \\(O(N+D)\\) for factorials, inverses, and group states.\n\n## 4. Edge cases\n\n- **\\(N=1\\):** Answer is \\(1\\), using \\(0!=1\\).\n- **\\(N=3\\):** \\(H(x)=(1+10x)^2\\), giving \\(6(2+20+200)=1332\\).\n- **Powers of ten:** Include the new digit-length group even when its count is one.\n- **Maximum \\(N\\):** All required modular inverses exist because \\(N<MOD\\).\n- **Negative recurrence values:** Reduce modulo `MOD` after subtraction.",
+      "words": 394,
+      "chars": 2815,
+      "wall_s": 20.17
+    },
+    "lcb_hard_3687": "## Algorithm \u2014 DFS with a sliding window and backtracking\n\n**Key insight:** Every downward path ending at a node is a contiguous suffix of the current root-to-node path. This reduces the problem to maintaining the longest suffix containing distinct values during DFS, analogous to the longest substring without repeating characters.\n\nBecause every edge weight is strictly positive, the earliest valid starting node always produces the maximum weighted length for a fixed endpoint.\n\n### 1. Data structures\n\nBuild a bidirectional weighted adjacency list. During DFS, maintain the following state.\n\n- `last[value]` \u2014 the most recent depth at which `value` occurs on the current DFS path, initially `-1`.\n- `dist[d]` \u2014 the cumulative weighted distance from the root to the node at depth `d` on the current path.\n- `left` \u2014 the earliest valid starting depth of the distinct-value suffix.\n- `bestLen`, `bestCount` \u2014 the global answer, initialized to `0, 1`.\n\nSince `nums[i] \u2264 50000`, a fixed-size array of 50001 entries works for `last`.\n\n### 2. Exact invariant and recurrence\n\nLet the current root-to-node path be \\(v_0,v_1,\\ldots,v_d\\).\n\nAfter processing \\(v_d\\), maintain the invariant\n\n\\[\nL_d=\\min\\{l\\mid \\mathrm{nums}[v_l],\\ldots,\\mathrm{nums}[v_d]\n\\text{ are pairwise distinct}\\}.\n\\]\n\nWhen entering node \\(u=v_d\\), save its value's previous occurrence\n\n\\[\np=\\mathrm{last}[\\mathrm{nums}[u]].\n\\]\n\nUpdate the window using\n\n\\[\n\\boxed{L_d=\\max(L_{d-1},p+1)}\n\\]\n\nwith \\(L_{-1}=0\\). Then set `last[nums[u]] = d`.\n\nThe previous window already contains distinct values. The incoming value is the only possible new conflict, so excluding its previous occurrence is sufficient. Taking the maximum prevents the window from moving backward and reintroducing older conflicts.\n\n### 3. Evaluate the candidate\n\nFor a child reached through an edge of weight \\(w\\), maintain\n\n\\[\nD_d=D_{d-1}+w,\\qquad D_0=0.\n\\]\n\nThe optimal special path ending at the current node has\n\n\\[\n\\text{length}=D_d-D_{L_d},\n\\qquad\n\\text{count}=d-L_d+1.\n\\]\n\nReplace the global answer whenever the candidate has greater length, or equal length with fewer nodes.\n\nStrictly positive weights guarantee that every later valid starting depth produces a strictly shorter path. Consequently, evaluating one candidate per endpoint is sufficient.\n\n### 4. Backtracking and Python implementation\n\nUse an **iterative DFS with explicit enter and exit events** to avoid recursion-depth failures on a chain of 50,000 nodes.\n\nOn entry, save `p`, update the state, evaluate the candidate, and schedule an exit event followed by child entries. Pass the updated `left` independently to each child.\n\nOn exit, restore `last[nums[u]] = p` and pop the current cumulative distance. This prevents sibling subtrees from contaminating each other's state.\n\n### 5. Complexity\n\n- **Time:** \\(O(n+U)\\), where \\(U=50001\\) accounts for array initialization. Each node is entered and exited exactly once.\n- **Space:** \\(O(n+U)\\), including adjacency lists, DFS stack, distances, and occurrence tracking.\n\n### 6. Critical edge cases\n\n- **All values identical:** Return `[0, 1]`.\n- **All values distinct:** The window remains rooted at depth zero.\n- **Previous occurrence before `left`:** Never decrease `left`.\n- **Equal weighted lengths:** Prefer fewer nodes.\n- **Repeated values across sibling branches:** Restore previous occurrences exactly.\n- **Single-node window:** Length is zero, but node count is one.",
+    "lcb_hard_abc400_e": "## Algorithm: Prime factor sieve + prefix maximum\n\n### 1. Mathematical invariant\n\nBy the fundamental theorem of arithmetic, a 400 number has the exact form\n\n\\[\nN=p^{2a}q^{2b}=(p^aq^b)^2,\n\\]\n\nwhere \\(p,q\\) are distinct primes and \\(a,b\\ge 1\\).\n\nLet \\(\\omega(x)\\) denote the number of **distinct prime factors** of \\(x\\). The key equivalence is\n\n\\[\n\\boxed{N\\text{ is a 400 number}\\iff N=x^2\n\\text{ for some }x\\text{ with }\\omega(x)=2.}\n\\]\n\nSince \\(A\\le 10^{12}\\), every candidate square root satisfies \\(x\\le 10^6\\). This reduces the preprocessing domain from one trillion integers to one million.\n\nFor each query, the desired answer is therefore\n\n\\[\n\\left(\\max\\{x\\le\\lfloor\\sqrt A\\rfloor:\\omega(x)=2\\}\\right)^2.\n\\]\n\n### 2. Data structure and sieve\n\nSet \\(M=10^6\\). Allocate a zero-initialized `bytearray` named `cnt` of length \\(M+1\\).\n\nProcess integers \\(p=2,\\ldots,M\\) in increasing order.\n\n- If `cnt[p] != 0`, skip it because it is composite.\n- Otherwise, \\(p\\) is prime. Increment `cnt[j]` for every multiple \\(j=p,2p,3p,\\ldots\\le M\\).\n\n**Sieve invariant:** After processing all primes up to \\(p\\), `cnt[x]` equals the number of distinct processed primes dividing \\(x\\).\n\nEach prime contributes exactly once to every multiple, regardless of its exponent. Consequently, after preprocessing,\n\n\\[\n\\text{cnt}[x]=\\omega(x).\n\\]\n\n### 3. Prefix maximum recurrence\n\nConstruct an integer array `best` of length \\(M+1\\), where `best[i]` stores the largest valid square root at most \\(i\\).\n\nInitialize \\(\\text{best}[0]=0\\), then apply\n\n\\[\n\\text{best}[i]=\n\\begin{cases}\ni & \\text{if }\\text{cnt}[i]=2,\\\\\n\\text{best}[i-1] & \\text{otherwise}.\n\\end{cases}\n\\]\n\nThis maintains the invariant that `best[i]` is the maximum qualifying integer in \\([1,i]\\), using zero as a sentinel when none exists.\n\n### 4. Query processing\n\nFor each query \\(A\\), compute \\(r=\\texttt{math.isqrt}(A)\\) and return\n\n\\[\n\\boxed{\\text{best}[r]^2}.\n\\]\n\nSquaring is strictly increasing over positive integers, so maximizing the qualifying root also maximizes the resulting 400 number.\n\n### 5. Complexity\n\n| Operation | Complexity |\n|---|---|\n| Distinct prime factor sieve | \\(O(M\\log\\log M)\\) |\n| Prefix maximum construction | \\(O(M)\\) |\n| Each query | \\(O(1)\\) |\n| Total time | \\(O(M\\log\\log M+Q)\\) |\n| Auxiliary space | \\(O(M)\\) |\n\n### 6. Critical boundary cases\n\n- **Minimum input:** \\(A=36\\) gives \\(6^2=36\\), since \\(6=2\\cdot3\\).\n- **Repeated factors:** \\(20=2^2\\cdot5\\) qualifies, producing \\(400\\).\n- **Prime powers:** \\(16=2^4\\) fails because it has only one distinct prime factor.\n- **Sieve starting point:** Start marking at \\(p\\), not \\(p^2\\), to count every prime divisor correctly.\n- **Upper endpoint:** Include \\(10^6\\) in both arrays and loops. Its square \\(10^{12}\\) qualifies.\n- **Precision:** Use `math.isqrt` for exact integer square roots, especially near perfect-square boundaries.",
+    "lcb_hard_3696": "## Algorithm: Rolling Dynamic Programming on Remainders\n\n### 1. Key observation\n\nThe last digit determines the divisor, so there are only nine possible divisors, \\(1,\\ldots,9\\). Instead of enumerating all \\(O(n^2)\\) substrings, maintain the remainder distribution of all substrings ending at the current position for each possible divisor.\n\nThe fundamental mathematical property is that appending a digit \\(x\\) to an integer \\(v\\) produces \\(10v+x\\). Therefore,\n\n\\[\n(10v+x)\\bmod d\n=\n(10(v\\bmod d)+x)\\bmod d.\n\\]\n\nConsequently, knowing the previous remainder is sufficient to compute the new remainder, regardless of substring length.\n\n### 2. State and exact invariant\n\nMaintain a two-dimensional array `dp`, where row `dp[d]` contains exactly \\(d\\) integer counters.\n\nAfter processing position \\(i\\), the invariant is\n\n\\[\ndp[d][r]\n=\n\\left|\\left\\{\nj:0\\le j\\le i,\\;\n\\operatorname{val}(s[j:i+1])\\bmod d=r\n\\right\\}\\right|.\n\\]\n\nIn other words, `dp[d][r]` counts nonempty substrings ending **exactly at index \\(i\\)** whose numerical value has remainder \\(r\\) modulo \\(d\\).\n\nInitially, all counters are zero. A useful consistency check is that every row sums to \\(i+1\\) after processing index \\(i\\).\n\n### 3. State transition\n\nProcess the string from left to right. For each digit \\(x=\\operatorname{int}(s[i])\\), create a fresh zero-initialized table `new`.\n\nFor every divisor \\(d\\in[1,9]\\), perform two updates.\n\n**Extend existing substrings.** For every remainder \\(r\\in[0,d-1]\\),\n\n\\[\nnew[d][(10r+x)\\bmod d]\\mathrel{+}=dp[d][r].\n\\]\n\n**Start a new substring.** Include the single-digit substring beginning at \\(i\\),\n\n\\[\nnew[d][x\\bmod d]\\mathrel{+}=1.\n\\]\n\nReplace `dp` with `new`. If \\(x\\ne0\\), accumulate\n\n\\[\n\\boxed{ans\\mathrel{+}=dp[x][0]}.\n\\]\n\nEvery substring ending at \\(i\\) is either the singleton digit or a unique extension of a substring ending at \\(i-1\\). These cases are disjoint and exhaustive, proving the invariant inductively. Querying remainder zero under divisor \\(x\\) then counts exactly the valid substrings at this endpoint.\n\n### 4. Complexity\n\nThere are only\n\n\\[\n\\sum_{d=1}^{9}d=45\n\\]\n\nremainder states per position.\n\n- **Time:** \\(O(45n)=O(n)\\).\n- **Auxiliary space:** \\(O(45)=O(1)\\), using two rolling tables.\n\nThis comfortably handles \\(n=10^5\\) in Python 3.\n\n### 5. Critical boundary cases\n\n- **Last digit zero:** Skip answer accumulation, but still update every remainder distribution. Zero-ending substrings may become valid after extension.\n- **Leading zeros:** Count distinct starting positions independently, even when their numerical values coincide.\n- **Single-digit substrings:** Explicitly insert each singleton. Every nonzero singleton is valid.\n- **Remainder collisions:** Use addition, since multiple previous remainders can map to the same new remainder.\n- **In-place updates:** Avoid them because newly generated states could be processed again during the same iteration.\n- **Large answer:** The maximum is \\(n(n+1)/2=5{,}000{,}050{,}000\\). Python integers handle this directly.",
+    "lcb_hard_arc194_b": "## Key insight \u2014 insertion sort is optimal\n\nBecause swapping farther to the right costs more, we should resolve inversions as far left as possible. The optimal strategy is precisely **insertion sort from left to right**.\n\nThe nontrivial part is proving optimality. A potential function provides both the proof and an efficient way to compute the answer without simulating swaps.\n\n## 1. Mathematical invariant\n\nFor any current permutation \\(P\\), define\n\n\\[\nc_i=\\#\\{j<i:P_j>P_i\\}.\n\\]\n\nThis is the number of earlier elements larger than \\(P_i\\).\n\nDefine the potential\n\n\\[\n\\Phi(P)=\\sum_{i=1}^{N}\\sum_{k=i-c_i}^{i-1}k\n=\\sum_{i=1}^{N}\\frac{c_i(2i-c_i-1)}{2}.\n\\]\n\nThe crucial invariant is that **a swap costing \\(i\\) can decrease \\(\\Phi\\) by at most \\(i\\)**.\n\nTo prove this, consider swapping adjacent elements \\(x=P_i>y=P_{i+1}\\). Let \\(a\\) be the number of elements before position \\(i\\) larger than \\(x\\).\n\n- Element \\(y\\) moves left and loses one preceding larger element. Its contribution decreases by exactly \\(i\\).\n- Element \\(x\\) moves right while retaining its \\(a\\) preceding larger elements. Its contribution increases by exactly \\(a\\).\n- Every other element's contribution remains unchanged.\n\nConsequently,\n\n\\[\n\\Phi(P)-\\Phi(P')=i-a\\le i.\n\\]\n\nSwapping an ascending pair reverses this argument and increases the potential.\n\nSince the sorted permutation has potential zero, every sorting sequence costs at least \\(\\Phi(P)\\).\n\n## 2. Why insertion sort attains the bound\n\nProcess positions \\(i=1,\\ldots,N\\), maintaining the invariant that the preceding prefix is sorted.\n\nWhen inserting \\(P_i\\), exactly \\(c_i\\) elements must be crossed. The swaps occur at indices\n\n\\[\ni-1,i-2,\\ldots,i-c_i.\n\\]\n\nTheir total cost is exactly\n\n\\[\n\\frac{c_i(2i-c_i-1)}{2}.\n\\]\n\nEarlier insertions preserve the set of preceding elements, so these counts are computed directly from the original permutation.\n\nThus insertion sort achieves the lower bound, proving that the answer is exactly \\(\\Phi(P)\\).\n\n## 3. Efficient computation \u2014 Fenwick tree\n\nUse a **Fenwick tree (Binary Indexed Tree)** indexed by permutation values, storing frequencies of previously processed elements.\n\nInitialize the tree and answer to zero.\n\nFor each one-based position \\(i\\), with \\(x=P_i\\), perform the following transitions in order.\n\n1. Compute \\(c=(i-1)-\\operatorname{prefixSum}(x)\\).\n2. Accumulate \\(\\displaystyle ans\\leftarrow ans+c(2i-c-1)\\mathbin{//}2\\).\n3. Update \\(\\operatorname{add}(x,1)\\).\n\nThe tree invariant is that before processing position \\(i\\), it contains exactly \\(P_1,\\ldots,P_{i-1}\\).\n\n## 4. Complexity and boundary cases\n\n- **Time:** \\(O(N\\log N)\\).\n- **Space:** \\(O(N)\\).\n- Already sorted permutations give \\(c_i=0\\) everywhere.\n- Reverse-sorted permutations give \\(c_i=i-1\\), yielding the maximum answer \\(\\frac{N(N-1)(N+1)}6\\).\n- Use one-based indices for both swap costs and Fenwick operations.\n- Use Python integer division `//` throughout. The answer can exceed 32-bit range, but Python integers handle it safely.",
+    "lcb_hard_abc397_d": "## 1. Mathematical invariant\n\nSince \\(N>0\\), every valid solution satisfies \\(x>y\\ge1\\). Introduce the positive difference \\(d=x-y\\). Factorizing the difference of cubes gives\n\n\\[\nN=(x-y)(x^2+xy+y^2).\n\\]\n\nSubstituting \\(x=y+d\\),\n\n\\[\nN=d(3y^2+3dy+d^2).\n\\]\n\nThis establishes two essential constraints:\n\n- \\(d\\mid N\\), because the second factor is an integer.\n- \\(d^3<N\\), because \\(y\\ge1\\) makes the remaining terms strictly positive.\n\nTherefore, although \\(N\\) can reach \\(10^{18}\\), there are at most \\(10^6\\) candidate differences to examine.\n\n**The key insight is to enumerate the difference \\(d\\), then recover \\(y\\) algebraically in constant time.**\n\n## 2. State transition and candidate recovery\n\nFor each candidate \\(d\\), immediately skip it if \\(N\\bmod d\\ne0\\). Otherwise, define\n\n\\[\nq=\\frac Nd.\n\\]\n\nThe original equation becomes a quadratic in \\(y\\):\n\n\\[\n3y^2+3dy+d^2-q=0.\n\\]\n\nIts discriminant is\n\n\\[\n\\Delta=(3d)^2-12(d^2-q)\n       =12q-3d^2.\n\\]\n\nApplying the quadratic formula,\n\n\\[\ny=\\frac{-3d+\\sqrt{\\Delta}}6.\n\\]\n\nThe negative root can never produce a positive integer, so only the positive branch matters.\n\nFor each surviving candidate:\n\n1. Compute \\(\\Delta=12q-3d^2\\).\n2. Reject it if \\(\\Delta<0\\).\n3. Compute \\(s=\\operatorname{isqrt}(\\Delta)\\) using Python\u2019s `math.isqrt`.\n4. Reject it unless \\(s^2=\\Delta\\).\n5. Reject it unless \\(s>3d\\) and \\((s-3d)\\bmod6=0\\).\n6. Recover \\(y=(s-3d)//6\\) and \\(x=y+d\\). Print \\(x,y\\) and terminate.\n\nThe enumeration transition is simply \\(d\\leftarrow d+1\\), starting from \\(d=1\\) and continuing while \\(d^3<N\\). If enumeration finishes without success, print `-1`.\n\n## 3. Data structure and correctness\n\nOnly scalar integer variables are required. No arrays, hash tables, factorization algorithms, or dynamic programming are necessary.\n\n**Loop invariant:** Before examining \\(d\\), every smaller positive difference has been conclusively ruled out.\n\nCompleteness follows because every valid solution has a difference within the enumerated range that divides \\(N\\). Soundness follows because the discriminant, divisibility, and positivity checks guarantee an exact positive integer root of the derived quadratic.\n\n## 4. Complexity\n\n- **Time:** \\(O(N^{1/3})\\) under bounded-size integer arithmetic, with at most \\(10^6\\) iterations.\n- **Auxiliary space:** \\(O(1)\\).\n\n## 5. Critical boundary cases\n\n- **\\(N=1\\):** No candidate satisfies the strict cubic bound.\n- **Perfect cubes:** \\(d^3=N\\) would yield \\(y=0\\), which is forbidden. Smaller differences must still be examined.\n- **Large integers:** Avoid floating-point square roots and cube roots entirely. Use `math.isqrt` and the exact loop condition `d*d*d < N`.\n- **Perfect-square discriminants:** A square discriminant alone is insufficient. The numerator must also be positive and divisible by six.",
+    "lcb_hard_3744": "## 1. Mathematical invariant\n\nDefine \\(d(x)\\) as the number of floor-divisions by 4 required to reduce \\(x\\) to zero.\n\n\\[\nd(0)=0,\\qquad d(x)=1+d(\\lfloor x/4\\rfloor)\n\\]\n\nEquivalently, for positive integers,\n\n\\[\nd(x)=\\lfloor\\log_4 x\\rfloor+1.\n\\]\n\nThus, every integer in the inclusive block \\([4^{k-1},4^k-1]\\) requires exactly \\(k\\) divisions.\n\nThe key invariant is the **total remaining work**:\n\n\\[\nS=\\sum_{x=l}^{r}d(x).\n\\]\n\nEach operation decreases \\(S\\) by at most two, and each individual element's remaining work by at most one.\n\n## 2. Minimum operations per query\n\nFor arbitrary remaining workloads, the optimal operation count is\n\n\\[\nT=\\max\\left(\\left\\lceil\\frac S2\\right\\rceil,\\max_x d(x)\\right).\n\\]\n\nBoth terms are necessary lower bounds. They are also sufficient. Imagine \\(T\\) operation slots arranged cyclically. Assign each element's required divisions consecutively across these slots, continuing from where the previous element stopped. Since each workload is at most \\(T\\), no element appears twice in one slot. Since \\(S\\le 2T\\), each slot receives at most two divisions. Any unpaired division can use another array position as its partner, including a zero.\n\nFor this problem, \\(l<r\\) guarantees that both \\(r-1\\) and \\(r\\) exist. Because division depths increase by at most one between consecutive integers,\n\n\\[\nd(r-1)\\ge d(r)-1.\n\\]\n\nConsequently,\n\n\\[\nS\\ge 2d(r)-1\n\\quad\\Longrightarrow\\quad\n\\left\\lceil S/2\\right\\rceil\\ge d(r).\n\\]\n\nTherefore, the exact answer simplifies to\n\n\\[\n\\boxed{T=(S+1)\\mathbin{//}2}.\n\\]\n\n## 3. Prefix aggregation and state transition\n\nDefine the prefix function\n\n\\[\nF(n)=\\sum_{x=1}^{n}d(x).\n\\]\n\nEach integer contributes one unit of work for every power of four it reaches. Reversing the summation gives\n\n\\[\nF(n)=\\sum_{4^j\\le n}(n-4^j+1).\n\\]\n\nCompute this using two scalar variables, an accumulator initialized to zero and a threshold \\(p=1\\).\n\nWhile \\(p\\le n\\), apply the transition\n\n\\[\n\\begin{aligned}\n\\text{accumulator}&\\gets\\text{accumulator}+n-p+1,\\\\\np&\\gets4p.\n\\end{aligned}\n\\]\n\nFor each query, compute \\(S=F(r)-F(l-1)\\), then add \\((S+1)//2\\) to the global answer.\n\n**Data structure:** Constant-size integer state. No array materialization, heap, or prefix table is necessary.\n\n## 4. Complexity\n\nFor \\(Q\\) queries and maximum endpoint \\(R\\):\n\n- **Time:** \\(O(Q\\log_4 R)\\), with at most 15 iterations per prefix evaluation.\n- **Auxiliary space:** \\(O(1)\\).\n\n## 5. Critical boundary cases\n\n- \\(l=1\\) requires \\(F(0)=0\\).\n- Exact powers of four begin a new depth block. Use \\(p\\le n\\).\n- Odd workloads require ceiling division independently for each query, before summing.\n- Two-element ranges remain valid under the simplified formula.\n- Use integer arithmetic throughout to avoid floating-point logarithm errors. Python integers safely accommodate the accumulated answer.",
+    "lcb_hard_arc195_e": "## 1. Convert the sum into an expectation\n\nChoose each parent \\(P_i\\) independently and uniformly from \\([1,i-1]\\). Every valid tree then has probability \\(1/(N-1)!\\).\n\nLet \\(D(u,v)\\) denote the expected distance between vertices \\(u,v\\). The required answer is\n\n\\[\n\\boxed{(N-1)!\\cdot D(u,v)\\pmod{998244353}}.\n\\]\n\nSince \\(N<998244353\\), all denominators appearing below are invertible modulo the prime.\n\n## 2. Derive the key invariant\n\nFor \\(u<v\\), vertex \\(v\\) must first traverse its parent edge to reach \\(u\\). Conditioning on its uniformly chosen parent gives\n\n\\[\nD(u,v)=A_v+\\frac{1}{v-1}\\sum_{k=1}^{v-1}D(u,k).\n\\]\n\nDefine the running row average\n\n\\[\nR_u(t)=\\frac1t\\sum_{k=1}^{t}D(u,k),\\qquad t\\ge u.\n\\]\n\nFor \\(t>u\\), substituting the preceding recurrence yields\n\n\\[\n\\begin{aligned}\nR_u(t)\n&=\\frac{(t-1)R_u(t-1)+D(u,t)}t\\\\\n&=R_u(t-1)+\\frac{A_t}{t}.\n\\end{aligned}\n\\]\n\n**The crucial invariant is that the increment is independent of \\(u\\).**\n\nDefine\n\n\\[\nH_t=\\sum_{i=2}^{t}\\frac{A_i}{i},\n\\qquad B_u=R_u(u).\n\\]\n\nTelescoping immediately gives the constant-time query formula\n\n\\[\n\\boxed{D(u,v)=A_v+B_u+H_{v-1}-H_u}.\n\\]\n\nThe remaining task is computing every \\(B_u\\) efficiently.\n\n## 3. Precompute the diagonal averages\n\nMaintain the scalar\n\n\\[\nS_t=\\sum_{1\\le i<j\\le t}D(i,j),\n\\]\n\nthe total expected distance over unordered pairs in the first \\(t\\) vertices.\n\nWhen inserting vertex \\(t\\), its total expected distance to earlier vertices is\n\n\\[\n\\begin{aligned}\nC_t\n&=\\sum_{i=1}^{t-1}D(i,t)\\\\\n&=(t-1)A_t+\\frac{2S_{t-1}}{t-1}.\n\\end{aligned}\n\\]\n\nThe factor \\(2\\) arises because the double sum counts every unordered pair twice, while self-distances vanish.\n\nInitialize \\(S_1=B_1=H_1=0\\). For each \\(t=2,\\ldots,N\\), perform\n\n\\[\n\\begin{aligned}\nC_t&=(t-1)A_t+2S_{t-1}(t-1)^{-1},\\\\\nB_t&=C_t\\,t^{-1},\\\\\nS_t&=S_{t-1}+C_t,\\\\\nH_t&=H_{t-1}+A_t\\,t^{-1}.\n\\end{aligned}\n\\]\n\nReduce all quantities modulo \\(M=998244353\\).\n\n## 4. Python implementation and complexity\n\nUse ordinary 1-indexed lists for \\(A,B,H\\) and modular inverses. Precompute inverses in linear time using\n\n\\[\n\\operatorname{inv}[1]=1,\\qquad\n\\operatorname{inv}[i]=-(M//i)\\operatorname{inv}[M\\bmod i]\\pmod M.\n\\]\n\nMaintain \\(S\\) and \\((N-1)!\\) as scalars. Each query outputs\n\n\\[\n(N-1)!\\,(A_v+B_u+H_{v-1}-H_u)\\bmod M.\n\\]\n\n- **Time:** \\(O(N+Q)\\).\n- **Auxiliary space:** \\(O(N)\\), processing queries online.\n\n## 5. Critical boundary cases\n\n- \\(u=1\\): both \\(B_1\\) and \\(H_1\\) are zero.\n- \\(v=u+1\\): the prefix difference vanishes.\n- \\(N=2\\): the answer is exactly \\(A_2\\).\n- Compute \\(C_t\\) using the **old** \\(S_{t-1}\\) before updating the scalar.\n- Use modular multiplication by inverses throughout, never floating-point division.",
+    "lcb_hard_arc192_d": "## 1. Key invariant \u2014 independent prime exponents\n\nFix a prime \\(p\\), and define\n\\[\na_i=v_p(A_i),\\qquad h_i=v_p(S_i).\n\\]\n\nAfter reducing \\(S_i/S_{i+1}\\), the exponent of \\(p\\) in the numerator times denominator is exactly \\(|h_i-h_{i+1}|\\). Therefore, the necessary and sufficient conditions for this prime are\n\\[\n|h_{i+1}-h_i|=a_i,\\qquad h_i\\ge0,\\qquad \\min_i h_i=0.\n\\]\n\nThe last condition follows from the global gcd requirement.\n\nEvery choice of signed differences determines exactly one valid exponent sequence by translating its minimum to zero. Different primes are independent, and the score factorizes. Hence the answer is\n\\[\n\\boxed{\\prod_p\\left(\\sum_{\\text{valid }h}p^{\\sum_{i=1}^{N}h_i}\\right)\\bmod 998244353.}\n\\]\n\nOnly primes dividing some \\(A_i\\) need processing.\n\n## 2. DP \u2014 normalize every prefix\n\nThe central trick is to maintain the minimum-zero invariant **after every processed prefix**.\n\nLet \\(D_i[h]\\) be the sum of \\(p^{h_1+\\cdots+h_i}\\) over all valid length-\\(i\\) exponent prefixes whose minimum is zero and whose final exponent is \\(h\\).\n\nInitialize \\(D_1[0]=1\\), with all other states zero.\n\nFor edge \\(i\\), let \\(a=a_i\\). For each current height \\(h\\) with weight \\(w=D_i[h]\\), perform the following transitions into a fresh array.\n\n- **Upward step**\n  \\[\n  D_{i+1}[h+a]\\mathrel{+}=w\\,p^{h+a}.\n  \\]\n\n- **Downward step**, only when \\(a>0\\):\n  - If \\(h\\ge a\\), append the nonnegative exponent \\(h-a\\):\n    \\[\n    D_{i+1}[h-a]\\mathrel{+}=w\\,p^{h-a}.\n    \\]\n  - If \\(h<a\\), the new exponent would be negative. Raise all \\(i\\) previous exponents by \\(a-h\\), making the new exponent zero:\n    \\[\n    D_{i+1}[0]\\mathrel{+}=w\\,p^{i(a-h)}.\n    \\]\n\nThis translation preserves every previous absolute difference. Its score multiplier accounts for all \\(i\\) shifted elements. Each signed path is counted exactly once.\n\nThe contribution of \\(p\\) is \\(\\sum_h D_N[h]\\).\n\n## 3. Data structures and complexity\n\nFactor the inputs using a smallest-prime-factor sieve. Store exponent sequences by prime.\n\nFor each prime, let \\(H_p=\\sum_i a_i\\). Use two rolling Python lists, scanning only heights through the current prefix sum. Precompute modular powers through \\(H_p\\), and compute the exceptional translation multipliers using three-argument `pow`.\n\nSince\n\\[\n\\sum_p H_p\\le (N-1)\\lfloor\\log_2 1000\\rfloor,\n\\]\nthe ordinary DP takes **\\(O(N^2\\log \\max A)\\)** time, with an additional \\(O(N\\log\\max A\\log(N\\log\\max A))\\) upper bound for modular exponentiation. Working DP space is \\(O(\\max_p H_p)\\).\n\n## 4. Critical edge cases\n\n- \\(a=0\\) permits exactly one transition, multiplying by \\(p^h\\).\n- \\(h=a\\) reaches zero without shifting previous elements.\n- All \\(A_i=1\\) gives the empty prime product \\(1\\).\n- Use the **prefix length \\(i\\)** in the translation exponent, and reduce all accumulated weights modulo \\(998244353\\).",
+    "lcb_hard_abc398_g": "## Key observation\n\nA graph without odd cycles is bipartite. Every terminal position is a **connected complete bipartite graph** \\(K_{L,R}\\), because distinct components can always be joined, and any missing edge between opposite colors can be added.\n\nThe total number of remaining moves is therefore \\(LR-M\\). Its parity determines the winner, although players may influence the final partition sizes.\n\nIf \\(N\\) is odd, \\(LR\\) is always even. Consequently, Aoki wins exactly when \\(M\\) is odd.\n\n## State and invariant\n\nFor even \\(N\\), bipartition each connected component using iterative DFS or BFS. Let its color-class sizes be \\(x,y\\). Maintain three counters:\n\n- \\(s\\) \u2014 number of isolated vertices.\n- \\(t\\) \u2014 number of non-singleton components of odd order.\n- \\(b\\) \u2014 number of even-order components where both \\(x,y\\) are odd.\n\nThe exact characterization of a **losing position** for the player to move is\n\n| Condition | Losing precisely when |\n|---|---|\n| \\(t=0\\) | \\(M\\equiv b+s/2\\pmod 2\\) |\n| \\(t=1\\) or \\(t=2\\) | Never |\n| \\(t\\ge3\\) | \\(M\\) is even |\n\nPrint `Takahashi` for a losing position and `Aoki` otherwise.\n\n## Transition and correctness\n\nEvery move increments \\(M\\). An internal edge preserves all component counters. Joining components with partitions \\((x,y)\\) and \\((u,v)\\) produces either\n\n\\[\n(x+u,y+v)\\quad\\text{or}\\quad(x+v,y+u).\n\\]\n\nBoth orientations are available unless both components are isolated vertices.\n\nProve the characterization by backward induction using the standard recurrence\n\n\\[\nW(G)=\\bigvee_{G\\to G'}\\neg W(G').\n\\]\n\n- **\\(t=0\\).** Internal moves, merging two even components, and merging two isolated vertices preserve the parity of \\(b+s/2\\). Joining an isolated vertex to an even component creates \\(t=1\\), a winning successor. Whenever the parity condition fails, a parity-preserving move exists unless terminal, where the condition necessarily holds.\n- **\\(t=1,2\\).** Merge the unique odd non-singleton with an isolated vertex when \\(t=1\\), or merge both odd non-singletons when \\(t=2\\). Since \\(s+t\\) is even, the required isolated vertex exists. Choose the orientation controlling whether the resulting component contributes to \\(b\\), thereby reaching a losing \\(t=0\\) state.\n- **\\(t\\ge3\\).** One move decreases \\(t\\) by at most two. Thus even \\(M\\) can only reach winning states. For odd \\(M\\), absorb an even component into an odd non-singleton if possible. Otherwise, every component has even bipartite capacity \\(xy\\), so odd \\(M\\) guarantees a missing internal edge. Either move preserves \\(t\\) and reaches even \\(M\\).\n\n## Implementation and complexity\n\nUse adjacency lists, a color array initialized to \\(-1\\), and an explicit stack or `deque`. Process every vertex, including isolated ones. Use integer division for \\(s/2\\) only in the \\(t=0\\) case.\n\n**Time:** \\(O(N+M)\\). **Space:** \\(O(N+M)\\).\n\nHandle \\(N=1\\), edgeless graphs, already complete bipartite graphs, and disconnected graphs naturally through the same classification.",
+    "lcb_hard_abc390_f": "## Algorithmic diagnosis \u2014 \\(O(N)\\) using last occurrences\n\n### 1. Mathematical invariant\n\nFor any subarray \\(A[L:R]\\) (inclusive), let \\(S\\) be the set of distinct values appearing in it.\n\nThe minimum number of operations is exactly the **number of maximal consecutive runs of integers in \\(S\\)**. Each run can be erased in one operation, and no operation can span a missing integer.\n\nEvery consecutive run has exactly one starting value \\(x\\), characterized by \\(x\\in S\\) and \\(x-1\\notin S\\). Therefore,\n\n\\[\nf(L,R)=\\sum_{x=1}^{N}\n\\mathbf 1\\{x\\in S,\\;x-1\\notin S\\}.\n\\]\n\nThis identity converts the problem into counting contributions independently for each possible run start.\n\n### 2. Data structure and maintained state\n\nSweep the right endpoint \\(R\\) from \\(1\\) through \\(N\\).\n\nMaintain a Python list `last` of length \\(N+2\\), where\n\n\\[\nlast[x]=\\max\\bigl(\\{i\\le R:A_i=x\\}\\cup\\{0\\}\\bigr).\n\\]\n\nFor a fixed \\(R\\), value \\(x\\) starts a consecutive run in subarray \\([L,R]\\) precisely when\n\n\\[\nlast[x-1]<L\\le last[x].\n\\]\n\nConsequently, the number of valid left endpoints contributing a run starting at \\(x\\) is\n\n\\[\nC_x=\\max(0,last[x]-last[x-1]).\n\\]\n\nMaintain the exact invariant\n\n\\[\n\\boxed{\ncur=\\sum_{L=1}^{R}f(L,R)\n=\\sum_{x=1}^{N}C_x\n}\n\\]\n\nand accumulate `cur` into the final answer after every iteration.\n\n### 3. Constant-time state transition\n\nInitially, all entries of `last`, `cur`, and `ans` are zero.\n\nWhen processing \\(v=A_R\\), only `last[v]` changes. Hence, only two contributions can change, namely \\(C_v\\) and \\(C_{v+1}\\).\n\nLet\n\n\\[\na=last[v-1],\\quad b=last[v],\\quad c=last[v+1].\n\\]\n\nThe old combined contribution is\n\n\\[\n\\max(0,b-a)+\\max(0,c-b).\n\\]\n\nAfter setting `last[v]` to \\(R\\), the new combined contribution is\n\n\\[\n\\max(0,R-a)+\\max(0,c-R)=R-a,\n\\]\n\nbecause every previous occurrence index is strictly smaller than \\(R\\).\n\nThus the recurrence is\n\n\\[\n\\boxed{\ncur\\gets cur+(R-a)\n-\\max(0,b-a)-\\max(0,c-b)\n}\n\\]\n\nThen perform `last[v] = R` followed by `ans += cur`.\n\nAfter the sweep, output `ans`.\n\n### 4. Complexity\n\n- **Time:** \\(O(N)\\), with constant work per element.\n- **Space:** \\(O(N)\\) for the last-occurrence list.\n\nNo sorting, coordinate compression, or segment tree is necessary.\n\n### 5. Critical boundary cases\n\n- **\\(v=1\\):** Keep `last[0] = 0` permanently.\n- **\\(v=N\\):** Keep `last[N+1] = 0`, making the extra contribution identically zero.\n- **Repeated values:** Remove both old contributions before overwriting `last[v]`.\n- **Indexing:** Use one-based positions so zero unambiguously represents an unseen value.\n- **All values identical:** Every nonempty subarray contributes exactly one, giving \\(N(N+1)/2\\).\n- **Large answers:** Python integers handle the \\(O(N^3)\\) potential answer magnitude without overflow.",
+    "lcb_hard_abc388_f": "## Algorithm \u2014 Bitmask DP with saturation\n\nThe key observation is that when \\(A<B\\), a sufficiently long consecutive segment of safe squares makes **every subsequent square in that segment reachable**, provided reachability has not already vanished. This allows us to skip enormous gaps.\n\n### 1. Handle \\(A=B\\) separately\n\nThere is exactly one possible trajectory, visiting squares \\(1+kA\\).\n\n- If \\((N-1)\\bmod A\\ne 0\\), return `No`.\n- For each bad interval \\([L,R]\\), calculate the first square on this trajectory that is at least \\(L\\):\n  \\[\n  x=1+\\left\\lceil\\frac{L-1}{A}\\right\\rceil A.\n  \\]\n  If \\(x\\le R\\), return `No`.\n\nOtherwise, return `Yes`. This takes \\(O(M)\\) time.\n\n### 2. Maintain a sliding reachability bitmask\n\nAssume \\(A<B\\). Define \\(dp[x]\\) as whether square \\(x\\) is reachable, with \\(dp[1]=1\\) and \\(dp[x]=0\\) for \\(x<1\\).\n\nThe recurrence is\n\n\\[\ndp[x]=\n\\begin{cases}\n0 & x\\text{ is bad},\\\\\n\\displaystyle\\bigvee_{d=A}^{B}dp[x-d] & \\text{otherwise}.\n\\end{cases}\n\\]\n\n**Invariant:** After processing square \\(p\\), bit \\(j\\) of `mask` represents \\(dp[p-j]\\), for \\(0\\le j<B\\).\n\nInitialize `mask = 1`, \\(p=1\\). Precompute\n\n- `FULL = (1 << B) - 1`\n- `QUERY = FULL ^ ((1 << (A-1)) - 1)`\n\nFor one safe square, compute\n\n```python\nv = int(bool(mask & QUERY))\nmask = ((mask << 1) | v) & FULL\n```\n\nFor an entire bad interval of length \\(k\\), simply shift in \\(k\\) zeros:\n\n```python\nmask = (mask << k) & FULL\n```\n\nCheck \\(k\\ge B\\) first and return `No`, avoiding enormous Python integer shifts.\n\n### 3. Accelerate long safe segments\n\nAfter exactly \\(t\\) moves from a reachable square, every displacement in \\([tA,tB]\\) is achievable on safe terrain.\n\nConsecutive displacement intervals touch or overlap whenever\n\n\\[\ntB+1\\ge(t+1)A.\n\\]\n\nThus, defining\n\n\\[\nT=\\left\\lceil\\frac{A-1}{B-A}\\right\\rceil,\\qquad C=TA,\n\\]\n\nevery displacement at least \\(C\\) is achievable.\n\nFrom any nonzero mask, some reachable square among the previous \\(B\\) squares can jump exactly \\(B\\) steps into the next \\(B\\) safe squares. After another \\(C+B-1\\) safe squares, the mask must therefore be `FULL`.\n\nConsequently, for a safe segment of length \\(g\\), simulate at most\n\n\\[\n\\min(g,\\ C+2B-1)\n\\]\n\ntransitions. Stop earlier if `mask == FULL` (stable on safe terrain) or `mask == 0` (permanently unreachable).\n\n### 4. Sweep and boundary cases\n\nProcess intervals in their given order. For each \\([L,R]\\), process \\(L-p-1\\) safe squares, then \\(R-L+1\\) bad squares, and set \\(p=R\\).\n\nFinally process \\(N-p\\) safe squares. Return `Yes` **iff `mask & 1` is nonzero**.\n\nThis naturally handles \\(M=0\\), adjacent bad intervals, and \\(A=1\\).\n\n### Complexity\n\n- **Time:** \\(O((M+1)B^2)\\), since \\(C=O(B^2)\\).\n- **Auxiliary space:** \\(O(1)\\) machine words when streaming intervals.\n\nWith \\(B\\le20\\), the simulation requires fewer than 400 transitions per safe segment, making it practical in Python 3 independently of \\(N\\).",
+    "lcb_hard_arc196_a": "## 1. Key observation \u2014 even-length sequences\n\nConsider any contiguous sequence \\(B\\) of length \\(2k\\). Let its sorted values be\n\n\\[\nb_1\\le b_2\\le\\cdots\\le b_{2k}.\n\\]\n\nThe maximum obtainable score is exactly\n\n\\[\n\\boxed{F(B)=\\sum_{i=k+1}^{2k}b_i-\\sum_{i=1}^{k}b_i}.\n\\]\n\n**Upper bound:** Each deletion contributes one positive and one negative term, since \\(|x-y|=\\max(x,y)-\\min(x,y)\\). Across \\(k\\) deletions, exactly \\(k\\) elements receive each sign. Assigning positive signs to the largest \\(k\\) elements maximizes this expression.\n\n**Achievability:** Label the smallest \\(k\\) elements `L` and the largest \\(k\\) elements `H`, breaking ties arbitrarily. Every nonempty sequence containing equal numbers of both labels has an adjacent pair with different labels. Delete that pair.\n\nThe invariant is that the remaining counts of `L` and `H` stay equal. Consequently, every element can be removed in a mixed-label pair, achieving the upper bound regardless of the original ordering.\n\n## 2. Odd-length case \u2014 enumerate the survivor\n\nWhen \\(N\\) is odd, exactly one element survives. Suppose its original 1-based index is \\(i\\).\n\nNo deletion can pair elements from opposite sides of \\(i\\), because the surviving element permanently separates them. Therefore, both sides must have even length, requiring \\(i\\) to be odd.\n\nDefine\n\n- \\(P[t]=F(A_1,\\ldots,A_t)\\) for even \\(t\\).\n- \\(S[t]=F(A_t,\\ldots,A_N)\\) for even-length suffixes.\n\nSet \\(P[0]=S[N+1]=0\\).\n\nThe exact answer is\n\n\\[\n\\boxed{\n\\begin{cases}\nP[N],&N\\text{ even},\\\\[4pt]\n\\displaystyle\\max_{\\substack{1\\le i\\le N\\\\i\\text{ odd}}}\n\\bigl(P[i-1]+S[i+1]\\bigr),&N\\text{ odd}.\n\\end{cases}}\n\\]\n\nEach candidate is achievable by independently deleting its two sides.\n\n## 3. Efficient computation \u2014 two heaps\n\nCompute all required prefix and suffix scores using two independent scans, forward and backward.\n\nMaintain:\n\n- A max-heap `lo` containing the smaller half, implemented with negated values using Python\u2019s `heapq`.\n- A min-heap `hi` containing the larger half.\n- Running sums \\(L\\) and \\(H\\) of their actual values.\n\nAfter each insertion, maintain the invariants\n\n\\[\n\\max(lo)\\le\\min(hi),\\qquad\n|lo|-|hi|\\in\\{0,1\\}.\n\\]\n\n**State transition:**\n\n1. Insert \\(x\\) into `lo` if it is empty or \\(x\\le\\max(lo)\\), otherwise into `hi`.\n2. Update the corresponding running sum.\n3. If `lo` has two extra elements, move its maximum to `hi`. If `hi` is larger, move its minimum to `lo`. Update both sums.\n4. Whenever the processed length is even, record \\(H-L\\).\n\n## 4. Complexity and boundary cases\n\n- **Time:** \\(O(N\\log N)\\), with constantly many heap operations per insertion.\n- **Space:** \\(O(N)\\).\n\nHandle empty sides with score zero, including survivors at either endpoint. Duplicate values may occupy either heap. All-equal sequences yield zero, and \\(N=2\\) yields \\(|A_1-A_2|\\). Scores can exceed 32-bit range, which Python integers handle automatically."
+  }
+}
