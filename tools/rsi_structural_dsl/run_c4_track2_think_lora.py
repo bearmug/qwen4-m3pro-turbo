@@ -39,6 +39,7 @@ REPO = Path("/content/repo")
 if not REPO.exists():
     REPO = Path("/home/antigravity/qwen4-m3pro-turbo")
 for p in (
+    Path(__file__).resolve().parent,
     REPO / "tools",
     REPO / "tools" / "counterfactual_lora",
     REPO / "tools" / "pareto_2bit",
@@ -46,10 +47,10 @@ for p in (
     REPO / "tools" / "rsi_structural_dsl",
     Path("/content/local_frontier_lab"),
     Path("/home/antigravity/local-frontier-lab"),
-    Path(__file__).resolve().parent,
 ):
     if p.exists() and str(p) not in sys.path:
         sys.path.insert(0, str(p))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 THINK_CLOSE = 248069
 EOS_IM_END = 248046
@@ -62,7 +63,7 @@ def frozen_weights_digest(model) -> str:
         if blk.kind == "qsa":
             w = blk.attn.q_proj.pw.w
         else:
-            w = blk.gdn.in_proj_qkv.pw.w
+            w = blk.attn.in_proj_qkv.pw.w
         h.update(w.detach().cpu().numpy().tobytes()[:4096])
     return h.hexdigest()[:16]
 
@@ -194,8 +195,13 @@ def main() -> int:
     ap.add_argument("--ckpt-steps", type=int, nargs="+", default=[16, 32, 40])
     ap.add_argument("--grad-accum", type=int, default=4)
     ap.add_argument("--max-seq-len", type=int, default=2304)
+    ap.add_argument("--eval-lockbox-limit", type=int, default=16)
     ap.add_argument("--eval-sealed-limit", type=int, default=20)
+    ap.add_argument("--sealed-think-cap", type=int, default=2048)
     ap.add_argument("--eval-batch-size", type=int, default=4)
+    ap.add_argument("--skip-train", action="store_true", help="Load already-saved *.lora.pt checkpoints from --out-dir and run eval only")
+    ap.add_argument("--fixed-step", type=int, default=0, help="If >0, skip lockbox selection and evaluate this exact checkpoint step across all 4 arms")
+    ap.add_argument("--skip-cap2048", action="store_true", help="Skip secondary cap=2048 pass on bet4_eval_12")
     args = ap.parse_args()
 
     import qwen4_cuda_trunk as T
@@ -213,9 +219,15 @@ def main() -> int:
 
     fast_tok, encoder_cls = load_encoding(oq3e_dir)
     device = torch.device("cuda")
+    total_gib = torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+    if total_gib < 18.0:
+        T.LOW_VRAM_OFFLOAD_FROM = 12
+        print(f"[Track2] 15-GiB VRAM detected ({total_gib:.1f} GiB) -> T.LOW_VRAM_OFFLOAD_FROM=12, compute_dtype=fp16", flush=True)
     cfg = T.TrunkConfig()
     src = T.ShardedSource(oq3e_dir)
     model = T.build_trunk(src, cfg, device=device, with_lora=False, log=lambda m: print(m, flush=True))
+    if total_gib < 18.0:
+        model.set_compute_dtype(torch.float16)
     ple_table = T.load_ple_table(src, cfg)
     dyn_ple = DynamicPleTable(ple_table)
 
@@ -361,13 +373,21 @@ def main() -> int:
         assert rec["id"] not in b4_eval_tids, f"LEAK bet4_eval_12 in train: {rec['id']}"
         assert rec["question_id"] not in set(lockbox_qids), f"LEAK dev_lockbox in train: {rec['id']}"
 
-    # Precompute frozen-base hidden states on <think> span (tiny ~4MB/item vs ~800MB logprobs!) & Jupiter NLLs
-    def prepare_items(traces: List[Dict[str, Any]], replays: List[Dict[str, Any]], apply_jupiter_filter: bool = True):
+    # Precompute frozen-base hidden states on <think> span (tiny ~4MB/item) & Jupiter NLLs in ONE forward pass!
+    def prepare_items(
+        traces: List[Dict[str, Any]],
+        replays: List[Dict[str, Any]],
+        apply_jupiter_filter: bool = True,
+        precomputed_replays: Optional[List[Dict[str, Any]]] = None,
+    ):
         encoded = []
         model.eval()
         model.set_lora_enabled(False)
+        pairs_to_run: List[Tuple[bool, List[Dict[str, Any]]]] = [(False, traces)]
+        if precomputed_replays is None:
+            pairs_to_run.append((True, replays))
         with torch.no_grad():
-            for is_rep, lst in ((False, traces), (True, replays)):
+            for is_rep, lst in pairs_to_run:
                 for ex in lst:
                     if len(ex.get("thinking", "").strip()) < 40 or not ex.get("code", "").strip():
                         continue
@@ -380,8 +400,22 @@ def main() -> int:
                         continue
                     h = forward_resp_hidden(ids, plen - 1)
                     base_think_h_cpu = h[:n_think].detach().to(torch.bfloat16).cpu()
-                    del h
-                    think_nll, code_nll, _ = chunked_span_metrics(ids, plen, n_think)
+                    tg_all = torch.tensor(ids[plen:], dtype=torch.long, device=device)
+                    T_tot = h.shape[0]
+                    th_sum, th_cnt, cd_sum, cd_cnt = 0.0, 0, 0.0, 0
+                    for s in range(0, T_tot, 128):
+                        e = min(T_tot, s + 128)
+                        lg = model.logits(h[s:e]).float()
+                        per_tok = F.cross_entropy(lg, tg_all[s:e], reduction="none")
+                        th_e = max(0, min(e, n_think) - s)
+                        if th_e > 0:
+                            th_sum += float(per_tok[:th_e].sum().item())
+                            th_cnt += th_e
+                        if th_e < (e - s):
+                            cd_sum += float(per_tok[th_e:].sum().item())
+                            cd_cnt += (e - s) - th_e
+                        del lg, per_tok
+                    del h, tg_all
                     torch.cuda.empty_cache()
                     encoded.append({
                         "id": ex["id"],
@@ -390,12 +424,12 @@ def main() -> int:
                         "plen": plen,
                         "n_think": n_think,
                         "n_code": n_code,
-                        "base_think_nll": round(think_nll, 4),
-                        "base_code_nll": round(code_nll, 4),
+                        "base_think_nll": round(th_sum / max(1, th_cnt), 4),
+                        "base_code_nll": round(cd_sum / max(1, cd_cnt), 4),
                         "base_think_h_cpu": base_think_h_cpu,
                     })
         train_items = [x for x in encoded if not x["is_replay"]]
-        rep_items = [x for x in encoded if x["is_replay"]]
+        rep_items = list(precomputed_replays) if precomputed_replays is not None else [x for x in encoded if x["is_replay"]]
         if apply_jupiter_filter and len(train_items) > 8:
             kept = [x for x in train_items if x["base_think_nll"] <= args.jupiter_max_think_nll]
             if len(kept) >= 8:
@@ -409,16 +443,6 @@ def main() -> int:
             flush=True,
         )
         return train_items + rep_items
-
-    genuine_items = prepare_items(raw_train, raw_replays, apply_jupiter_filter=True)
-
-    # Shuffled-Think Negative Control: keep problem->code glued, cyclically permute <think> traces!
-    shuffled_train = []
-    if len(raw_train) >= 2:
-        for i, ex in enumerate(raw_train):
-            other = raw_train[(i + 1) % len(raw_train)]
-            shuffled_train.append({**ex, "thinking": other["thinking"]})
-    negctrl_items = prepare_items(shuffled_train, raw_replays, apply_jupiter_filter=False)
 
     def train_arm(
         items: List[Dict[str, Any]],
@@ -488,6 +512,10 @@ def main() -> int:
                                 tr_th_nll.append(tn)
                                 tr_cd_nll.append(cn)
                         er_mean, er_min = lora_effective_rank(model)
+                        ba_norms = [
+                            float((ad.scale * (ad.B.detach().float() @ ad.A.detach().float())).norm().item())
+                            for _, _, ad in model.lora_index.values()
+                        ]
                         rec = {
                             "tag": tag,
                             "step": opt_step,
@@ -496,6 +524,7 @@ def main() -> int:
                             "replay_think_kl": round(sum(rep_kls) / max(1, len(rep_kls)), 5),
                             "erank_mean": er_mean,
                             "erank_min": er_min,
+                            "mean_ba_norm": round(sum(ba_norms) / max(1, len(ba_norms)), 4),
                             "wall_s": round(time.monotonic() - t0, 1),
                         }
                         metrics.append(rec)
@@ -504,16 +533,33 @@ def main() -> int:
                         print(f"  [Train {tag} s={opt_step}] {rec}", flush=True)
         return saved, metrics
 
-    genuine_ckpts, genuine_metrics = train_arm(genuine_items, "think_lora", think_kl_beta=args.think_kl_beta, replay_kl_beta=args.replay_kl_beta)
-    unanchored_ckpts, unanchored_metrics = train_arm(genuine_items, "unanchored_sft", think_kl_beta=0.0, replay_kl_beta=0.0)
-    negctrl_ckpts, negctrl_metrics = train_arm(negctrl_items, "shuffled_think_negctrl", think_kl_beta=args.think_kl_beta, replay_kl_beta=args.replay_kl_beta)
+    if args.skip_train:
+        print("[Track2] --skip-train enabled: loading saved LoRA checkpoints from", out_dir, flush=True)
+        genuine_ckpts = {st: torch.load(out_dir / f"think_lora_s{st}.lora.pt", map_location="cpu") for st in args.ckpt_steps}
+        unanchored_ckpts = {st: torch.load(out_dir / f"unanchored_sft_s{st}.lora.pt", map_location="cpu") for st in args.ckpt_steps}
+        negctrl_ckpts = {st: torch.load(out_dir / f"shuffled_think_negctrl_s{st}.lora.pt", map_location="cpu") for st in args.ckpt_steps}
+        genuine_metrics, unanchored_metrics, negctrl_metrics = [], [], []
+    else:
+        genuine_items = prepare_items(raw_train, raw_replays, apply_jupiter_filter=True)
+        cached_replays = [x for x in genuine_items if x["is_replay"]]
+
+        # Shuffled-Think Negative Control: keep problem->code glued, cyclically permute <think> traces!
+        shuffled_train = []
+        if len(raw_train) >= 2:
+            for i, ex in enumerate(raw_train):
+                other = raw_train[(i + 1) % len(raw_train)]
+                shuffled_train.append({**ex, "thinking": other["thinking"]})
+        negctrl_items = prepare_items(shuffled_train, raw_replays, apply_jupiter_filter=False, precomputed_replays=cached_replays)
+
+        genuine_ckpts, genuine_metrics = train_arm(genuine_items, "think_lora", think_kl_beta=args.think_kl_beta, replay_kl_beta=args.replay_kl_beta)
+        unanchored_ckpts, unanchored_metrics = train_arm(genuine_items, "unanchored_sft", think_kl_beta=0.0, replay_kl_beta=0.0)
+        negctrl_ckpts, negctrl_metrics = train_arm(negctrl_items, "shuffled_think_negctrl", think_kl_beta=args.think_kl_beta, replay_kl_beta=args.replay_kl_beta)
+        del genuine_items, negctrl_items
 
     # Verify frozen weights untouched
     frozen_hash_post = frozen_weights_digest(model)
     assert frozen_hash_post == frozen_hash_pre, f"FROZEN WEIGHT DRIFT: {frozen_hash_pre} -> {frozen_hash_post}"
 
-    # Free CPU logprobs before batched eval
-    del genuine_items, negctrl_items
     torch.cuda.empty_cache()
 
     # Load evaluation suites from task_loader
@@ -521,11 +567,13 @@ def main() -> int:
     by_qid = {str(t.raw.get("question_id") or t.task_id.replace("lcb_hard_", "").replace("lcb_medium_", "")): t for t in all_lcb}
     by_tid = {t.task_id: t for t in all_lcb}
 
-    lockbox_tasks = [by_qid[q] for q in lockbox_qids if q in by_qid]
+    lockbox_tasks = [by_qid[q] for q in lockbox_qids[: args.eval_lockbox_limit] if q in by_qid]
     b4_tasks = [by_tid[tid] for tid in manifest["bet4_eval_12_tids"] if tid in by_tid]
     sealed_tasks = [by_qid[q] for q in manifest["sealed_40_qids"][: args.eval_sealed_limit] if q in by_qid]
 
-    enable_dense_weight_cache(model)
+    eval_dt = torch.float16 if total_gib < 18.0 else torch.bfloat16
+    model.set_compute_dtype(eval_dt)
+    enable_dense_weight_cache(model, cd=eval_dt)
     decoder = CachedQwen4Decoder(model, dyn_ple, device=device)
 
     def eval_suite(tasks_list, lora_state: Optional[Dict[str, torch.Tensor]], arm_name: str, think_cap: int, max_new: int) -> Dict[str, Any]:
@@ -546,10 +594,10 @@ def main() -> int:
                 p_txt = tk.raw["problem_md"] + "\n\nStarter file (`solution.py`):\n```python\n" + tk.raw["starter_file"] + "\n```"
                 ids = encode_prompt_only(fast_tok, encoder_cls, p_txt)
                 pids.append(ids)
-                guards.append(ThinkGuard(max_think=think_cap, reserve_after_think=max_new - think_cap))
+                guards.append(ThinkGuard(in_think=True, cap=think_cap, reserve=max_new - think_cap))
             gens = decoder.generate_greedy_batch(pids, max_new_tokens=max_new, guards=guards)
             for tk, g in zip(chunk, gens):
-                txt = fast_tok.decode(g["gen_ids"])
+                txt = fast_tok._enc.decode(g["gen_ids"])
                 code = extract_py_block(txt)
                 pub_ok, hid_ok = eval_task_hidden(tk, code)
                 per_task.append({
@@ -582,69 +630,79 @@ def main() -> int:
         )
         return res
 
-    # 1. Select best checkpoint STRICTLY on disjoint dev_lockbox_16 (NEVER peeking at sealed_40!)
-    print("\n=== STEP 1: DEV LOCKBOX CHECKPOINT SELECTION (n=16, cap=1024) ===", flush=True)
+    # 1. Select best checkpoint STRICTLY on disjoint dev_lockbox (or use preregistered --fixed-step)
     lockbox_results: Dict[str, Any] = {}
-    lockbox_results["base"] = eval_suite(lockbox_tasks, None, "lockbox_base", think_cap=1024, max_new=1536)
-    best_step = args.ckpt_steps[0]
-    best_score = (-1, -1)
-    for st in args.ckpt_steps:
-        r = eval_suite(lockbox_tasks, genuine_ckpts[st], f"lockbox_think_lora_s{st}", think_cap=1024, max_new=1536)
-        lockbox_results[f"think_lora_s{st}"] = r
-        sc = (r["hid_pass"], -r["zero_think_count"])
-        if sc > best_score:
-            best_score = sc
-            best_step = st
-    print(f"[Track2] Selected best checkpoint strictly on dev_lockbox_16: step={best_step}", flush=True)
+    if args.fixed_step > 0:
+        best_step = args.fixed_step
+        print(f"\n=== STEP 1: USING PREREGISTERED FIXED STEP={best_step} (skipping lockbox search) ===", flush=True)
+    else:
+        print(f"\n=== STEP 1: DEV LOCKBOX CHECKPOINT SELECTION (n={len(lockbox_tasks)}, cap=1024) ===", flush=True)
+        lockbox_results["base"] = eval_suite(lockbox_tasks, None, "lockbox_base", think_cap=1024, max_new=1536)
+        best_step = args.ckpt_steps[0]
+        best_score = (-1, -1)
+        for st in args.ckpt_steps:
+            r = eval_suite(lockbox_tasks, genuine_ckpts[st], f"lockbox_think_lora_s{st}", think_cap=1024, max_new=1536)
+            lockbox_results[f"think_lora_s{st}"] = r
+            sc = (r["hid_pass"], -r["zero_think_count"])
+            if sc > best_score:
+                best_score = sc
+                best_step = st
+        print(f"[Track2] Selected best checkpoint strictly on dev_lockbox: step={best_step}", flush=True)
 
     # 2. Single-shot UNTOUCHED Holdout Evaluation:
-    #    A) bet4_eval_12 (Medium, cap=1024 apples-to-apples vs Campaign #3 Bet 4 + cap=2048 variable-budget check!)
-    #    B) sealed_40 (Hard, cap=2048 apples-to-apples vs Campaign #3 B=1!)
-    print("\n=== STEP 2: UNTOUCHED BET-4 EVAL_12 (cap=1024 & cap=2048) ===", flush=True)
+    print("\n=== STEP 2: UNTOUCHED BET-4 EVAL_12 (cap=1024) ===", flush=True)
     b4_results = {
         "base_cap1024": eval_suite(b4_tasks, None, "b4_base", 1024, 1536),
         "think_lora_cap1024": eval_suite(b4_tasks, genuine_ckpts[best_step], f"b4_think_lora_s{best_step}", 1024, 1536),
         "unanchored_sft_cap1024": eval_suite(b4_tasks, unanchored_ckpts[best_step], f"b4_unanchored_s{best_step}", 1024, 1536),
         "negctrl_cap1024": eval_suite(b4_tasks, negctrl_ckpts[best_step], f"b4_negctrl_s{best_step}", 1024, 1536),
-        "base_cap2048": eval_suite(b4_tasks, None, "b4_base", 2048, 2816),
-        "think_lora_cap2048": eval_suite(b4_tasks, genuine_ckpts[best_step], f"b4_think_lora_s{best_step}", 2048, 2816),
-        "unanchored_sft_cap2048": eval_suite(b4_tasks, unanchored_ckpts[best_step], f"b4_unanchored_s{best_step}", 2048, 2816),
     }
+    if not args.skip_cap2048:
+        b4_results["base_cap2048"] = eval_suite(b4_tasks, None, "b4_base", 2048, 2816)
+        b4_results["think_lora_cap2048"] = eval_suite(b4_tasks, genuine_ckpts[best_step], f"b4_think_lora_s{best_step}", 2048, 2816)
 
-    print(f"\n=== STEP 3: UNTOUCHED SEALED_{len(sealed_tasks)} HARD (cap=2048) ===", flush=True)
+    def write_summary(sealed_res: Dict[str, Any]) -> Dict[str, Any]:
+        s = {
+            "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "frozen_hash": frozen_hash_pre,
+            "selected_step": best_step,
+            "config": {
+                "rank": args.rank,
+                "alpha": args.alpha,
+                "lr": args.lr,
+                "think_kl_beta": args.think_kl_beta,
+                "replay_kl_beta": args.replay_kl_beta,
+                "jupiter_max_think_nll": args.jupiter_max_think_nll,
+                "max_seq_len": args.max_seq_len,
+            },
+            "genuine_train_metrics": genuine_metrics,
+            "unanchored_train_metrics": unanchored_metrics,
+            "negctrl_train_metrics": negctrl_metrics,
+            "dev_lockbox_16": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in lockbox_results.items()},
+            "bet4_eval_12": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in b4_results.items()},
+            "sealed_hard": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in sealed_res.items()},
+            "detailed": {
+                "dev_lockbox_16": lockbox_results,
+                "bet4_eval_12": b4_results,
+                "sealed_hard": sealed_res,
+            },
+        }
+        (out_dir / "track2_summary.json").write_text(json.dumps(s, indent=2), encoding="utf-8")
+        return s
+
+    write_summary({})
+
+    s_cap = args.sealed_think_cap
+    s_max = s_cap + 640
+    print(f"\n=== STEP 3: UNTOUCHED SEALED_{len(sealed_tasks)} HARD (cap={s_cap}) ===", flush=True)
     sealed_results = {
-        "base_cap2048": eval_suite(sealed_tasks, None, "sealed_base", 2048, 3072),
-        "think_lora_cap2048": eval_suite(sealed_tasks, genuine_ckpts[best_step], f"sealed_think_lora_s{best_step}", 2048, 3072),
-        "unanchored_sft_cap2048": eval_suite(sealed_tasks, unanchored_ckpts[best_step], f"sealed_unanchored_s{best_step}", 2048, 3072),
-        "negctrl_cap2048": eval_suite(sealed_tasks, negctrl_ckpts[best_step], f"sealed_negctrl_s{best_step}", 2048, 3072),
+        f"base_cap{s_cap}": eval_suite(sealed_tasks, None, "sealed_base", s_cap, s_max),
+        f"think_lora_cap{s_cap}": eval_suite(sealed_tasks, genuine_ckpts[best_step], f"sealed_think_lora_s{best_step}", s_cap, s_max),
+        f"unanchored_sft_cap{s_cap}": eval_suite(sealed_tasks, unanchored_ckpts[best_step], f"sealed_unanchored_s{best_step}", s_cap, s_max),
+        f"negctrl_cap{s_cap}": eval_suite(sealed_tasks, negctrl_ckpts[best_step], f"sealed_negctrl_s{best_step}", s_cap, s_max),
     }
 
-    summary = {
-        "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "frozen_hash": frozen_hash_pre,
-        "selected_step": best_step,
-        "config": {
-            "rank": args.rank,
-            "alpha": args.alpha,
-            "lr": args.lr,
-            "think_kl_beta": args.think_kl_beta,
-            "replay_kl_beta": args.replay_kl_beta,
-            "jupiter_max_think_nll": args.jupiter_max_think_nll,
-            "max_seq_len": args.max_seq_len,
-        },
-        "genuine_train_metrics": genuine_metrics,
-        "unanchored_train_metrics": unanchored_metrics,
-        "negctrl_train_metrics": negctrl_metrics,
-        "dev_lockbox_16": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in lockbox_results.items()},
-        "bet4_eval_12": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in b4_results.items()},
-        "sealed_hard": {k: {kk: vv for kk, vv in v.items() if kk != "per_task"} for k, v in sealed_results.items()},
-        "detailed": {
-            "dev_lockbox_16": lockbox_results,
-            "bet4_eval_12": b4_results,
-            "sealed_hard": sealed_results,
-        },
-    }
-    (out_dir / "track2_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary = write_summary(sealed_results)
     print("\n=== TRACK 2 COMPLETE ===", flush=True)
     print(json.dumps({k: summary[k] for k in ("selected_step", "dev_lockbox_16", "bet4_eval_12", "sealed_hard")}, indent=2), flush=True)
     return 0
