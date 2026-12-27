@@ -1,0 +1,1365 @@
+{
+  "selected_step": 20,
+  "arms": {
+    "base": {
+      "arm": "base",
+      "wall_s": 4295.2,
+      "iso_total": "8/12",
+      "iso_orig": "4/6",
+      "iso_twin": "4/6",
+      "iso_both_consistent": "4/4",
+      "ood_total": "11/12",
+      "ood_by_domain": {
+        "math": "4/4",
+        "logic": "4/4",
+        "engineering": "3/4"
+      },
+      "train_memorization_hid": "0/6",
+      "mean_think_iso": 463.6,
+      "mean_think_ood": 337.3,
+      "mean_think_train": 1011.2,
+      "zero_think_total": 0,
+      "mean_ng4_unseen": 0.0609,
+      "mean_ng8_unseen": 0.0107,
+      "mean_ng8_train": 0.0165,
+      "iso_rows": [
+        {
+          "id": "iso1_orig_subarray_mod",
+          "pair": "iso1",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 183,
+          "ng4_overlap": 0.1667,
+          "ng8_overlap": 0.0543,
+          "think_preview": "Standard prefix sum mod K counting.\n\nRead input, compute prefix sums mod K, count pairs with equal remainder.\n\nEdge: negative numbers \u2014 Python's % gives non-negative result, fine.\n\nLet me write it.\n\nUse sys.stdin for fas"
+        },
+        {
+          "id": "iso1_twin_warehouse_trucks",
+          "pair": "iso1",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 307,
+          "ng4_overlap": 0.0971,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need to count pairs (i<j) of prefix sums with same residue mod M, where prefix sums P[0]=0, P[i] = D[1]+...+D[i]. Count of contiguous spans [l,r] with sum divisible by M equals number of pairs i<j in 0..T with P[i] \u2261 "
+        },
+        {
+          "id": "iso2_orig_min_points_intervals",
+          "pair": "iso2",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 192,
+          "ng4_overlap": 0.1176,
+          "ng8_overlap": 0.051,
+          "think_preview": "Classic greedy: sort by right endpoint, pick right endpoint when interval not covered.\n\nImplementation: sort intervals by R, then iterate; keep last chosen point; if L > last chosen, choose R.\n\nEdge: N>=1 so answer at le"
+        },
+        {
+          "id": "iso2_twin_satellite_beacons",
+          "pair": "iso2",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 192,
+          "ng4_overlap": 0.0857,
+          "ng8_overlap": 0.0099,
+          "think_preview": "Classic interval stabbing: minimum number of points to stab all intervals. Sort by end, greedily pick end of first unstabbed interval.\n\nAnswer: sort intervals by end; iterate, keep last ping; if start > last ping, place "
+        },
+        {
+          "id": "iso3_orig_next_greater_dist",
+          "pair": "iso3",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 181,
+          "ng4_overlap": 0.2391,
+          "ng8_overlap": 0.0682,
+          "think_preview": "Standard next greater element with stack.\n\nRead N, then array. Output j-i for each, 0 if none.\n\nLet me write efficient code.\n\n```python\nimport sys\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    if not data:\n"
+        },
+        {
+          "id": "iso3_twin_mountain_ridge_neg1",
+          "pair": "iso3",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 219,
+          "ng4_overlap": 0.1304,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic next greater element to the right, using stack. Output -1 if none.\n\nLet me write it.\n\nRead M, then M integers (possibly across multiple lines). Use sys.stdin.read().split().\n\nOutput M space-separated integers.\n\nE"
+        },
+        {
+          "id": "iso4_orig_minmax_partition",
+          "pair": "iso4",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0489,
+          "ng8_overlap": 0.0103,
+          "think_preview": "Classic: minimize maximum block sum with at most D contiguous blocks. Binary search on answer, greedy check.\n\nNote: \"at most D\" \u2014 since all positive, using fewer blocks increases max, so exactly D blocks is optimal (spli"
+        },
+        {
+          "id": "iso4_twin_bookbinding_volumes",
+          "pair": "iso4",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0267,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic binary search on answer: minimize max volume pages with V volumes, chapters in order.\n\nBinary search between max(P) and sum(P). Check feasibility: greedily fill volumes.\n\nEdge: V volumes, need at most V volumes.\n"
+        },
+        {
+          "id": "iso5_orig_weighted_jobs",
+          "pair": "iso5",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 500,
+          "ng4_overlap": 0.0813,
+          "ng8_overlap": 0.0179,
+          "think_preview": "Classic weighted interval scheduling. Sort by end time, binary search for last compatible job.\n\nImplementation:\n\n- Read input fast.\n- Sort jobs by e.\n- dp array over sorted jobs: dp[i] = max(dp[i-1], w_i + dp[j]) where j"
+        },
+        {
+          "id": "iso5_twin_concert_hall",
+          "pair": "iso5",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0659,
+          "ng8_overlap": 0.0044,
+          "think_preview": "Classic weighted interval scheduling. Sort by close time, DP with binary search.\n\nImplementation: sort intervals by close. dp array indexed by sorted order; use bisect to find last non-overlapping interval.\n\nLet me write"
+        },
+        {
+          "id": "iso6_orig_dijkstra_one_coupon",
+          "pair": "iso6",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 717,
+          "ng4_overlap": 0.0881,
+          "ng8_overlap": 0.024,
+          "think_preview": "We need shortest path from 1 to N with at most one edge having weight halved (floor(w/2)).\n\nStandard approach: state (vertex, used_coupon) \u2014 Dijkstra over 2N states.\n\ndist[v][0] = shortest distance without coupon, dist[v"
+        },
+        {
+          "id": "iso6_twin_drone_turbo_boost",
+          "pair": "iso6",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0878,
+          "ng8_overlap": 0.0163,
+          "think_preview": "We need shortest path from 1 to V where exactly one edge (along the route) can have its drain halved (floor division by 2). Actually \"carries ONE single-use turbo-boost cell that reduces the battery drain of a single cor"
+        }
+      ],
+      "ood_rows": [
+        {
+          "id": "ood_math_1_inc_exc",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 350,
+          "ng4_overlap": 0.0089,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of n in [1,2026] divisible by 3 or 5, but not divisible by 7.\n\nCount = |A \u222a B| - |(A \u222a B) \u2229 divisible by 7| = |A\u222aB| - |div by 7 and (div by 3 or 5)|.\n\n|A| = floor(2026/3) = 675 (3*675=2025).\n|B| = floor(202"
+        },
+        {
+          "id": "ood_math_2_mod100",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 171,
+          "ng4_overlap": 0.0169,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need 7^2026 mod 100.\n\nThe order of 7 mod 100: 7^1=7, 7^2=49, 7^3=343\u219243, 7^4=301\u21921. So order 4.\n\n2026 mod 4 = 2. So 7^2026 \u2261 7^2 = 49 mod 100.\n\nAnswer: 49.\n\nLet me double check: 7^4 = 2401 \u2261 1 mod 100. Yes. 2026 = 4*5"
+        },
+        {
+          "id": "ood_math_3_no_consec_ones",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 143,
+          "ng4_overlap": 0.129,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of binary strings length 10 with no two consecutive 1s = Fibonacci: F(12) = 144.\n\nCheck: for length n, count = F(n+2) with F(1)=1,F(2)=1. n=1: 2 = F(3)=2 \u2713. n=2: 3 = F(4)=3 \u2713. n=10: F(12)=144.\n\nF: 1,1,2,3,5"
+        },
+        {
+          "id": "ood_math_4_lattice_avoid",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 126,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Total paths from (0,0) to (6,5): C(11,5) = 462.\nPaths through (3,2): C(5,2) * C(6,3)... let's compute: from (0,0) to (3,2): C(5,2)=10. From (3,2) to (6,5): steps: 3 right, 3 up: C(6,3)=20. Product = 200.\n462 - 200 = 262."
+        },
+        {
+          "id": "ood_logic_1_seating",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 123,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Alice strictly left of Bob with exactly two people between them: seats (1,4) or (2,5).\n\nCarol in seat 5.\n\nDave immediately right of Eve: adjacent pair (E,D).\n\nCase A: Alice 1, Bob 4. Then Carol 5. Remaining seats 2,3 for"
+        },
+        {
+          "id": "ood_logic_2_state_machine",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 359,
+          "ng4_overlap": 0.0073,
+          "ng8_overlap": 0.0,
+          "think_preview": "Start x = 3.\n\nStep k=1: x=3 odd \u2192 x = 3*3+1 - (1%3) = 9+1-1 = 9.\nStep k=2: x=9 odd \u2192 x = 27+1 - (2%3=2) = 28-2 = 26.\nStep k=3: x=26 even \u2192 x = 13 + 3 = 16.\nStep k=4: x=16 even \u2192 8 + 4 = 12.\nStep k=5: x=12 even \u2192 6 + 5 = "
+        },
+        {
+          "id": "ood_logic_3_knights_knaves",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 312,
+          "ng4_overlap": 0.0047,
+          "ng8_overlap": 0.0,
+          "think_preview": "P says all four are Knaves. If P were a Knight, then all four are Knaves, contradiction (P is a Knight). So P is a Knave. Then \"all four are Knaves\" is false, so at least one is a Knight \u2014 consistent.\n\nQ says: P is a Kna"
+        },
+        {
+          "id": "ood_logic_4_stack_sim",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 202,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Start empty.\n\npush 4: [4]\npush 7: [4,7]\npush 2: [4,7,2]\ndup: [4,7,2,2]\nadd: pop 2 and 2, push 4: [4,7,4]\npush 5: [4,7,4,5]\nswap: [4,7,5,4]\nsub: pop a=4 (top), b=5, push b-a = 1: [4,7,1]\npush 3: [4,7,1,3]\nmul: pop 3 and 1"
+        },
+        {
+          "id": "ood_eng_1_lru_cache",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": false,
+          "think_toks": 554,
+          "ng4_overlap": 0.0148,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants an LRU cache implementation. Let me write a clean implementation using OrderedDict or a doubly-linked list + dict. I'll provide the OrderedDict-based version, which is clean and correct, plus maybe mention"
+        },
+        {
+          "id": "ood_eng_2_merge_intervals",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 528,
+          "ng4_overlap": 0.0064,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function that merges overlapping or touching closed intervals. Touching means [1,3] and [3,5] merge to [1,5]. Also [1,3] and [3,5] \u2014 touching at endpoint. What about [1,3] and [4,5]? Those don't t"
+        },
+        {
+          "id": "ood_eng_3_rpn_eval",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0026,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function `eval_rpn_safe(tokens: list[str]) -> int` evaluating RPN with binary ops +, -, *, / (integer division truncating toward zero, raising ValueError on division by 0), unary op `neg` (negates"
+        },
+        {
+          "id": "ood_eng_4_topo_sort_lex",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 412,
+          "ng4_overlap": 0.0352,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need to write a function that returns lexicographically smallest topological ordering using Kahn's algorithm with a min-heap. Deduplicate edges. Handle cycles by returning [].\n\nEdge cases: vertices 0..n-1. Duplicate e"
+        }
+      ],
+      "train_rows": [
+        {
+          "id": "lcb_hard_3687",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0112,
+          "ng8_overlap": 0.0
+        },
+        {
+          "id": "lcb_hard_abc400_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.2436,
+          "ng8_overlap": 0.072
+        },
+        {
+          "id": "lcb_hard_3696",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.1138,
+          "ng8_overlap": 0.0015
+        },
+        {
+          "id": "lcb_hard_arc194_b",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0647,
+          "ng8_overlap": 0.0014
+        },
+        {
+          "id": "lcb_hard_3692",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0532,
+          "ng8_overlap": 0.0076
+        },
+        {
+          "id": "lcb_hard_3744",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 947,
+          "ng4_overlap": 0.0889,
+          "ng8_overlap": 0.0163
+        }
+      ]
+    },
+    "think_lora_s20": {
+      "arm": "think_lora_s20",
+      "wall_s": 3799.1,
+      "iso_total": "9/12",
+      "iso_orig": "5/6",
+      "iso_twin": "4/6",
+      "iso_both_consistent": "4/5",
+      "ood_total": "11/12",
+      "ood_by_domain": {
+        "math": "4/4",
+        "logic": "4/4",
+        "engineering": "3/4"
+      },
+      "train_memorization_hid": "0/6",
+      "mean_think_iso": 295.8,
+      "mean_think_ood": 359.4,
+      "mean_think_train": 1024.0,
+      "zero_think_total": 0,
+      "mean_ng4_unseen": 0.0495,
+      "mean_ng8_unseen": 0.0083,
+      "mean_ng8_train": 0.0088,
+      "iso_rows": [
+        {
+          "id": "iso1_orig_subarray_mod",
+          "pair": "iso1",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 189,
+          "ng4_overlap": 0.1505,
+          "ng8_overlap": 0.0225,
+          "think_preview": "Standard prefix sum mod K counting.\n\nNote: negative numbers, Python's % gives non-negative result, fine.\n\nCount pairs of equal prefix sums mod K, including prefix 0.\n\nLet me write it.\n\nUse collections.Counter.\n\nEdge: N u"
+        },
+        {
+          "id": "iso1_twin_warehouse_trucks",
+          "pair": "iso1",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 243,
+          "ng4_overlap": 0.1221,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need prefix sums mod M, count pairs with equal residues. T up to 200000, so O(T) with a counter.\n\nPrefix P[0]=0, P[i] = sum of D[1..i]. Count pairs (i<j) with P[i] \u2261 P[j] mod M. Answer = sum over residues C(cnt,2).\n\nN"
+        },
+        {
+          "id": "iso2_orig_min_points_intervals",
+          "pair": "iso2",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 153,
+          "ng4_overlap": 0.1806,
+          "ng8_overlap": 0.0735,
+          "think_preview": "Classic: sort by right endpoint, greedily pick.\n\nRead input fast.\n\nCode:\n\nimport sys\ndef main():\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    intervals = []\n    idx = 1\n    for i in range(n):\n     "
+        },
+        {
+          "id": "iso2_twin_satellite_beacons",
+          "pair": "iso2",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 188,
+          "ng4_overlap": 0.0865,
+          "ng8_overlap": 0.01,
+          "think_preview": "Classic interval stabbing: minimum number of points to stab all intervals. Sort by end, greedily pick end of first unstabbed interval.\n\nAnswer: sort intervals by end; iterate, keep last chosen point; if start > last chos"
+        },
+        {
+          "id": "iso3_orig_next_greater_dist",
+          "pair": "iso3",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 37,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element with stack.\n\nRead N, then array. Output j-i for each, 0 if none.\n\nHandle input possibly spread across lines \u2014 read all tokens."
+        },
+        {
+          "id": "iso3_twin_mountain_ridge_neg1",
+          "pair": "iso3",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 50,
+          "ng4_overlap": 0.0606,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element to the right, using stack. Output -1 if none.\n\nLet me write it.\n\nRead M, then M integers (possibly across multiple lines). Use sys.stdin.read().split().\n\nOutput M space-separated integers."
+        },
+        {
+          "id": "iso4_orig_minmax_partition",
+          "pair": "iso4",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 119,
+          "ng4_overlap": 0.0278,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic: binary search on answer, greedy check whether can split into <= D blocks with each sum <= X.\n\nN up to 200000, values up to 1e9, sum up to 2e14. Binary search fine.\n\nEdge: D >= N so answer is max element.\n\nImplem"
+        },
+        {
+          "id": "iso4_twin_bookbinding_volumes",
+          "pair": "iso4",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 52,
+          "ng4_overlap": 0.0303,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic binary search on answer.\n\nRead C, V, then C integers. Binary search between max(P) and sum(P). Check if number of volumes needed <= V.\n\nEdge: V >= C always, so feasible.\n\nWrite fast input reading."
+        },
+        {
+          "id": "iso5_orig_weighted_jobs",
+          "pair": "iso5",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 389,
+          "ng4_overlap": 0.1111,
+          "ng8_overlap": 0.0236,
+          "think_preview": "Classic weighted interval scheduling. Sort by end time, binary search for latest end <= start, DP.\n\nImplementation:\n\nRead input fast with sys.stdin.buffer.\n\nSort jobs by e. ends array of sorted end times. dp array.\n\nFor "
+        },
+        {
+          "id": "iso5_twin_concert_hall",
+          "pair": "iso5",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 593,
+          "ng4_overlap": 0.0565,
+          "ng8_overlap": 0.003,
+          "think_preview": "Classic weighted interval scheduling. Sort by close time, DP with binary search.\n\nImplementation:\n\nRead B, intervals, sort by close. dp array over sorted intervals, use bisect to find last non-overlapping.\n\nLet me write:"
+        },
+        {
+          "id": "iso6_orig_dijkstra_one_coupon",
+          "pair": "iso6",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.151,
+          "ng8_overlap": 0.05,
+          "think_preview": "We need shortest path from 1 to N with at most one edge having weight halved (floor(w/2)).\n\nStandard approach: state (vertex, used) where used \u2208 {0,1}. Dijkstra over 2N states.\n\nEdge (u,v,w): from (u,0) -> (v,0) with w; "
+        },
+        {
+          "id": "iso6_twin_drone_turbo_boost",
+          "pair": "iso6",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0583,
+          "ng8_overlap": 0.0158,
+          "think_preview": "We need shortest path from 1 to V where exactly one edge (on the path) can have its weight halved (floor division by 2). Actually \"carries ONE single-use turbo-boost cell that reduces the battery drain of a single corrid"
+        }
+      ],
+      "ood_rows": [
+        {
+          "id": "ood_math_1_inc_exc",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 427,
+          "ng4_overlap": 0.0146,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of n in [1,2026] divisible by 3 or 5, but not divisible by 7.\n\nCount divisible by 3 or 5: floor(2026/3) + floor(2026/5) - floor(2026/15).\n\nfloor(2026/3) = 675 (3*675=2025).\nfloor(2026/5) = 405 (5*405=2025)."
+        },
+        {
+          "id": "ood_math_2_mod100",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 133,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need 7^2026 mod 100.\n\nThe order of 7 mod 100: 7^1=7, 7^2=49, 7^3=343\u219243, 7^4=301\u21921. So order 4.\n\n2026 mod 4 = 2. So 7^2026 \u2261 7^2 = 49 mod 100.\n\nCheck: 2026 = 4*506 + 2. Yes.\n\nAnswer 49."
+        },
+        {
+          "id": "ood_math_3_no_consec_ones",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 182,
+          "ng4_overlap": 0.0568,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of binary strings length 10 with no two consecutive 1s = Fibonacci: F(12) = 144.\n\nCheck: length 1: 2 strings (0,1). length 2: 3. length 3: 5. So a(n) = F(n+2) with F(1)=1,F(2)=1... a(1)=2=F(3)? Let's define"
+        },
+        {
+          "id": "ood_math_4_lattice_avoid",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 121,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Total paths from (0,0) to (6,5): C(11,5) = 462.\nPaths through (3,2): C(5,2) * C(6,3)... let's compute: from (0,0) to (3,2): C(5,2)=10. From (3,2) to (6,5): steps (3,3): C(6,3)=20. So 200.\n462 - 200 = 262."
+        },
+        {
+          "id": "ood_logic_1_seating",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 126,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Alice strictly left of Bob with exactly two people between them: seats (1,4) or (2,5).\n\nCarol in seat 5 (since not seat 1).\n\nDave immediately right of Eve: adjacent pair (Eve, Dave).\n\nCase A: Alice=1, Bob=4. Then Carol=5"
+        },
+        {
+          "id": "ood_logic_2_state_machine",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 359,
+          "ng4_overlap": 0.0073,
+          "ng8_overlap": 0.0,
+          "think_preview": "Start x = 3.\n\nStep k=1: x=3 odd \u2192 x = 3*3+1 - (1%3) = 9+1-1 = 9.\nStep k=2: x=9 odd \u2192 x = 27+1 - (2%3=2) = 28-2 = 26.\nStep k=3: x=26 even \u2192 x = 13 + 3 = 16.\nStep k=4: x=16 even \u2192 8 + 4 = 12.\nStep k=5: x=12 even \u2192 6 + 5 = "
+        },
+        {
+          "id": "ood_logic_3_knights_knaves",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 422,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "P says \"All four of us are Knaves.\" If P were a Knight, then all four are Knaves, contradiction (P is a Knight). So P is a Knave. Then the statement \"all four are Knaves\" is false \u2014 consistent, since P is a Knave but not"
+        },
+        {
+          "id": "ood_logic_4_stack_sim",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 177,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Push 4: [4]\nPush 7: [4,7]\nPush 2: [4,7,2]\ndup: [4,7,2,2]\nadd: pop 2 and 2, push 4: [4,7,4]\npush 5: [4,7,4,5]\nswap: [4,7,5,4]\nsub: pop a=4, b=5, push b-a = 1: [4,7,1]\npush 3: [4,7,1,3]\nmul: pop 3 and 1, push 3: [4,7,3]\nad"
+        },
+        {
+          "id": "ood_eng_1_lru_cache",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": false,
+          "think_toks": 576,
+          "ng4_overlap": 0.0086,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants an LRU cache implementation. Let me write a clean implementation using OrderedDict or a doubly-linked list + dict. I'll provide the OrderedDict-based version, which is clean, but maybe also mention the man"
+        },
+        {
+          "id": "ood_eng_2_merge_intervals",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 577,
+          "ng4_overlap": 0.0156,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function that merges overlapping or touching closed intervals. Touching means [1,3] and [3,5] merge to [1,5]. Also [1,3] and [4,5]? Those are not touching in closed interval sense \u2014 gap between 3 "
+        },
+        {
+          "id": "ood_eng_3_rpn_eval",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0073,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function `eval_rpn_safe(tokens: list[str]) -> int` evaluating RPN with binary ops +, -, *, / (integer division truncating toward zero, raising ValueError on division by 0), unary op `neg` (negates"
+        },
+        {
+          "id": "ood_eng_4_topo_sort_lex",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 445,
+          "ng4_overlap": 0.0421,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need to write a function that returns lexicographically smallest topological ordering using Kahn's algorithm with a min-heap. Deduplicate edges. Handle cycles by returning [].\n\nEdge cases: vertices 0..n-1. Duplicate e"
+        }
+      ],
+      "train_rows": [
+        {
+          "id": "lcb_hard_3687",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0322,
+          "ng8_overlap": 0.0
+        },
+        {
+          "id": "lcb_hard_abc400_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.2034,
+          "ng8_overlap": 0.044
+        },
+        {
+          "id": "lcb_hard_3696",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.1277,
+          "ng8_overlap": 0.0031
+        },
+        {
+          "id": "lcb_hard_arc194_b",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.069,
+          "ng8_overlap": 0.0014
+        },
+        {
+          "id": "lcb_hard_3692",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0291,
+          "ng8_overlap": 0.0028
+        },
+        {
+          "id": "lcb_hard_3744",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0372,
+          "ng8_overlap": 0.0016
+        }
+      ]
+    },
+    "unanchored_sft_s20": {
+      "arm": "unanchored_sft_s20",
+      "wall_s": 3976.2,
+      "iso_total": "9/12",
+      "iso_orig": "5/6",
+      "iso_twin": "4/6",
+      "iso_both_consistent": "4/5",
+      "ood_total": "11/12",
+      "ood_by_domain": {
+        "math": "4/4",
+        "logic": "4/4",
+        "engineering": "3/4"
+      },
+      "train_memorization_hid": "0/6",
+      "mean_think_iso": 336.4,
+      "mean_think_ood": 360.8,
+      "mean_think_train": 958.5,
+      "zero_think_total": 0,
+      "mean_ng4_unseen": 0.047,
+      "mean_ng8_unseen": 0.0082,
+      "mean_ng8_train": 0.0301,
+      "iso_rows": [
+        {
+          "id": "iso1_orig_subarray_mod",
+          "pair": "iso1",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 181,
+          "ng4_overlap": 0.1505,
+          "ng8_overlap": 0.0225,
+          "think_preview": "Standard prefix sum mod K counting.\n\nRead input, compute prefix sums mod K, count pairs with equal remainder.\n\nEdge: K could be... K>=1. Fine.\n\nUse Counter.\n\nLet me write it.\n\nimport sys\nfrom collections import Counter\n\n"
+        },
+        {
+          "id": "iso1_twin_warehouse_trucks",
+          "pair": "iso1",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 458,
+          "ng4_overlap": 0.1071,
+          "ng8_overlap": 0.004,
+          "think_preview": "We need to count pairs (i<j) of prefix sums with equal residue mod M, plus count of prefix sums with residue 0 (for spans starting at day 1... actually prefix P[0]=0, and spans [l,r] correspond to P[r]-P[l-1] \u2261 0 mod M)."
+        },
+        {
+          "id": "iso2_orig_min_points_intervals",
+          "pair": "iso2",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 150,
+          "ng4_overlap": 0.1831,
+          "ng8_overlap": 0.0746,
+          "think_preview": "Classic: sort by right endpoint, greedily pick.\n\nRead input fast.\n\nCode:\n\nimport sys\ndef main():\n    data = sys.stdin.buffer.read().split()\n    n = int(data[0])\n    intervals = []\n    idx = 1\n    for i in range(n):\n     "
+        },
+        {
+          "id": "iso2_twin_satellite_beacons",
+          "pair": "iso2",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 57,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic interval stabbing: minimum number of points to stab all intervals. Sort by end, greedily pick end of first unstabbed interval.\n\nImplementation: sort intervals by end; iterate, keep last ping; if start > last ping"
+        },
+        {
+          "id": "iso3_orig_next_greater_dist",
+          "pair": "iso3",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 33,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element with stack.\n\nRead N, then array. Output j-i for each, 0 if none.\n\nHandle input possibly spread across lines."
+        },
+        {
+          "id": "iso3_twin_mountain_ridge_neg1",
+          "pair": "iso3",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 33,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element with stack.\n\nRead M, then M integers (possibly across lines). Output M space-separated integers.\n\nLet me write robust input reading."
+        },
+        {
+          "id": "iso4_orig_minmax_partition",
+          "pair": "iso4",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 119,
+          "ng4_overlap": 0.0278,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic: binary search on answer, greedy check whether can split into <= D blocks with each sum <= X.\n\nN up to 200000, values up to 1e9, sum up to 2e14. Binary search fine.\n\nEdge: D >= N so answer is max element.\n\nImplem"
+        },
+        {
+          "id": "iso4_twin_bookbinding_volumes",
+          "pair": "iso4",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0538,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic binary search on answer.\n\nRead C, V, then C integers. Binary search between max(P) and sum(P). Check if number of volumes needed <= V.\n\nLet me write it.\n\nEdge: V >= 1 always.\n\nCode:\n\nimport sys\ndef main():\n    da"
+        },
+        {
+          "id": "iso5_orig_weighted_jobs",
+          "pair": "iso5",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 369,
+          "ng4_overlap": 0.1188,
+          "ng8_overlap": 0.0253,
+          "think_preview": "Classic weighted interval scheduling. Sort by end time, binary search for last compatible job.\n\nImplementation:\n\n- Read input fast.\n- Sort jobs by e.\n- dp array over sorted jobs: dp[i] = max(dp[i-1], w_i + dp[j]) where j"
+        },
+        {
+          "id": "iso5_twin_concert_hall",
+          "pair": "iso5",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 333,
+          "ng4_overlap": 0.0934,
+          "ng8_overlap": 0.0056,
+          "think_preview": "Classic weighted interval scheduling. Sort by close time, DP with binary search.\n\nImplementation:\n\nRead B, intervals, sort by close. dp array over sorted intervals, with bisect on close times.\n\nLet me write:\n\n```python\ni"
+        },
+        {
+          "id": "iso6_orig_dijkstra_one_coupon",
+          "pair": "iso6",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.1162,
+          "ng8_overlap": 0.0464,
+          "think_preview": "We need shortest path from 1 to N with at most one edge having weight halved (floor(w/2)).\n\nStandard approach: build a state graph with two layers: state (vertex, 0) = no coupon used yet, (vertex, 1) = coupon used. Edges"
+        },
+        {
+          "id": "iso6_twin_drone_turbo_boost",
+          "pair": "iso6",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0678,
+          "ng8_overlap": 0.0177,
+          "think_preview": "We need shortest path with one edge halved (floor division by 2). Standard approach: build graph with state (node, boost_used) or do Dijkstra on layered graph: two layers, layer 0 (no boost used), layer 1 (boost used). E"
+        }
+      ],
+      "ood_rows": [
+        {
+          "id": "ood_math_1_inc_exc",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 374,
+          "ng4_overlap": 0.018,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of n in [1,2026] divisible by 3 or 5, but not divisible by 7.\n\nCount = |A \u222a B| - |(A \u222a B) \u2229 divisible by 7|\n= |A| + |B| - |A\u2229B| - (|A\u2229C| + |B\u2229C| - |A\u2229B\u2229C|)\n\nwhere C = divisible by 7.\n\n|A| = floor(2026/3) = "
+        },
+        {
+          "id": "ood_math_2_mod100",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 113,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need 7^2026 mod 100.\n\nThe order of 7 mod 100: 7^1=7, 7^2=49, 7^3=343\u219243, 7^4=301\u21921. So order 4.\n\n2026 mod 4 = 2. So 7^2026 \u2261 7^2 = 49 mod 100.\n\nAnswer: 49."
+        },
+        {
+          "id": "ood_math_3_no_consec_ones",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 97,
+          "ng4_overlap": 0.1333,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of binary strings length 10 with no two consecutive 1s = Fibonacci: F(12) = 144.\n\nCheck: length n count = F(n+2) with F(1)=1,F(2)=1. n=1: 2 = F(3)=2 \u2713. n=2: 3 = F(4)=3 \u2713. n=10: F(12)=144."
+        },
+        {
+          "id": "ood_math_4_lattice_avoid",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 125,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Total paths from (0,0) to (6,5): C(11,5) = 462.\nPaths through (3,2): C(5,2) * C(6,3)... let's compute: from (0,0) to (3,2): C(5,2)=10. From (3,2) to (6,5): steps: 3 right, 3 up: C(6,3)=20. So 200.\n462 - 200 = 262."
+        },
+        {
+          "id": "ood_logic_1_seating",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 127,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Alice strictly left of Bob with exactly two people between them: positions differ by 3. So (Alice, Bob) = (1,4) or (2,5).\n\nCarol in seat 5 (since not seat 1).\n\nCase (1,4): Alice=1, Bob=4, Carol=5. Remaining seats 2,3 for"
+        },
+        {
+          "id": "ood_logic_2_state_machine",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 408,
+          "ng4_overlap": 0.0064,
+          "ng8_overlap": 0.0,
+          "think_preview": "We start x = 3. For k = 1..12:\n- if x even: x = x//2 + k\n- if x odd: x = 3x + 1 - (k % 3)\n\nk=1: x=3 odd \u2192 x = 9 + 1 - (1%3=1) = 9+1-1 = 9\nk=2: x=9 odd \u2192 x = 27 + 1 - (2%3=2) = 27+1-2 = 26\nk=3: x=26 even \u2192 x = 13 + 3 = 16"
+        },
+        {
+          "id": "ood_logic_3_knights_knaves",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 330,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "P says \"All four of us are Knaves.\" If P were a Knight, then all four are Knaves, contradiction. So P is a Knave. Then P's statement is false, so not all four are Knaves \u2014 consistent since P is a Knave but others may be "
+        },
+        {
+          "id": "ood_logic_4_stack_sim",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 202,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Start empty.\n\npush 4: [4]\npush 7: [4,7]\npush 2: [4,7,2]\ndup: [4,7,2,2]\nadd: pop 2 and 2, push 4: [4,7,4]\npush 5: [4,7,4,5]\nswap: [4,7,5,4]\nsub: pop a=4 (top), b=5, push b-a = 1: [4,7,1]\npush 3: [4,7,1,3]\nmul: pop 3 and 1"
+        },
+        {
+          "id": "ood_eng_1_lru_cache",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 666,
+          "ng4_overlap": 0.0092,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants an LRU cache implementation. Let me write a clean implementation using OrderedDict or a doubly-linked list + dict. I'll provide the OrderedDict-based version, which is clean, but maybe also mention the man"
+        },
+        {
+          "id": "ood_eng_2_merge_intervals",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 634,
+          "ng4_overlap": 0.0112,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function that merges overlapping or touching closed intervals. Touching means [1,3] and [3,5] merge to [1,5]. Also [1,3] and [3,5] \u2014 touching at endpoint. What about [1,3] and [4,5]? Those don't t"
+        },
+        {
+          "id": "ood_eng_3_rpn_eval",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0077,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function `eval_rpn_safe(tokens: list[str]) -> int` evaluating RPN with binary ops +, -, *, / (integer division truncating toward zero, raising ValueError on division by 0), unary op `neg` (negates"
+        },
+        {
+          "id": "ood_eng_4_topo_sort_lex",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 486,
+          "ng4_overlap": 0.0242,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need to write a function that returns lexicographically smallest topological ordering using Kahn's algorithm with a min-heap. Deduplicate edges. Handle cycles -> return [].\n\nEdge cases: vertices 0..n-1. Duplicate edge"
+        }
+      ],
+      "train_rows": [
+        {
+          "id": "lcb_hard_3687",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0201,
+          "ng8_overlap": 0.0
+        },
+        {
+          "id": "lcb_hard_abc400_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.1809,
+          "ng8_overlap": 0.0397
+        },
+        {
+          "id": "lcb_hard_3696",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0729,
+          "ng8_overlap": 0.0015
+        },
+        {
+          "id": "lcb_hard_arc194_b",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0791,
+          "ng8_overlap": 0.0
+        },
+        {
+          "id": "lcb_hard_3692",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0613,
+          "ng8_overlap": 0.0028
+        },
+        {
+          "id": "lcb_hard_3744",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 631,
+          "ng4_overlap": 0.3144,
+          "ng8_overlap": 0.1364
+        }
+      ]
+    },
+    "shuffled_think_negctrl_s20": {
+      "arm": "shuffled_think_negctrl_s20",
+      "wall_s": 4028.4,
+      "iso_total": "9/12",
+      "iso_orig": "4/6",
+      "iso_twin": "5/6",
+      "iso_both_consistent": "4/5",
+      "ood_total": "10/12",
+      "ood_by_domain": {
+        "math": "4/4",
+        "logic": "4/4",
+        "engineering": "2/4"
+      },
+      "train_memorization_hid": "0/6",
+      "mean_think_iso": 322.1,
+      "mean_think_ood": 381.3,
+      "mean_think_train": 948.5,
+      "zero_think_total": 0,
+      "mean_ng4_unseen": 0.0321,
+      "mean_ng8_unseen": 0.0044,
+      "mean_ng8_train": 0.0122,
+      "iso_rows": [
+        {
+          "id": "iso1_orig_subarray_mod",
+          "pair": "iso1",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 77,
+          "ng4_overlap": 0.0408,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard prefix sum mod K counting.\n\nNote: negative numbers, Python's % gives non-negative result, fine.\n\nCount pairs of equal prefix sums mod K, including prefix 0.\n\nUse Counter.\n\nAnswer: sum of C(cnt,2) over counts.\n\nL"
+        },
+        {
+          "id": "iso1_twin_warehouse_trucks",
+          "pair": "iso1",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 316,
+          "ng4_overlap": 0.1017,
+          "ng8_overlap": 0.0058,
+          "think_preview": "We need to count pairs (i<j) with prefix sums P[i] \u2261 P[j] mod M, where P[0]=0, P[i] = sum of D[1..i]. Count of contiguous spans [l,r] with sum divisible by M equals number of pairs of indices 0..T with equal residues.\n\nC"
+        },
+        {
+          "id": "iso2_orig_min_points_intervals",
+          "pair": "iso2",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 42,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic: sort by right endpoint, greedily pick.\n\nStandard greedy: sort intervals by R ascending; keep last chosen point; for each interval, if L > last chosen, choose R.\n\nImplement."
+        },
+        {
+          "id": "iso2_twin_satellite_beacons",
+          "pair": "iso2",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 205,
+          "ng4_overlap": 0.0885,
+          "ng8_overlap": 0.0092,
+          "think_preview": "Classic interval point stabbing: minimum number of points to stab all intervals. Sort by end, greedily pick end of first unstabbed interval.\n\nImplementation: sort intervals by end; iterate, keep last ping; if start > las"
+        },
+        {
+          "id": "iso3_orig_next_greater_dist",
+          "pair": "iso3",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 33,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element with stack.\n\nRead N, then array. Output j-i for each, 0 if none.\n\nHandle input possibly spread across lines."
+        },
+        {
+          "id": "iso3_twin_mountain_ridge_neg1",
+          "pair": "iso3",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 34,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Standard next greater element with stack.\n\nRead M, then M integers (possibly across multiple lines). Output M space-separated integers.\n\nLet me write robust input reading."
+        },
+        {
+          "id": "iso4_orig_minmax_partition",
+          "pair": "iso4",
+          "variant": "orig",
+          "domain": null,
+          "pass": true,
+          "think_toks": 559,
+          "ng4_overlap": 0.0783,
+          "ng8_overlap": 0.0147,
+          "think_preview": "Classic: binary search on answer, greedy check with at most D blocks.\n\nNote: \"at most D non-empty contiguous blocks\" \u2014 since D <= N, and we can always split into more blocks... wait, at most D blocks means we can use few"
+        },
+        {
+          "id": "iso4_twin_bookbinding_volumes",
+          "pair": "iso4",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 191,
+          "ng4_overlap": 0.018,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic binary search on answer: minimize max volume pages with V volumes, chapters in order. Binary search between max(P) and sum(P). Check feasibility: greedy count volumes needed with limit.\n\nEdge: V volumes, need at "
+        },
+        {
+          "id": "iso5_orig_weighted_jobs",
+          "pair": "iso5",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 228,
+          "ng4_overlap": 0.0276,
+          "ng8_overlap": 0.0,
+          "think_preview": "Classic weighted interval scheduling. Sort by end time, binary search for latest job with end <= start, DP.\n\nImplementation:\n\n- Read input fast.\n- Sort jobs by e.\n- dp array indexed by sorted order; prefix max.\n- For eac"
+        },
+        {
+          "id": "iso5_twin_concert_hall",
+          "pair": "iso5",
+          "variant": "twin",
+          "domain": null,
+          "pass": true,
+          "think_toks": 644,
+          "ng4_overlap": 0.0412,
+          "ng8_overlap": 0.0028,
+          "think_preview": "Classic weighted interval scheduling. Sort by close time, DP with binary search.\n\nImplementation: sort intervals by close. dp array indexed by sorted order; use bisect to find last non-overlapping interval.\n\nLet me write"
+        },
+        {
+          "id": "iso6_orig_dijkstra_one_coupon",
+          "pair": "iso6",
+          "variant": "orig",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.127,
+          "ng8_overlap": 0.0481,
+          "think_preview": "We need shortest path from 1 to N with at most one edge having weight halved (floor(w/2)).\n\nStandard approach: state (vertex, used) where used indicates whether coupon has been used. Dijkstra over 2N states.\n\nEdge (u,v,w"
+        },
+        {
+          "id": "iso6_twin_drone_turbo_boost",
+          "pair": "iso6",
+          "variant": "twin",
+          "domain": null,
+          "pass": false,
+          "think_toks": 768,
+          "ng4_overlap": 0.0937,
+          "ng8_overlap": 0.0242,
+          "think_preview": "We need shortest path from 1 to V where exactly one edge (on the path) can have its weight halved (floor division by 2). Standard: build layered graph with two states: state 0 (boost unused), state 1 (boost used). Dijkst"
+        }
+      ],
+      "ood_rows": [
+        {
+          "id": "ood_math_1_inc_exc",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 427,
+          "ng4_overlap": 0.0146,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of n in [1,2026] divisible by 3 or 5, but not divisible by 7.\n\nCount divisible by 3 or 5: floor(2026/3) + floor(2026/5) - floor(2026/15).\n\nfloor(2026/3) = 675 (3*675=2025).\nfloor(2026/5) = 405 (5*405=2025)."
+        },
+        {
+          "id": "ood_math_2_mod100",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 133,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need 7^2026 mod 100.\n\nThe order of 7 mod 100: 7^1=7, 7^2=49, 7^3=343\u219243, 7^4=301\u21921. So order 4.\n\n2026 mod 4 = 2. So 7^2026 \u2261 7^2 = 49 mod 100.\n\nCheck: 2026 = 4*506 + 2. Yes.\n\nAnswer 49."
+        },
+        {
+          "id": "ood_math_3_no_consec_ones",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 182,
+          "ng4_overlap": 0.0568,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need count of binary strings length 10 with no two consecutive 1s = Fibonacci: F(12) = 144.\n\nCheck: length 1: 2 strings (0,1). length 2: 3. length 3: 5. So a(n) = F(n+2) with F(1)=1,F(2)=1... a(1)=2=F(3)? Let's define"
+        },
+        {
+          "id": "ood_math_4_lattice_avoid",
+          "pair": null,
+          "variant": null,
+          "domain": "math",
+          "pass": true,
+          "think_toks": 122,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Total paths from (0,0) to (6,5): C(11,5) = 462.\nPaths through (3,2): C(5,2) * C(6,3)... let's compute: from (0,0) to (3,2): C(5,2)=10. From (3,2) to (6,5): steps (3,3): C(6,3)=20. Product = 200.\n462 - 200 = 262."
+        },
+        {
+          "id": "ood_logic_1_seating",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 122,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "Alice strictly left of Bob with exactly two people between them: seats (1,4) or (2,5).\n\nCarol in seat 5.\n\nDave immediately right of Eve: ED pair adjacent.\n\nCase A: Alice=1, Bob=4. Then Carol=5. Remaining seats 2,3 for Da"
+        },
+        {
+          "id": "ood_logic_2_state_machine",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 408,
+          "ng4_overlap": 0.0064,
+          "ng8_overlap": 0.0,
+          "think_preview": "We start x = 3. For k = 1..12:\n- if x even: x = x//2 + k\n- if x odd: x = 3x + 1 - (k % 3)\n\nk=1: x=3 odd \u2192 x = 9 + 1 - (1%3=1) = 9+1-1 = 9\nk=2: x=9 odd \u2192 x = 27 + 1 - (2%3=2) = 27+1-2 = 26\nk=3: x=26 even \u2192 x = 13 + 3 = 16"
+        },
+        {
+          "id": "ood_logic_3_knights_knaves",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 431,
+          "ng4_overlap": 0.0131,
+          "ng8_overlap": 0.0,
+          "think_preview": "P says \"All four of us are Knaves.\" If P were a Knight, then all four are Knaves, contradiction (P is a Knight). So P is a Knave. Then the statement \"all four are Knaves\" is false, which is consistent (indeed at least on"
+        },
+        {
+          "id": "ood_logic_4_stack_sim",
+          "pair": null,
+          "variant": null,
+          "domain": "logic",
+          "pass": true,
+          "think_toks": 264,
+          "ng4_overlap": 0.0,
+          "ng8_overlap": 0.0,
+          "think_preview": "We have a stack S, empty.\n\nOperations:\n1. push 4 \u2192 [4]\n2. push 7 \u2192 [4,7]\n3. push 2 \u2192 [4,7,2]\n4. dup \u2192 duplicate top \u2192 [4,7,2,2]\n5. add \u2192 pop top two (2 and 2), push sum 4 \u2192 [4,7,4]\n6. push 5 \u2192 [4,7,4,5]\n7. swap \u2192 swap to"
+        },
+        {
+          "id": "ood_eng_1_lru_cache",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": false,
+          "think_toks": 588,
+          "ng4_overlap": 0.0084,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants an LRU cache implementation. Let me write a clean implementation using OrderedDict or a doubly-linked list + dict. I'll provide the OrderedDict-based version, which is clean, but maybe also mention the man"
+        },
+        {
+          "id": "ood_eng_2_merge_intervals",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": false,
+          "think_toks": 724,
+          "ng4_overlap": 0.0112,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function that merges overlapping or touching closed intervals. Touching means [1,3] and [3,5] merge to [1,5]. Also [1,3] and [3,5] \u2014 touching at endpoint. What about [1,3] and [4,5]? Those don't t"
+        },
+        {
+          "id": "ood_eng_3_rpn_eval",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 768,
+          "ng4_overlap": 0.0025,
+          "ng8_overlap": 0.0,
+          "think_preview": "The user wants a Python function `eval_rpn_safe(tokens: list[str]) -> int` evaluating RPN with binary ops +, -, *, / (integer division truncating toward zero, raising ValueError on division by 0), unary op `neg` (negates"
+        },
+        {
+          "id": "ood_eng_4_topo_sort_lex",
+          "pair": null,
+          "variant": null,
+          "domain": "engineering",
+          "pass": true,
+          "think_toks": 407,
+          "ng4_overlap": 0.0417,
+          "ng8_overlap": 0.0,
+          "think_preview": "We need to write a function that returns lexicographically smallest topological ordering using Kahn's algorithm with a min-heap.\n\nHandle duplicate edges: deduplicate. Also self-loops? A self-loop (u,u) would be a cycle \u2014"
+        }
+      ],
+      "train_rows": [
+        {
+          "id": "lcb_hard_3687",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0234,
+          "ng8_overlap": 0.0
+        },
+        {
+          "id": "lcb_hard_abc400_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.1653,
+          "ng8_overlap": 0.048
+        },
+        {
+          "id": "lcb_hard_3696",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.1138,
+          "ng8_overlap": 0.0015
+        },
+        {
+          "id": "lcb_hard_arc194_b",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.047,
+          "ng8_overlap": 0.0013
+        },
+        {
+          "id": "lcb_hard_3692",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 1024,
+          "ng4_overlap": 0.0612,
+          "ng8_overlap": 0.0081
+        },
+        {
+          "id": "lcb_hard_3744",
+          "pub_ok": false,
+          "hid_ok": false,
+          "think_toks": 571,
+          "ng4_overlap": 0.1603,
+          "ng8_overlap": 0.0141
+        }
+      ]
+    }
+  }
+}

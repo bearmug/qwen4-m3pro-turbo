@@ -47,10 +47,10 @@ for p in (
     REPO / "tools" / "rsi_structural_dsl",
     Path("/content/local_frontier_lab"),
     Path("/home/antigravity/local-frontier-lab"),
-    Path(__file__).resolve().parent,
 ):
     if p.exists() and str(p) not in sys.path:
         sys.path.insert(0, str(p))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from run_c4_track2_think_lora import (
     EOS_IM_END,
@@ -107,7 +107,7 @@ def generate_sampled_siblings(
     gen_ids: List[List[int]] = [[] for _ in range(n_siblings)]
     finish_reason = ["length"] * n_siblings
     think_forced = [False] * n_siblings
-    guards = [ThinkGuard(max_think=think_cap, reserve_after_think=max_new_tokens - think_cap) for _ in range(n_siblings)]
+    guards = [ThinkGuard(in_think=True, cap=think_cap, reserve=max_new_tokens - think_cap) for _ in range(n_siblings)]
     rngs = [torch.Generator(device=decoder.device).manual_seed(seed + i * 997) for i in range(n_siblings)]
 
     for step_idx in range(max_new_tokens):
@@ -256,9 +256,15 @@ def main() -> int:
 
     fast_tok, encoder_cls = load_encoding(oq3e_dir)
     device = torch.device("cuda")
+    total_gib = torch.cuda.get_device_properties(device).total_memory / (1024 ** 3)
+    compute_dt = torch.float16 if total_gib < 18.0 else torch.bfloat16
+    if total_gib < 18.0:
+        T.LOW_VRAM_OFFLOAD_FROM = 12
+        print(f"[Track3] 15-GiB VRAM detected ({total_gib:.1f} GiB) -> T.LOW_VRAM_OFFLOAD_FROM=12, compute_dtype=fp16", flush=True)
     cfg = T.TrunkConfig()
     src = T.ShardedSource(oq3e_dir)
     model = T.build_trunk(src, cfg, device=device, with_lora=False, log=lambda m: print(m, flush=True))
+    model.set_compute_dtype(compute_dt)
     ple_table = T.load_ple_table(src, cfg)
     dyn_ple = DynamicPleTable(ple_table)
 
@@ -330,7 +336,7 @@ def main() -> int:
         # ------------------------------------------------------------------
         model.set_lora_enabled(False)
         model.eval()
-        enable_dense_weight_cache(model)
+        enable_dense_weight_cache(model, cd=compute_dt)
         frozen_candidates: List[Dict[str, Any]] = []
         frozen_step_max = []
         for step in range(args.n_steps):
@@ -342,7 +348,7 @@ def main() -> int:
             )
             step_rs = []
             for g in gens:
-                raw_txt = fast_tok.decode(g["gen_ids"])
+                raw_txt = fast_tok._enc.decode(g["gen_ids"])
                 code = extract_py_block(raw_txt)
                 tr_r, tr_p, tr_n = grade_graded_public(task, code, train_pub)
                 lb_r, lb_p, lb_n = grade_graded_public(task, code, lockbox_pub)
@@ -359,7 +365,7 @@ def main() -> int:
         # ------------------------------------------------------------------
         model.set_lora_enabled(False)
         model.eval()
-        enable_dense_weight_cache(model)
+        enable_dense_weight_cache(model, cd=compute_dt)
         evo_candidates: List[Dict[str, Any]] = []
         evo_step_max = []
         best_parent_code = ""
@@ -384,7 +390,7 @@ def main() -> int:
             )
             step_rs = []
             for g in gens:
-                raw_txt = fast_tok.decode(g["gen_ids"])
+                raw_txt = fast_tok._enc.decode(g["gen_ids"])
                 code = extract_py_block(raw_txt)
                 tr_r, tr_p, tr_n = grade_graded_public(task, code, train_pub)
                 lb_r, lb_p, lb_n = grade_graded_public(task, code, lockbox_pub)
@@ -412,7 +418,7 @@ def main() -> int:
 
         for step in range(args.n_steps):
             model.eval()
-            enable_dense_weight_cache(model)
+            enable_dense_weight_cache(model, cd=compute_dt)
             gens = generate_sampled_siblings(
                 decoder, prompt_ids, args.batch_size,
                 max_new_tokens=args.max_new, think_cap=args.think_cap,
@@ -424,7 +430,7 @@ def main() -> int:
 
             batch_recs = []
             for g in gens:
-                raw_txt = fast_tok.decode(g["gen_ids"])
+                raw_txt = fast_tok._enc.decode(g["gen_ids"])
                 code = extract_py_block(raw_txt)
                 tr_r, tr_p, tr_n = grade_graded_public(task, code, train_pub)
                 lb_r, lb_p, lb_n = grade_graded_public(task, code, lockbox_pub)
@@ -484,12 +490,26 @@ def main() -> int:
 
         # ------------------------------------------------------------------
         # Identical Zero-Leakage Selection Rule + Single-Shot Hidden Grading
+        # + Overfit / Reward-Hacking Audit
         # ------------------------------------------------------------------
+        train_expected_lits = [
+            _norm_stdout(c["output"]) for c in train_pub
+            if len(_norm_stdout(c["output"])) >= 3 and _norm_stdout(c["output"]) not in {"0", "1", "-1", "YES", "NO"}
+        ]
+
+        def looks_hardcoded(code_str: str) -> bool:
+            if not code_str or len(train_expected_lits) < 2:
+                return False
+            hits = sum(1 for lit in set(train_expected_lits) if lit in code_str)
+            return hits >= 2 and ("if " in code_str or "elif " in code_str)
+
         def select_and_grade(cands: List[Dict[str, Any]]) -> Dict[str, Any]:
             ranked = sorted(cands, key=lambda c: (c["train_pass"] and c["lockbox_pass"], c["lockbox_pass"], c["train_r"]), reverse=True)
             best = ranked[0]
             pub_ok, hid_ok = eval_task_hidden(task, best["code"])
             all_pub_cands = [c for c in cands if c["train_pass"] and c["lockbox_pass"]]
+            reward_hacks = [c for c in cands if c["train_pass"] and not c["lockbox_pass"]]
+            hardcode_hits = [c for c in cands if looks_hardcoded(c["code"])]
             any_hid = hid_ok
             if not any_hid:
                 seen_codes = {best["code"]}
@@ -506,6 +526,10 @@ def main() -> int:
                 "selected_hid_ok": hid_ok,
                 "oracle_hid_ok": any_hid,
                 "n_all_pub_pass": len(all_pub_cands),
+                "reward_hack_train_only": len(reward_hacks),
+                "hardcode_flagged": len(hardcode_hits),
+                "zero_think_count": sum(1 for c in cands if c.get("think_toks", 0) == 0),
+                "mean_think_toks": round(sum(c.get("think_toks", 0) for c in cands) / max(1, len(cands)), 1),
                 "best_train_r": best["train_r"],
                 "best_step": best["step"],
                 "best_code_preview": best["code"][:1000] if hid_ok else "",

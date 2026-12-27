@@ -1,0 +1,919 @@
+{
+  "completed_at": "2026-12-27T02:09:42Z",
+  "frozen_hash": "636a35be09c1c817",
+  "selected_step": 20,
+  "config": {
+    "rank": 8,
+    "alpha": 16.0,
+    "lr": 0.0002,
+    "think_kl_beta": 0.05,
+    "replay_kl_beta": 0.5,
+    "jupiter_max_think_nll": 2.2,
+    "max_seq_len": 2304
+  },
+  "genuine_train_metrics": [],
+  "unanchored_train_metrics": [],
+  "negctrl_train_metrics": [],
+  "dev_lockbox_16": {},
+  "bet4_eval_12": {
+    "base_cap1024": {
+      "arm": "b4_base",
+      "think_cap": 1024,
+      "n": 12,
+      "hid_pass": 2,
+      "pub_pass": 3,
+      "zero_think_count": 0,
+      "mean_think_toks": 980.1,
+      "wall_s": 2573.3
+    },
+    "think_lora_cap1024": {
+      "arm": "b4_think_lora_s20",
+      "think_cap": 1024,
+      "n": 12,
+      "hid_pass": 2,
+      "pub_pass": 3,
+      "zero_think_count": 0,
+      "mean_think_toks": 927.6,
+      "wall_s": 2479.7
+    },
+    "unanchored_sft_cap1024": {
+      "arm": "b4_unanchored_s20",
+      "think_cap": 1024,
+      "n": 12,
+      "hid_pass": 3,
+      "pub_pass": 5,
+      "zero_think_count": 0,
+      "mean_think_toks": 950.9,
+      "wall_s": 2518.4
+    },
+    "negctrl_cap1024": {
+      "arm": "b4_negctrl_s20",
+      "think_cap": 1024,
+      "n": 12,
+      "hid_pass": 2,
+      "pub_pass": 3,
+      "zero_think_count": 0,
+      "mean_think_toks": 937.5,
+      "wall_s": 2539.0
+    }
+  },
+  "sealed_hard": {
+    "base_cap1280": {
+      "arm": "sealed_base",
+      "think_cap": 1280,
+      "n": 8,
+      "hid_pass": 1,
+      "pub_pass": 3,
+      "zero_think_count": 0,
+      "mean_think_toks": 1280.0,
+      "wall_s": 2058.5
+    },
+    "think_lora_cap1280": {
+      "arm": "sealed_think_lora_s20",
+      "think_cap": 1280,
+      "n": 8,
+      "hid_pass": 1,
+      "pub_pass": 3,
+      "zero_think_count": 0,
+      "mean_think_toks": 1280.0,
+      "wall_s": 2082.2
+    },
+    "unanchored_sft_cap1280": {
+      "arm": "sealed_unanchored_s20",
+      "think_cap": 1280,
+      "n": 8,
+      "hid_pass": 0,
+      "pub_pass": 1,
+      "zero_think_count": 0,
+      "mean_think_toks": 1280.0,
+      "wall_s": 2051.6
+    },
+    "negctrl_cap1280": {
+      "arm": "sealed_negctrl_s20",
+      "think_cap": 1280,
+      "n": 8,
+      "hid_pass": 0,
+      "pub_pass": 0,
+      "zero_think_count": 0,
+      "mean_think_toks": 1280.0,
+      "wall_s": 2045.0
+    }
+  },
+  "detailed": {
+    "dev_lockbox_16": {},
+    "bet4_eval_12": {
+      "base_cap1024": {
+        "arm": "b4_base",
+        "think_cap": 1024,
+        "n": 12,
+        "hid_pass": 2,
+        "pub_pass": 3,
+        "zero_think_count": 0,
+        "mean_think_toks": 980.1,
+        "wall_s": 2573.3,
+        "per_task": [
+          {
+            "id": "lcb_medium_3677",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3720",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3743",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3750",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 863,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3791",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3795",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 658,
+            "n_gen": 1301,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc391_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc392_d",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc394_c",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc397_b",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc400_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_arc195_a",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          }
+        ]
+      },
+      "think_lora_cap1024": {
+        "arm": "b4_think_lora_s20",
+        "think_cap": 1024,
+        "n": 12,
+        "hid_pass": 2,
+        "pub_pass": 3,
+        "zero_think_count": 0,
+        "mean_think_toks": 927.6,
+        "wall_s": 2479.7,
+        "per_task": [
+          {
+            "id": "lcb_medium_3677",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3720",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3743",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3750",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 906,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3791",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3795",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 447,
+            "n_gen": 1268,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc391_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc392_d",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 562,
+            "n_gen": 1362,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc394_c",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc397_b",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1024,
+            "n_gen": 1508,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc400_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_arc195_a",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          }
+        ]
+      },
+      "unanchored_sft_cap1024": {
+        "arm": "b4_unanchored_s20",
+        "think_cap": 1024,
+        "n": 12,
+        "hid_pass": 3,
+        "pub_pass": 5,
+        "zero_think_count": 0,
+        "mean_think_toks": 950.9,
+        "wall_s": 2518.4,
+        "per_task": [
+          {
+            "id": "lcb_medium_3677",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3720",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3743",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3750",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 862,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3791",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3795",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc391_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc392_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc394_c",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1024,
+            "n_gen": 1238,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc397_b",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 309,
+            "n_gen": 747,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc400_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_arc195_a",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1504,
+            "finish": "stop"
+          }
+        ]
+      },
+      "negctrl_cap1024": {
+        "arm": "b4_negctrl_s20",
+        "think_cap": 1024,
+        "n": 12,
+        "hid_pass": 2,
+        "pub_pass": 3,
+        "zero_think_count": 0,
+        "mean_think_toks": 937.5,
+        "wall_s": 2539.0,
+        "per_task": [
+          {
+            "id": "lcb_medium_3677",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3720",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3743",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3750",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3791",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_3795",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 585,
+            "n_gen": 1405,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc391_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc392_d",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 770,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc394_c",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_abc397_b",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 679,
+            "n_gen": 1089,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_medium_abc400_d",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_medium_arc195_a",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1024,
+            "n_gen": 1536,
+            "finish": "length"
+          }
+        ]
+      }
+    },
+    "sealed_hard": {
+      "base_cap1280": {
+        "arm": "sealed_base",
+        "think_cap": 1280,
+        "n": 8,
+        "hid_pass": 1,
+        "pub_pass": 3,
+        "zero_think_count": 0,
+        "mean_think_toks": 1280.0,
+        "wall_s": 2058.5,
+        "per_task": [
+          {
+            "id": "lcb_hard_3697",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3717",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3725",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3765",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3770",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3781",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3783",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3789",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          }
+        ]
+      },
+      "think_lora_cap1280": {
+        "arm": "sealed_think_lora_s20",
+        "think_cap": 1280,
+        "n": 8,
+        "hid_pass": 1,
+        "pub_pass": 3,
+        "zero_think_count": 0,
+        "mean_think_toks": 1280.0,
+        "wall_s": 2082.2,
+        "per_task": [
+          {
+            "id": "lcb_hard_3697",
+            "pub_ok": true,
+            "hid_ok": true,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3717",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3725",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3765",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3770",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1828,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_hard_3781",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3783",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3789",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          }
+        ]
+      },
+      "unanchored_sft_cap1280": {
+        "arm": "sealed_unanchored_s20",
+        "think_cap": 1280,
+        "n": 8,
+        "hid_pass": 0,
+        "pub_pass": 1,
+        "zero_think_count": 0,
+        "mean_think_toks": 1280.0,
+        "wall_s": 2051.6,
+        "per_task": [
+          {
+            "id": "lcb_hard_3697",
+            "pub_ok": true,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3717",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3725",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3765",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3770",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1880,
+            "finish": "stop"
+          },
+          {
+            "id": "lcb_hard_3781",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3783",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3789",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          }
+        ]
+      },
+      "negctrl_cap1280": {
+        "arm": "sealed_negctrl_s20",
+        "think_cap": 1280,
+        "n": 8,
+        "hid_pass": 0,
+        "pub_pass": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 1280.0,
+        "wall_s": 2045.0,
+        "per_task": [
+          {
+            "id": "lcb_hard_3697",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3717",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3725",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3765",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3770",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3781",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3783",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          },
+          {
+            "id": "lcb_hard_3789",
+            "pub_ok": false,
+            "hid_ok": false,
+            "think_toks": 1280,
+            "n_gen": 1920,
+            "finish": "length"
+          }
+        ]
+      }
+    }
+  },
+  "recorded_lr2e4_train_metrics": {
+    "hardware": "Colab T4 High-RAM (50 GiB RAM + 15 GiB VRAM, T.LOW_VRAM_OFFLOAD_FROM=12, fp16 compute / fp32 logits+KL+LoRA)",
+    "frozen_base_nll": {
+      "matched_think_nll": 0.862,
+      "matched_code_nll": 0.269,
+      "shuffled_think_nll": 1.244,
+      "shuffled_code_nll": 0.427
+    },
+    "think_lora": {
+      "s10": {
+        "think_nll": 0.8194,
+        "code_nll": 0.2642,
+        "replay_kl": 0.0067,
+        "erank_q": 7.12,
+        "erank_v": 6.55,
+        "ba_norm": 0.1098
+      },
+      "s20": {
+        "think_nll": 0.7904,
+        "code_nll": 0.252,
+        "replay_kl": 0.00814,
+        "erank_q": 6.89,
+        "erank_v": 5.99,
+        "ba_norm": 0.136
+      },
+      "wall_s": 3891
+    },
+    "unanchored_sft": {
+      "s10": {
+        "think_nll": 0.8164,
+        "code_nll": 0.2573,
+        "replay_kl": 0.00723,
+        "erank_q": 6.99,
+        "erank_v": 6.16,
+        "ba_norm": 0.1118
+      },
+      "s20": {
+        "think_nll": 0.7798,
+        "code_nll": 0.2439,
+        "replay_kl": 0.0093,
+        "erank_q": 6.66,
+        "erank_v": 5.54,
+        "ba_norm": 0.1467
+      },
+      "wall_s": 3952
+    },
+    "shuffled_think_negctrl": {
+      "s10": {
+        "think_nll": 1.1992,
+        "code_nll": 0.4179,
+        "replay_kl": 0.00508,
+        "erank_q": 7.25,
+        "erank_v": 6.54,
+        "ba_norm": 0.102
+      },
+      "s20": {
+        "think_nll": 1.1764,
+        "code_nll": 0.4101,
+        "replay_kl": 0.00629,
+        "erank_q": 7.03,
+        "erank_v": 5.99,
+        "ba_norm": 0.1274
+      },
+      "wall_s": 3934
+    },
+    "dev_lockbox_8_base_cap1024": {
+      "hid_pass": 1,
+      "pub_pass": 1,
+      "n": 8,
+      "mean_think_toks": 919.8,
+      "zero_think_count": 0,
+      "wall_s": 1648.3
+    }
+  }
+}

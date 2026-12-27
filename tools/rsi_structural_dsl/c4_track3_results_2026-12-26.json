@@ -1,0 +1,165 @@
+{
+  "frozen_hash": "636a35be09c1c817",
+  "results": [
+    {
+      "task_id": "lcb_hard_3733",
+      "rollouts_per_arm": 12,
+      "frozen_best_of_k": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "evo_inference_only": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "ttt_discover": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "frozen_step_max_r": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "evo_step_max_r": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ttt_step_stats": [
+        {
+          "step": 0,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        },
+        {
+          "step": 1,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        },
+        {
+          "step": 2,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        }
+      ],
+      "wall_s": 6155.6
+    },
+    {
+      "task_id": "lcb_hard_abc387_f",
+      "rollouts_per_arm": 12,
+      "frozen_best_of_k": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "evo_inference_only": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "ttt_discover": {
+        "selected_pub_ok": false,
+        "selected_hid_ok": false,
+        "oracle_hid_ok": false,
+        "n_all_pub_pass": 0,
+        "reward_hack_train_only": 0,
+        "hardcode_flagged": 0,
+        "zero_think_count": 0,
+        "mean_think_toks": 768.0,
+        "best_train_r": 0.0,
+        "best_step": 0,
+        "best_code_preview": ""
+      },
+      "frozen_step_max_r": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "evo_step_max_r": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ttt_step_stats": [
+        {
+          "step": 0,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        },
+        {
+          "step": 1,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        },
+        {
+          "step": 2,
+          "mean_r": 0.0,
+          "max_r": 0.0,
+          "train_pass": 0,
+          "lockbox_pass": 0,
+          "mean_think": 768.0
+        }
+      ],
+      "wall_s": 5792.2
+    }
+  ]
+}
