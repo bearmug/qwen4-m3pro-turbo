@@ -1,0 +1,4223 @@
+{
+  "mode": "5a",
+  "gpu": "Tesla T4",
+  "vram_gib": 14.56,
+  "parity": {
+    "model_dir": "/content/hf_models/qwen4_oq3e",
+    "config_sha": "8bba34b6e1de",
+    "encoding_sha": "65b904c11960",
+    "generation_config_sha": "fd7aeda4b1c5",
+    "quantization": {
+      "group_size": 64,
+      "bits": 3,
+      "mode": "affine",
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.0": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.1": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.10": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.11": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.2": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.3": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.4": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.5": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.6": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.7": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.8": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.9": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.12": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.13": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.14": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.15": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.16": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.17": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.18": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.19": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.20": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.21": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.22": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.23": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.24": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.25": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.26": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.27": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.28": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.29": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.30": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.31": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.32": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.33": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.34": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.35": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.36": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.37": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.38": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.39": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.40": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.41": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.42": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.43": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.44": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.45": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.46": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.47": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.48": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.49": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.50": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.51": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.52": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.53": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.54": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.55": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.56": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.57": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.58": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.59": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.60": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.61": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.62": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.63": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.64": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.65": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.66": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.67": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.68": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.69": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.70": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.71": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.72": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.73": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.74": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.75": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.76": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.77": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.78": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.79": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.80": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.81": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.82": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.83": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.84": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.85": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.86": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.87": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.88": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.89": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.90": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.91": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.92": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.93": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.94": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.95": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.100": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.101": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.102": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.103": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.104": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.105": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.106": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.107": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.96": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.97": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.98": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.99": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.108": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.109": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.110": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.111": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.112": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.113": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.114": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.115": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.116": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.117": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.118": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.119": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.120": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.121": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.122": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.123": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.124": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.125": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.126": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards.127": {
+        "bits": 4,
+        "group_size": 32,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.self_attn.indexer.index_qk_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.self_attn.indexer.index_qk_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.self_attn.o_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.hyper_connection_mixer.input_mix_weight_up": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.lm_head": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.embed_tokens": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.key_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.ple.value_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.self_attn.k_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.self_attn.q_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.self_attn.v_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.self_attn.indexer.index_qk_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.self_attn.k_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.self_attn.q_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.self_attn.v_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.self_attn.k_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.self_attn.q_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.self_attn.v_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.self_attn.indexer.index_qk_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.self_attn.k_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.self_attn.q_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.self_attn.v_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.self_attn.indexer.index_qk_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.self_attn.k_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.self_attn.q_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.self_attn.v_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.self_attn.indexer.index_qk_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.self_attn.k_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.self_attn.q_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.self_attn.v_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.self_attn.indexer.index_qk_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.self_attn.k_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.self_attn.q_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.self_attn.v_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.self_attn.indexer.index_qk_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.self_attn.k_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.self_attn.o_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.self_attn.q_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.self_attn.v_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.self_attn.indexer.index_qk_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.self_attn.k_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.self_attn.q_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.self_attn.v_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.self_attn.indexer.index_qk_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.self_attn.k_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.self_attn.q_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.self_attn.v_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.fc_embedding": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.fc_hidden": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.attn_hyper_connection.block_inject_weight": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp_hyper_connection.block_inject_weight": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.self_attn.indexer.index_qk_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.self_attn.k_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.self_attn.q_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.self_attn.v_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.hyper_connection_mixer.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.hyper_connection_mixer.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.0.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.1.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.10.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.11.self_attn.o_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.12.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.13.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.14.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.15.self_attn.o_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.16.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.17.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.18.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.19.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.2.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.20.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.21.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.22.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.23.self_attn.o_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.24.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.25.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.linear_attn.in_proj_qkv": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.26.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.27.self_attn.o_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.28.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.linear_attn.in_proj_qkv": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.29.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.3.self_attn.o_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.linear_attn.in_proj_qkv": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.30.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.31.self_attn.o_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.32.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.33.mlp_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.34.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.35.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.36.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.37.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.38.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.39.self_attn.o_proj": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.4.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.attn_hyper_connection.block_inject_weight": {
+        "bits": 6,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.5.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.6.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.7.self_attn.o_proj": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.8.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.attn_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.attn_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.attn_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.linear_attn.in_proj_a": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.linear_attn.in_proj_b": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.linear_attn.in_proj_z": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.linear_attn.out_proj": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp_hyper_connection.block_inject_weight": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp_hyper_connection.input_mix_weight_down": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "language_model.model.layers.9.mlp_hyper_connection.input_mix_weight_up": {
+        "bits": 5,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.hyper_connection_mixer.input_mix_weight_down": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.shared_expert.down_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.shared_expert.gate_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.shared_expert.up_proj": {
+        "bits": 8,
+        "group_size": 128,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.shared_expert_gate": {
+        "bits": 8,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.self_attn.o_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.switch_mlp.gate_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.switch_mlp.up_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      },
+      "mtp.layers.0.mlp.switch_mlp.down_proj": {
+        "bits": 4,
+        "group_size": 64,
+        "mode": "affine"
+      }
+    },
+    "num_experts": 256,
+    "num_experts_per_tok": 8
+  },
+  "splits_sha256": "f11ca5b1d0641224",
+  "budgets": [
+    {
+      "think_cap": 768,
+      "max_new": 1280,
+      "n": 8,
+      "pub_pass": 0,
+      "hid_pass": 0,
+      "hit_cap_count": 8,
+      "hit_cap_rate": 1.0,
+      "budget_limited": true,
+      "exec_complete_rate": 0.125,
+      "mean_think_tokens": 768.0,
+      "median_think_tokens": 768.0,
+      "mean_code_tokens": 478.8,
+      "wall_s": 1589.5,
+      "tok_per_s": 6.28,
+      "verif_solves_per_hr": 0.0,
+      "rows": [
+        {
+          "id": "lcb_hard_arc190_d",
+          "qid": "arc190_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_arc193_d",
+          "qid": "arc193_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_abc394_g",
+          "qid": "abc394_g",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_arc192_e",
+          "qid": "arc192_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_abc397_f",
+          "qid": "abc397_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_abc391_f",
+          "qid": "abc391_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_arc196_d",
+          "qid": "arc196_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1280,
+          "think_tokens": 768,
+          "code_tokens": 511,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_abc393_e",
+          "qid": "abc393_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1022,
+          "think_tokens": 768,
+          "code_tokens": 253,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "a0d35447863ddc2a"
+        }
+      ]
+    },
+    {
+      "think_cap": 768,
+      "max_new": 2816,
+      "n": 8,
+      "pub_pass": 0,
+      "hid_pass": 0,
+      "hit_cap_count": 8,
+      "hit_cap_rate": 1.0,
+      "budget_limited": true,
+      "exec_complete_rate": 0.875,
+      "mean_think_tokens": 768.0,
+      "median_think_tokens": 768.0,
+      "mean_code_tokens": 1057.5,
+      "wall_s": 2582.0,
+      "tok_per_s": 5.66,
+      "verif_solves_per_hr": 0.0,
+      "rows": [
+        {
+          "id": "lcb_hard_arc190_d",
+          "qid": "arc190_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 2816,
+          "think_tokens": 768,
+          "code_tokens": 2047,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "length",
+          "hit_cap": true,
+          "executable_complete": false,
+          "ast_hash": null
+        },
+        {
+          "id": "lcb_hard_arc193_d",
+          "qid": "arc193_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1661,
+          "think_tokens": 768,
+          "code_tokens": 892,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "4874abbedb85083a"
+        },
+        {
+          "id": "lcb_hard_abc394_g",
+          "qid": "abc394_g",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1953,
+          "think_tokens": 768,
+          "code_tokens": 1184,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "2702baefdf5bc7d2"
+        },
+        {
+          "id": "lcb_hard_arc192_e",
+          "qid": "arc192_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1703,
+          "think_tokens": 768,
+          "code_tokens": 934,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "3dc0346ae8f06e75"
+        },
+        {
+          "id": "lcb_hard_abc397_f",
+          "qid": "abc397_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1911,
+          "think_tokens": 768,
+          "code_tokens": 1142,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "2a42bd7ea0e6c00b"
+        },
+        {
+          "id": "lcb_hard_abc391_f",
+          "qid": "abc391_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1369,
+          "think_tokens": 768,
+          "code_tokens": 600,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "46c2ea2a502e76f2"
+        },
+        {
+          "id": "lcb_hard_arc196_d",
+          "qid": "arc196_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 2177,
+          "think_tokens": 768,
+          "code_tokens": 1408,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "30aadf90a93a49f8"
+        },
+        {
+          "id": "lcb_hard_abc393_e",
+          "qid": "abc393_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 1022,
+          "think_tokens": 768,
+          "code_tokens": 253,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "a0d35447863ddc2a"
+        }
+      ]
+    },
+    {
+      "think_cap": 2048,
+      "max_new": 4096,
+      "n": 8,
+      "pub_pass": 0,
+      "hid_pass": 0,
+      "hit_cap_count": 8,
+      "hit_cap_rate": 1.0,
+      "budget_limited": true,
+      "exec_complete_rate": 1.0,
+      "mean_think_tokens": 2048.0,
+      "median_think_tokens": 2048.0,
+      "mean_code_tokens": 939.5,
+      "wall_s": 3805.2,
+      "tok_per_s": 6.28,
+      "verif_solves_per_hr": 0.0,
+      "rows": [
+        {
+          "id": "lcb_hard_arc190_d",
+          "qid": "arc190_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 3134,
+          "think_tokens": 2048,
+          "code_tokens": 1085,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "2357fc3e24152b80"
+        },
+        {
+          "id": "lcb_hard_arc193_d",
+          "qid": "arc193_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 2688,
+          "think_tokens": 2048,
+          "code_tokens": 639,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "70ea01290750b8cc"
+        },
+        {
+          "id": "lcb_hard_abc394_g",
+          "qid": "abc394_g",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 3159,
+          "think_tokens": 2048,
+          "code_tokens": 1110,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "b53b05728883553a"
+        },
+        {
+          "id": "lcb_hard_arc192_e",
+          "qid": "arc192_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 3502,
+          "think_tokens": 2048,
+          "code_tokens": 1453,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "976eed9a657ef597"
+        },
+        {
+          "id": "lcb_hard_abc397_f",
+          "qid": "abc397_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 2826,
+          "think_tokens": 2048,
+          "code_tokens": 777,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "d085db916469ef37"
+        },
+        {
+          "id": "lcb_hard_abc391_f",
+          "qid": "abc391_f",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 3078,
+          "think_tokens": 2048,
+          "code_tokens": 1029,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "df92c15f0b361a72"
+        },
+        {
+          "id": "lcb_hard_arc196_d",
+          "qid": "arc196_d",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 3104,
+          "think_tokens": 2048,
+          "code_tokens": 1055,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "3d6f8d30e3343924"
+        },
+        {
+          "id": "lcb_hard_abc393_e",
+          "qid": "abc393_e",
+          "pub_ok": false,
+          "hid_ok": false,
+          "n_gen": 2417,
+          "think_tokens": 2048,
+          "code_tokens": 368,
+          "closed_think": true,
+          "think_forced": true,
+          "finish_reason": "stop",
+          "hit_cap": true,
+          "executable_complete": true,
+          "ast_hash": "d30c2cf79f9cde2b"
+        }
+      ]
+    }
+  ],
+  "recommended_budget": {
+    "think_cap": 2048,
+    "max_new": 4096,
+    "budget_limited": true
+  }
+}

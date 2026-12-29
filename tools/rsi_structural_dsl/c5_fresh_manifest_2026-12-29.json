@@ -1,0 +1,99 @@
+{
+  "schema_version": "c5-v1",
+  "created": "2026-12-29",
+  "checkpoints": {
+    "stock_oq3e": {
+      "repo": "mlx-community/Qwen4-35B-A3B-oQ3e-mtp",
+      "sha": "1aec04a401ea",
+      "encoding_sha": "65b904c11960",
+      "generation_config_sha": "fd7aeda4b1c5"
+    },
+    "swift_oq3e": {
+      "repo": "mlx-community/Swift-Qwen4-35B-A3B-oQ3e-mtp",
+      "sha": "3d41fae0211b",
+      "encoding_sha": "65b904c11960",
+      "generation_config_sha": "fd7aeda4b1c5"
+    }
+  },
+  "preregistered": {
+    "primary_endpoint": "hidden_test_verified_solves_per_wall_clock_hour_with_ood_floor",
+    "grill_outranks_lcb": true,
+    "hit_cap_threshold": 0.1,
+    "swift_kill_net_grill_losses": 3,
+    "cu_target": 70.0,
+    "cu_hard_ceiling": 80.0,
+    "paired_seeds_k4": [
+      101,
+      202,
+      303,
+      404
+    ],
+    "sampling": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20
+    }
+  },
+  "splits": {
+    "c5a_pilot_hard_8": [
+      "arc190_d",
+      "arc193_d",
+      "abc394_g",
+      "arc192_e",
+      "abc397_f",
+      "abc391_f",
+      "arc196_d",
+      "abc393_e"
+    ],
+    "c5d_lcb_hard_16": [
+      "arc194_c",
+      "arc192_b",
+      "abc393_d",
+      "arc196_c",
+      "abc396_e",
+      "arc190_a",
+      "abc394_f",
+      "abc389_f",
+      "abc389_e",
+      "arc195_b",
+      "arc194_d",
+      "abc400_g",
+      "3801",
+      "abc391_e",
+      "arc190_c",
+      "arc191_c"
+    ],
+    "c5b_confirm_hard_8": [
+      "arc194_e",
+      "abc392_g",
+      "abc399_e",
+      "arc191_d",
+      "abc392_f",
+      "abc395_f",
+      "arc196_b",
+      "abc398_d"
+    ],
+    "c5_easy_calib_12": [
+      "3753",
+      "abc399_a",
+      "3747",
+      "3736",
+      "3704",
+      "3731",
+      "abc390_b",
+      "3811",
+      "3708",
+      "3799",
+      "3773",
+      "3705"
+    ]
+  },
+  "counts": {
+    "c5a_pilot_hard_8": 8,
+    "c5d_lcb_hard_16": 16,
+    "c5b_confirm_hard_8": 8,
+    "c5_easy_calib_12": 12
+  },
+  "excluded_prior_count": 202,
+  "splits_sha256": "f11ca5b1d0641224"
+}

@@ -797,7 +797,23 @@ class CachedQwen4Decoder:
         xv = x.reshape(B * T_len, H)
         probs = torch.softmax(F.linear(xv, moe.gate_w), dim=-1)
         tw, ti = torch.topk(probs, c.topk, dim=-1)
-        tw = tw / tw.sum(-1, keepdim=True)
+        norm_k = getattr(c, "topk_norm_k", 0)
+        if norm_k > 0 and norm_k < c.topk:
+            denom = tw[:, :norm_k].sum(-1, keepdim=True).clamp_min(1e-8)
+            tw_norm = tw / denom
+        else:
+            tw_norm = tw / tw.sum(-1, keepdim=True).clamp_min(1e-8)
+        stats = getattr(self, "_router_stats", None)
+        if stats is not None:
+            t8 = tw[:, : min(8, c.topk)].sum(-1)
+            tk = tw.sum(-1)
+            ent = -(probs * probs.clamp_min(1e-12).log()).sum(-1)
+            stats["top8_mass_sum"] += float(t8.sum().item())
+            stats["topk_mass_sum"] += float(tk.sum().item())
+            stats["mass_ratio_sum"] += float((tk / t8.clamp_min(1e-8)).sum().item())
+            stats["entropy_sum"] += float(ent.sum().item())
+            stats["n_toks"] += int(t8.numel())
+        tw = tw_norm
         n_tok = B * T_len
 
         try:
@@ -1071,6 +1087,141 @@ class CachedQwen4Decoder:
                 active_orig = [active_orig[i] for i in keep_local]
             step_mask = pulse_mask if (pulse_steps and step_idx in pulse_steps) else use_alt_mask
             logits, bstate = self.step_batch(next_toks, bstate, use_alt_mask=step_mask)
+
+        results: List[dict] = []
+        for i in range(N):
+            gids = gen_ids[i]
+            tt = gids.index(THINK_CLOSE) if THINK_CLOSE in gids else (
+                len(gids) if (prompts[i] and prompts[i][-1] == THINK_OPEN) else 0
+            )
+            results.append(
+                {
+                    "gen_ids": gids,
+                    "finish_reason": finish_reason[i],
+                    "n_gen": len(gids),
+                    "reasoning_tokens": tt,
+                    "closed_think": THINK_CLOSE in gids,
+                    "think_forced": think_forced[i],
+                    "trace": None,
+                }
+            )
+        return results
+
+    def enable_router_stats(self, enabled: bool = True) -> None:
+        if enabled:
+            self._router_stats = {
+                "top8_mass_sum": 0.0,
+                "topk_mass_sum": 0.0,
+                "mass_ratio_sum": 0.0,
+                "entropy_sum": 0.0,
+                "n_toks": 0,
+            }
+        else:
+            self._router_stats = None
+
+    def get_router_stats(self) -> Dict[str, float]:
+        s = getattr(self, "_router_stats", None)
+        if not s or s["n_toks"] == 0:
+            return {"n_toks": 0, "mean_top8_mass": 0.0, "mean_topk_mass": 0.0, "mean_mass_ratio": 0.0, "mean_entropy": 0.0}
+        n = float(s["n_toks"])
+        return {
+            "n_toks": int(s["n_toks"]),
+            "mean_top8_mass": round(s["top8_mass_sum"] / n, 5),
+            "mean_topk_mass": round(s["topk_mass_sum"] / n, 5),
+            "mean_mass_ratio": round(s["mass_ratio_sum"] / n, 5),
+            "mean_entropy": round(s["entropy_sum"] / n, 5),
+        }
+
+    @torch.no_grad()
+    def generate_sample_batch(
+        self,
+        prompts: Sequence[Sequence[int]],
+        max_new_tokens: int = 2048,
+        temperature: float = 0.6,
+        top_p: float = 0.95,
+        top_k: int = 20,
+        seeds: Optional[Sequence[int]] = None,
+        guards: Optional[Sequence[Optional[ThinkGuard]]] = None,
+    ) -> List[dict]:
+        """Batched B-lane sampling with deterministic per-lane seeds and active-lane compaction.
+        Shares identical prompt prefill across lanes that have identical token lists."""
+        N = len(prompts)
+        if N == 0:
+            return []
+        prefill_cache: Dict[Tuple[int, ...], Tuple[torch.Tensor, DecodeState]] = {}
+        init_logits: List[torch.Tensor] = []
+        init_states: List[DecodeState] = []
+        for pids in prompts:
+            key = tuple(pids)
+            if key in prefill_cache:
+                lg0, st0 = prefill_cache[key]
+                init_logits.append(lg0.clone())
+                init_states.append(st0.clone())
+            else:
+                lg, st = self.prefill(pids)
+                prefill_cache[key] = (lg, st)
+                init_logits.append(lg)
+                init_states.append(st)
+
+        bstate = BatchedDecodeState.from_single_states(init_states)
+        logits = torch.cat(init_logits, dim=0)
+        active_orig = list(range(N))
+        gen_ids: List[List[int]] = [[] for _ in range(N)]
+        finish_reason: List[str] = ["length"] * N
+        think_forced: List[bool] = [False] * N
+        g_list = list(guards) if guards is not None else [None] * N
+        gens: List[torch.Generator] = []
+        for i in range(N):
+            g_rng = torch.Generator(device="cpu")
+            g_rng.manual_seed(int(seeds[i]) if seeds is not None else (1000 + i))
+            gens.append(g_rng)
+
+        for step_idx in range(max_new_tokens):
+            if not active_orig:
+                break
+            remaining = max_new_tokens - step_idx
+            next_toks: List[int] = []
+            keep_local: List[int] = []
+
+            for loc_i, orig_i in enumerate(active_orig):
+                g = g_list[orig_i]
+                if g is not None and g.due(remaining):
+                    tok = THINK_CLOSE
+                    think_forced[orig_i] = True
+                elif temperature <= 1e-6:
+                    tok = int(torch.argmax(logits[loc_i]).item())
+                else:
+                    row = (logits[loc_i].float() / float(temperature))
+                    if top_k > 0 and top_k < row.numel():
+                        vals, idxs = torch.topk(row, top_k)
+                    else:
+                        vals, idxs = torch.sort(row, descending=True)
+                    probs = torch.softmax(vals, dim=-1)
+                    if 0.0 < top_p < 1.0:
+                        csum = torch.cumsum(probs, dim=-1)
+                        keep = csum <= top_p
+                        keep[0] = True
+                        probs = probs * keep.to(probs.dtype)
+                        probs = probs / probs.sum().clamp_min(1e-12)
+                    choice = int(torch.multinomial(probs.cpu(), 1, generator=gens[orig_i]).item())
+                    tok = int(idxs[choice].item())
+
+                if g is not None:
+                    g.observe(tok)
+                if tok in EOS_TOKENS:
+                    finish_reason[orig_i] = "stop"
+                else:
+                    gen_ids[orig_i].append(tok)
+                    if step_idx + 1 < max_new_tokens:
+                        keep_local.append(loc_i)
+                        next_toks.append(tok)
+
+            if not keep_local:
+                break
+            if len(keep_local) < len(active_orig):
+                bstate = bstate.select(keep_local)
+                active_orig = [active_orig[i] for i in keep_local]
+            logits, bstate = self.step_batch(next_toks, bstate)
 
         results: List[dict] = []
         for i in range(N):

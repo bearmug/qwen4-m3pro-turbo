@@ -51,6 +51,7 @@ class TrunkConfig:
     layer_types: Tuple[str, ...] = tuple(("gdn", "gdn", "gdn", "qsa") * 10)
     n_experts: int = 256
     topk: int = 8
+    topk_norm_k: int = 0  # <=0: standard renorm over topk; >0 (e.g. 8 with topk=16): Eq. 4 alpha sum(top_k_norm) denom
     moe_inter: int = 512
     qsa_hq: int = 16
     qsa_hk: int = 2
@@ -602,7 +603,11 @@ class MoeBlock(nn.Module):
         n, H = x.shape
         probs = torch.softmax(F.linear(x, self.gate_w), dim=-1)
         tw, ti = torch.topk(probs, c.topk, dim=-1)
-        tw = tw / tw.sum(-1, keepdim=True)
+        norm_k = getattr(c, "topk_norm_k", 0)
+        if norm_k > 0 and norm_k < c.topk:
+            tw = tw / tw[:, :norm_k].sum(-1, keepdim=True).clamp_min(1e-8)
+        else:
+            tw = tw / tw.sum(-1, keepdim=True).clamp_min(1e-8)
         e_flat = ti.reshape(-1)
         order = torch.argsort(e_flat, stable=True)
         e_sorted = e_flat[order]
