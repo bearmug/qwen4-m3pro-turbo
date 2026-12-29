@@ -1,0 +1,170 @@
+{
+  "mode": "5b",
+  "gpu": "Tesla T4",
+  "vram_gib": 14.56,
+  "oracle_dir": "/content/hf_models/swift_qwen4_oq3e",
+  "pools": {
+    "c5d_pool_stock_k8": {
+      "retries_0": {
+        "retries": 0,
+        "n_pub_tasks": 8,
+        "valid_bfs_2_count": 6,
+        "valid_bfs_2_rate": 0.75,
+        "fp_caught": 0,
+        "fp_total": 2,
+        "fp_catch_rate": 0.0,
+        "tp_false_rej": 0,
+        "tp_total": 13,
+        "tp_false_rej_rate": 0.0,
+        "tp_false_rej_cp95_ub": 0.205817,
+        "S_before": 7,
+        "S_after": 7,
+        "wins": 0,
+        "losses": 0,
+        "mcnemar_p": 1.0,
+        "oracle_wall_s": 2249.6
+      },
+      "retries_2": {
+        "retries": 2,
+        "n_pub_tasks": 8,
+        "valid_bfs_2_count": 8,
+        "valid_bfs_2_rate": 1.0,
+        "fp_caught": 0,
+        "fp_total": 2,
+        "fp_catch_rate": 0.0,
+        "tp_false_rej": 0,
+        "tp_total": 13,
+        "tp_false_rej_rate": 0.0,
+        "tp_false_rej_cp95_ub": 0.205817,
+        "S_before": 7,
+        "S_after": 7,
+        "wins": 0,
+        "losses": 0,
+        "mcnemar_p": 1.0,
+        "oracle_wall_s": 2468.8
+      }
+    },
+    "c5d_pool_swift_k8": {
+      "retries_0": {
+        "retries": 0,
+        "n_pub_tasks": 7,
+        "valid_bfs_2_count": 5,
+        "valid_bfs_2_rate": 0.7143,
+        "fp_caught": 0,
+        "fp_total": 0,
+        "fp_catch_rate": 0.0,
+        "tp_false_rej": 0,
+        "tp_total": 13,
+        "tp_false_rej_rate": 0.0,
+        "tp_false_rej_cp95_ub": 0.205817,
+        "S_before": 7,
+        "S_after": 7,
+        "wins": 0,
+        "losses": 0,
+        "mcnemar_p": 1.0,
+        "oracle_wall_s": 1913.3
+      },
+      "retries_2": {
+        "retries": 2,
+        "n_pub_tasks": 7,
+        "valid_bfs_2_count": 7,
+        "valid_bfs_2_rate": 1.0,
+        "fp_caught": 0,
+        "fp_total": 0,
+        "fp_catch_rate": 0.0,
+        "tp_false_rej": 0,
+        "tp_total": 13,
+        "tp_false_rej_rate": 0.0,
+        "tp_false_rej_cp95_ub": 0.205817,
+        "S_before": 7,
+        "S_after": 7,
+        "wins": 0,
+        "losses": 0,
+        "mcnemar_p": 1.0,
+        "oracle_wall_s": 2132.5
+      }
+    }
+  },
+  "per_task_oracles": {
+    "3753": {
+      "mode": "functional",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 4,
+      "agreed_probes_r2": 4,
+      "base_wall_s": 351.4,
+      "repl_wall_s": 0.0
+    },
+    "abc399_a": {
+      "mode": "stdin",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 6,
+      "agreed_probes_r2": 6,
+      "base_wall_s": 199.86,
+      "repl_wall_s": 0.0
+    },
+    "3736": {
+      "mode": "functional",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 6,
+      "agreed_probes_r2": 6,
+      "base_wall_s": 300.2,
+      "repl_wall_s": 0.0
+    },
+    "abc390_b": {
+      "mode": "stdin",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 1,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 0,
+      "agreed_probes_r2": 6,
+      "base_wall_s": 298.07,
+      "repl_wall_s": 125.05
+    },
+    "3811": {
+      "mode": "functional",
+      "n_adv_probes": 0,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 0,
+      "agreed_probes_r2": 0,
+      "base_wall_s": 158.49,
+      "repl_wall_s": 0.0
+    },
+    "3799": {
+      "mode": "functional",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 1,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 0,
+      "agreed_probes_r2": 0,
+      "base_wall_s": 321.89,
+      "repl_wall_s": 94.18
+    },
+    "3773": {
+      "mode": "functional",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 0,
+      "agreed_probes_r2": 0,
+      "base_wall_s": 283.4,
+      "repl_wall_s": 0.0
+    },
+    "3705": {
+      "mode": "functional",
+      "n_adv_probes": 6,
+      "valid_bfs_r0": 2,
+      "valid_bfs_r2": 2,
+      "agreed_probes_r0": 6,
+      "agreed_probes_r2": 6,
+      "base_wall_s": 336.24,
+      "repl_wall_s": 0.0
+    }
+  }
+}
