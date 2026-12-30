@@ -201,11 +201,79 @@ class TestC5StatsAndHelpers(unittest.TestCase):
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
-            res = M3.stream_chat_completion(f"http://127.0.0.1:{port}", "mock-qwen4", "hi")
+            res = M3.stream_chat_completion(
+                f"http://127.0.0.1:{port}", "mock-qwen4", "hi", max_tokens=4096, think_cap=2048
+            )
             self.assertEqual(res["reasoning_tokens"], 4)
             self.assertEqual(res["n_gen"], 15)
             self.assertEqual(res["finish_reason"], "stop")
             self.assertEqual(C5.extract_py_block(res["text"]), "print(42)")
+
+            # Incremental swap gate: pre-existing desktop swap with 0 delta passes; positive delta aborts
+            sw, delta, abort = M3._check_swap_abort(lambda: 1963.12, False, baseline_swap_mib=1963.12)
+            self.assertEqual(sw, 1963.12)
+            self.assertEqual(delta, 0.0)
+            self.assertFalse(abort)
+            sw2, delta2, abort2 = M3._check_swap_abort(lambda: 1979.12, False, baseline_swap_mib=1963.12)
+            self.assertEqual(delta2, 16.0)
+            self.assertTrue(abort2)
+
+            # Verify run_http_grill wires ISO+OOD tasks, bool grader, and compute_rollout_telemetry cleanly
+            with tempfile.TemporaryDirectory() as td:
+                g_res = M3.run_http_grill(
+                    c5_mod=C5,
+                    url=f"http://127.0.0.1:{port}",
+                    model_id="mock-qwen4",
+                    out_dir=Path(td),
+                    max_tokens=128,
+                    think_cap_ref=64,
+                    ignore_swap_abort=True,
+                )
+                self.assertEqual(g_res["n_total"], 24)
+                self.assertEqual(g_res["iso_n"], 12)
+                self.assertEqual(g_res["ood_n"], 12)
+                self.assertTrue((Path(td) / "m3pro_grill_mock-qwen4.json").exists())
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_mode_5c_native_batch_n_server(self) -> None:
+        class BatchNHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode("utf-8"))
+                n = int(body.get("n", 1))
+                resp = {
+                    "choices": [{"index": i, "message": {"content": "ok"}, "finish_reason": "stop"} for i in range(n)],
+                    "usage": {"completion_tokens": 16 * n, "batched_n": n, "ttft_s": 0.05, "decode_tok_s": 100.0},
+                }
+                raw = json.dumps(resp).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), BatchNHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                args = type("A", (), {
+                    "url": f"http://127.0.0.1:{port}",
+                    "model_id": "mock-qwen4-engine",
+                    "batch_widths": "1,2,4",
+                    "batch_api": "auto",
+                    "c5c_max_tokens": 32,
+                    "ignore_swap_abort": True,
+                })()
+                res = C5.run_mode_5c(args, Path(td))
+                self.assertEqual(res["batch_api"], "n")
+                self.assertEqual(len(res["results"]), 3)
+                self.assertEqual(res["results"][2]["total_tokens"], 64)
         finally:
             srv.shutdown()
             srv.server_close()

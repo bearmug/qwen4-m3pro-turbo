@@ -69,7 +69,7 @@ if [[ "$SUITE" == "all" || "$SUITE" == "5c" ]]; then
     --batch-widths "$WIDTHS" \
     --c5c-max-tokens "$MAX_TOKS" \
     --out-dir "$OUT_DIR"
-  SUMMARY_5C="$(python3 -c "import json; d=json.load(open('$OUT_DIR/c5c_batching_summary.json')); print(' | '.join(f'B={r[\"B\"]}:{r[\"aggregate_tok_per_s\"]}t/s({r[\"speedup_vs_b1\"]}x,swap={r[\"swap_after_mib\"]}M)' for r in d['results']))")"
+  SUMMARY_5C="$(python3 -c "import json; d=json.load(open('$OUT_DIR/c5c_batching_summary.json')); print(f'[{d.get(\"batch_api\",\"auto\")}] ' + ' | '.join(f'B={r[\"B\"]}:{r[\"aggregate_tok_per_s\"]}t/s({r[\"speedup_vs_b1\"]}x,dSwap=+{r.get(\"swap_delta_mib\",0)}M)' for r in d['results']))")"
   notify "M3 Pro 5C ($MODEL_ID) done: $SUMMARY_5C"
 fi
 
@@ -83,7 +83,7 @@ if [[ "$SUITE" == "all" || "$SUITE" == "grill" ]]; then
     --max-new 4096 \
     --out-dir "$OUT_DIR"
   SAFE_ID="${MODEL_ID//\//_}"
-  SUMMARY_GRILL="$(python3 -c "import json; d=json.load(open('$OUT_DIR/m3pro_grill_${SAFE_ID}.json')); print(f'{d[\"total_pass\"]}/{d[\"n_total\"]} (iso={d[\"iso_pass\"]}/{d[\"iso_n\"]},ood={d[\"ood_pass\"]}/{d[\"ood_n\"]}), think_med={d[\"median_think_tokens\"]}, {d[\"tok_per_s\"]}t/s, {d[\"verif_solves_per_hr\"]}/hr, swap_peak={d[\"swap_peak_mib\"]}M')")"
+  SUMMARY_GRILL="$(python3 -c "import json; d=json.load(open('$OUT_DIR/m3pro_grill_${SAFE_ID}.json')); print(f'{d[\"total_pass\"]}/{d[\"n_total\"]} (iso={d[\"iso_pass\"]}/{d[\"iso_n\"]},ood={d[\"ood_pass\"]}/{d[\"ood_n\"]}), think_med={d[\"median_think_tokens\"]}, {d[\"tok_per_s\"]}t/s, {d[\"verif_solves_per_hr\"]}/hr, dSwap=+{d.get(\"swap_delta_peak_mib\",0)}M')")"
   notify "M3 Pro Grill ($MODEL_ID) done: $SUMMARY_GRILL"
 fi
 

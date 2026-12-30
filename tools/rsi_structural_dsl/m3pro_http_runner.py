@@ -31,6 +31,8 @@ def stream_chat_completion(
     *,
     system_prompt: Optional[str] = None,
     max_tokens: int = 4096,
+    think_cap: Optional[int] = None,
+    think_budget_reserve: Optional[int] = None,
     temperature: float = 0.0,
     top_p: float = 0.95,
     seed: int = 101,
@@ -51,6 +53,14 @@ def stream_chat_completion(
         "seed": int(seed),
         "stream": True,
     }
+    if think_cap is not None and int(think_cap) > 0:
+        payload["max_thinking_tokens"] = int(think_cap)
+        reserve = (
+            int(think_budget_reserve)
+            if think_budget_reserve is not None
+            else max(256, int(max_tokens) - int(think_cap))
+        )
+        payload["think_budget_reserve"] = reserve
     req = urllib.request.Request(
         endpoint,
         data=json.dumps(payload).encode("utf-8"),
@@ -141,17 +151,26 @@ def stream_chat_completion(
         "n_gen": comp_toks,
         "reasoning_tokens": think_toks,
         "closed_think": closed_think,
-        "think_forced": False,
+        "think_forced": bool(usage.get("think_budget_forced", False)),
         "finish_reason": finish_reason,
         "wall_s": round(wall_s, 3),
         "ttft_s": round(ttft_s, 3),
     }
 
 
-def _check_swap_abort(read_swap_fn, ignore_swap_abort: bool) -> Tuple[Optional[float], bool]:
+def _check_swap_abort(
+    read_swap_fn,
+    ignore_swap_abort: bool,
+    baseline_swap_mib: Optional[float] = 0.0,
+) -> Tuple[Optional[float], Optional[float], bool]:
+    """Strict 0 MiB incremental macOS swap guard (measures delta above pre-run baseline)."""
     sw = read_swap_fn()
-    aborted = bool((sw is not None) and (sw > 0.0) and (not ignore_swap_abort))
-    return sw, aborted
+    if sw is None:
+        return None, None, False
+    base = 0.0 if baseline_swap_mib is None else float(baseline_swap_mib)
+    delta = round(max(0.0, float(sw) - base), 2)
+    aborted = bool((delta > 0.0) and (not ignore_swap_abort))
+    return sw, delta, aborted
 
 
 def run_http_grill(
@@ -167,28 +186,46 @@ def run_http_grill(
     """Run the 24-task ISO+OOD Overfit Grill against a local M3 Pro HTTP server (paired greedy)."""
     import run_c4_overfit_grill as G
 
+    all_grill_tasks = list(G.ISO_TASKS) + list(G.OOD_TASKS)
     t0 = time.perf_counter()
     iso_rows: List[Dict[str, Any]] = []
     ood_rows: List[Dict[str, Any]] = []
     total_gen = 0
     swap_aborted = False
-    swap_peak: Optional[float] = c5_mod.read_macos_swap_mb()
+    swap_baseline: Optional[float] = c5_mod.read_macos_swap_mb()
+    swap_peak: Optional[float] = swap_baseline
+    swap_delta_peak: Optional[float] = 0.0 if swap_baseline is not None else None
 
-    for idx, task in enumerate(G.ALL_GRILL_TASKS, 1):
-        sw, abort = _check_swap_abort(c5_mod.read_macos_swap_mb, ignore_swap_abort)
+    for idx, task in enumerate(all_grill_tasks, 1):
+        sw, sw_delta, abort = _check_swap_abort(
+            c5_mod.read_macos_swap_mb, ignore_swap_abort, baseline_swap_mib=swap_baseline
+        )
         if sw is not None:
             swap_peak = max(swap_peak or 0.0, sw)
+            swap_delta_peak = max(swap_delta_peak or 0.0, sw_delta or 0.0)
         if abort:
             swap_aborted = True
-            print(f"[M3PRO GRILL] ABORT at task {idx}: macOS swap={sw} MiB > 0 MiB!", flush=True)
+            print(
+                f"[M3PRO GRILL] ABORT at task {idx}: incremental macOS swap=+{sw_delta} MiB "
+                f"(used={sw} MiB vs baseline={swap_baseline} MiB) > 0 MiB!",
+                flush=True,
+            )
             break
         gen = stream_chat_completion(
-            url, model_id, task["prompt"], max_tokens=max_tokens, temperature=0.0, seed=101
+            url,
+            model_id,
+            task["prompt"],
+            max_tokens=max_tokens,
+            think_cap=think_cap_ref,
+            temperature=0.0,
+            seed=101,
         )
         total_gen += int(gen["n_gen"])
-        passed, _ = G.grade_grill_task(task, gen["text"])
+        passed = bool(G.grade_grill_task(task, gen["text"]))
         code = c5_mod.extract_py_block(gen["text"])
-        tele = c5_mod.extract_rollout_telemetry(gen, code, think_cap=think_cap_ref, max_new=max_tokens)
+        tele = c5_mod.compute_rollout_telemetry(
+            gen, gen["text"], code, think_cap=think_cap_ref, max_new=max_tokens
+        )
         row = {
             "id": task["id"],
             "pair": task.get("pair"),
@@ -205,9 +242,16 @@ def run_http_grill(
             ood_rows.append(row)
         print(
             f"[M3PRO GRILL {idx:2d}/24 {task['id']}] pass={passed} think={tele['think_tokens']} "
-            f"n_gen={tele['n_gen']} wall={gen['wall_s']}s swap={sw}M",
+            f"n_gen={tele['n_gen']} wall={gen['wall_s']}s swap_delta=+{sw_delta}M (used={sw}M)",
             flush=True,
         )
+
+    sw_end, sw_delta_end, _ = _check_swap_abort(
+        c5_mod.read_macos_swap_mb, True, baseline_swap_mib=swap_baseline
+    )
+    if sw_end is not None:
+        swap_peak = max(swap_peak or 0.0, sw_end)
+        swap_delta_peak = max(swap_delta_peak or 0.0, sw_delta_end or 0.0)
 
     wall_s = max(1e-6, time.perf_counter() - t0)
     all_rows = iso_rows + ood_rows
@@ -233,7 +277,10 @@ def run_http_grill(
         "url": url,
         "model_id": model_id,
         "max_tokens": max_tokens,
+        "think_cap": think_cap_ref,
+        "swap_baseline_mib": swap_baseline,
         "swap_peak_mib": swap_peak,
+        "swap_delta_peak_mib": swap_delta_peak,
         "swap_aborted": swap_aborted,
         "n_total": len(all_rows),
         "total_pass": total_pass,
@@ -283,16 +330,25 @@ def evaluate_ladder_stage_http(
     hit_caps = 0
     exec_ok = 0
     total_rollouts = 0
-    swap_peak: Optional[float] = c5_mod.read_macos_swap_mb()
+    swap_baseline: Optional[float] = c5_mod.read_macos_swap_mb()
+    swap_peak: Optional[float] = swap_baseline
+    swap_delta_peak: Optional[float] = 0.0 if swap_baseline is not None else None
     swap_aborted = False
 
     for idx, task in enumerate(tasks, 1):
-        sw, abort = _check_swap_abort(c5_mod.read_macos_swap_mb, ignore_swap_abort)
+        sw, sw_delta, abort = _check_swap_abort(
+            c5_mod.read_macos_swap_mb, ignore_swap_abort, baseline_swap_mib=swap_baseline
+        )
         if sw is not None:
             swap_peak = max(swap_peak or 0.0, sw)
+            swap_delta_peak = max(swap_delta_peak or 0.0, sw_delta or 0.0)
         if abort:
             swap_aborted = True
-            print(f"[M3PRO LADDER {stratum_name} {stage_name}] ABORT at task {idx}: swap={sw} MiB!", flush=True)
+            print(
+                f"[M3PRO LADDER {stratum_name} {stage_name}] ABORT at task {idx}: "
+                f"incremental swap=+{sw_delta} MiB (used={sw}M vs base={swap_baseline}M)!",
+                flush=True,
+            )
             break
 
         prompt = c5_mod.format_lcb_prompt(task)
@@ -305,12 +361,15 @@ def evaluate_ladder_stage_http(
                 model_id,
                 prompt,
                 max_tokens=max_new,
+                think_cap=think_cap_ref,
                 temperature=temp,
                 seed=sd,
             )
             total_gen += int(gen["n_gen"])
             code = c5_mod.extract_py_block(gen["text"])
-            tele = c5_mod.extract_rollout_telemetry(gen, code, think_cap=think_cap_ref, max_new=max_new)
+            tele = c5_mod.compute_rollout_telemetry(
+                gen, gen["text"], code, think_cap=think_cap_ref, max_new=max_new
+            )
             pub_ok, pub_err = c5_mod.eval_lcb_public_only(task, code)
             hid_ok = False
             if pub_ok:
@@ -358,9 +417,16 @@ def evaluate_ladder_stage_http(
             f"[M3PRO {stratum_name}/{stage_name} {idx}/{len(tasks)} {rec['qid']}] "
             f"pub={rec['n_pub_pass']}/{len(cands)} hid={rec['n_hid_pass']}/{len(cands)} "
             f"hit_cap={cands[0]['hit_cap']} exec={cands[0]['executable_complete']} "
-            f"think={cands[0]['think_tokens']} wall={rec['wall_s']}s swap={sw}M",
+            f"think={cands[0]['think_tokens']} wall={rec['wall_s']}s swap_delta=+{sw_delta}M (used={sw}M)",
             flush=True,
         )
+
+    sw_end, sw_delta_end, _ = _check_swap_abort(
+        c5_mod.read_macos_swap_mb, True, baseline_swap_mib=swap_baseline
+    )
+    if sw_end is not None:
+        swap_peak = max(swap_peak or 0.0, sw_end)
+        swap_delta_peak = max(swap_delta_peak or 0.0, sw_delta_end or 0.0)
 
     wall_s = max(1e-6, time.perf_counter() - t0)
     n_done = len(task_records)
@@ -388,7 +454,9 @@ def evaluate_ladder_stage_http(
         "wall_s": round(wall_s, 1),
         "tok_per_s": round(total_gen / wall_s, 2),
         "hidden_solves_per_hr": round(s_cnt * 3600.0 / wall_s, 2),
+        "swap_baseline_mib": swap_baseline,
         "swap_peak_mib": swap_peak,
+        "swap_delta_peak_mib": swap_delta_peak,
         "swap_aborted": swap_aborted,
         "tasks": task_records,
     }
@@ -578,7 +646,7 @@ def run_http_5b(
                 url,
                 model_id,
                 f"Problem:\n{tk.raw['problem_md'][:3500]}\nReturn ONLY a JSON array of 6 tricky small valid stdin strings.",
-                system_prompt=c5_mod.ADV_PROBE_SYSTEM_PROMPT,
+                system_prompt=c5_mod.ADV_SYSTEM_PROMPT,
                 max_tokens=1024,
                 temperature=0.6,
                 seed=7001 + idx,
