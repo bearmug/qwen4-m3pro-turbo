@@ -400,50 +400,153 @@ def _stream_one_chat(
     }
 
 
+def _batch_n_chat(
+    url: str,
+    model_id: str,
+    prompt: str,
+    n: int,
+    max_tokens: int,
+    seed: int,
+    temperature: float = 0.6,
+) -> Dict[str, Any]:
+    """Single OpenAI /v1/chat/completions request with n=B (stream=False) for Metal 4 batched decode."""
+    endpoint = url.rstrip("/") + "/v1/chat/completions"
+    payload = {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": "Return the complete solution in one Python code block."},
+            {"role": "user", "content": prompt},
+        ],
+        "n": int(n),
+        "max_tokens": int(max_tokens),
+        "temperature": float(temperature),
+        "top_p": 0.95,
+        "seed": int(seed),
+        "stream": False,
+    }
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    t0 = time.monotonic()
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    wall_s = max(1e-6, time.monotonic() - t0)
+    usage = data.get("usage") or {}
+    choices = data.get("choices") or []
+    comp_toks = int(usage.get("completion_tokens") or 0)
+    if comp_toks <= 0:
+        comp_toks = sum(
+            max(1, int(round((len((c.get("message") or {}).get("content") or "") +
+                              len((c.get("message") or {}).get("reasoning_content") or "")) / 3.8)))
+            for c in choices
+        )
+    ttft_s = float(usage["ttft_s"]) if usage.get("ttft_s") else None
+    decode_tok_s = float(usage.get("decode_tok_s") or (comp_toks / wall_s))
+    return {
+        "wall_s": round(wall_s, 3),
+        "ttft_s": round(ttft_s, 3) if ttft_s is not None else None,
+        "completion_tokens": comp_toks,
+        "n_choices": len(choices),
+        "batched_n": int(usage.get("batched_n") or n),
+        "server_decode_tok_s": round(decode_tok_s, 2),
+        "server_prefill_tok_s": round(float(usage.get("prefill_tok_s") or 0.0), 2),
+    }
+
+
+def _supports_native_batch_n(url: str, model_id: str) -> bool:
+    """Detect if the OpenAI server supports batched n>1 (e.g., qwen4_engine Metal 4 batching)."""
+    try:
+        r = _batch_n_chat(url, model_id, "Reply with 1.", n=2, max_tokens=8, seed=7, temperature=0.6)
+        return r["n_choices"] == 2
+    except Exception:
+        return False
+
+
 def run_mode_5c(args: argparse.Namespace, out_dir: Path) -> Dict[str, Any]:
-    """Benchmark concurrent sibling batching B=1,2,4,8 with macOS 0-MiB swap gate."""
+    """Benchmark sibling batching B=1,2,4,8 (native n=B or concurrent HTTP) with 0-MiB incremental swap gate."""
     widths = [int(x.strip()) for x in args.batch_widths.split(",") if x.strip()]
     prompt = (
         "Given N (1 <= N <= 200000) intervals [L_i, R_i] with weights W_i, find the maximum weight "
         "subset of pairwise non-overlapping intervals. Also explain the DP recurrence and binary search "
         "complexity clearly, then write a complete Python 3 solution reading stdin."
     )
-    # Warmup single request so prefix/kernels are hot
-    print(f"[5C] Warmup against {args.url} (model={args.model_id})...", flush=True)
-    _ = _stream_one_chat(args.url, args.model_id, prompt, max_tokens=64, seed=1, temperature=0.0)
+    batch_api = getattr(args, "batch_api", "auto") or "auto"
+    if batch_api == "auto":
+        use_native_n = _supports_native_batch_n(args.url, args.model_id)
+    else:
+        use_native_n = batch_api == "n"
 
+    # Warmup single request so prefix/kernels are hot
+    print(
+        f"[5C] Warmup against {args.url} (model={args.model_id}, batch_api={'n' if use_native_n else 'concurrent'})...",
+        flush=True,
+    )
+    if use_native_n:
+        _ = _batch_n_chat(args.url, args.model_id, prompt, n=1, max_tokens=64, seed=1, temperature=0.0)
+    else:
+        _ = _stream_one_chat(args.url, args.model_id, prompt, max_tokens=64, seed=1, temperature=0.0)
+
+    swap_baseline = read_macos_swap_mb()
     results = []
     b1_agg_tps = None
     for b in widths:
         swap_before = read_macos_swap_mb()
         t0 = time.monotonic()
-        with ThreadPoolExecutor(max_workers=b) as ex:
-            futs = [
-                ex.submit(_stream_one_chat, args.url, args.model_id, prompt, args.c5c_max_tokens, 100 + i, 0.6)
-                for i in range(b)
-            ]
-            lane_rows = [f.result() for f in futs]
-        wall_s = time.monotonic() - t0
+        if use_native_n:
+            res_n = _batch_n_chat(args.url, args.model_id, prompt, n=b, max_tokens=args.c5c_max_tokens, seed=100 + b, temperature=0.6)
+            wall_s = res_n["wall_s"]
+            tot_toks = res_n["completion_tokens"]
+            agg_tps = tot_toks / max(wall_s, 1e-6)
+            per_stream_tps = agg_tps / max(1, b)
+            mean_ttft = res_n["ttft_s"]
+            lane_rows = [res_n]
+        else:
+            with ThreadPoolExecutor(max_workers=b) as ex:
+                futs = [
+                    ex.submit(_stream_one_chat, args.url, args.model_id, prompt, args.c5c_max_tokens, 100 + i, 0.6)
+                    for i in range(b)
+                ]
+                lane_rows = [f.result() for f in futs]
+            wall_s = time.monotonic() - t0
+            tot_toks = sum(r["completion_tokens"] for r in lane_rows)
+            agg_tps = tot_toks / max(wall_s, 1e-6)
+            per_stream_tps = statistics.mean(r["tok_per_s"] for r in lane_rows)
+            mean_ttft = statistics.mean(r["ttft_s"] for r in lane_rows)
         swap_after = read_macos_swap_mb()
-        tot_toks = sum(r["completion_tokens"] for r in lane_rows)
-        agg_tps = tot_toks / max(wall_s, 1e-6)
         if b == 1:
             b1_agg_tps = agg_tps
-        per_stream_tps = statistics.mean(r["tok_per_s"] for r in lane_rows)
-        mean_ttft = statistics.mean(r["ttft_s"] for r in lane_rows)
-        swap_delta = (round(swap_after - swap_before, 2) if (swap_before is not None and swap_after is not None) else None)
-        swap_abort = bool(swap_after is not None and swap_after > 0.5)
+        swap_delta = (
+            round(max(0.0, swap_after - swap_before), 2)
+            if (swap_before is not None and swap_after is not None)
+            else None
+        )
+        swap_delta_baseline = (
+            round(max(0.0, swap_after - swap_baseline), 2)
+            if (swap_baseline is not None and swap_after is not None)
+            else None
+        )
+        swap_abort = bool(
+            (swap_delta is not None and swap_delta > 0.0)
+            or (swap_delta_baseline is not None and swap_delta_baseline > 0.0)
+        )
         rec = {
             "B": b,
+            "batch_api": "n" if use_native_n else "concurrent",
             "wall_s": round(wall_s, 3),
             "total_tokens": tot_toks,
             "aggregate_tok_per_s": round(agg_tps, 2),
             "per_stream_tok_per_s": round(per_stream_tps, 2),
             "speedup_vs_b1": round(agg_tps / b1_agg_tps, 3) if b1_agg_tps else 1.0,
-            "mean_warm_ttft_s": round(mean_ttft, 3),
+            "batch_wall_s": round(wall_s, 3),
+            "mean_warm_ttft_s": round(mean_ttft, 3) if mean_ttft is not None else None,
+            "swap_baseline_mib": swap_baseline,
             "swap_before_mib": swap_before,
             "swap_after_mib": swap_after,
             "swap_delta_mib": swap_delta,
+            "swap_delta_from_baseline_mib": swap_delta_baseline,
             "swap_gate_ok": not swap_abort,
             "lanes": lane_rows,
         }
@@ -451,20 +554,26 @@ def run_mode_5c(args: argparse.Namespace, out_dir: Path) -> Dict[str, Any]:
         print(
             f"[5C B={b}] agg={rec['aggregate_tok_per_s']} tok/s ({rec['speedup_vs_b1']}x vs B=1) | "
             f"per_stream={rec['per_stream_tok_per_s']} tok/s | warm_ttft={rec['mean_warm_ttft_s']}s | "
-            f"swap={swap_after} MiB (ok={rec['swap_gate_ok']})",
+            f"swap_delta=+{swap_delta} MiB (used={swap_after} MiB, ok={rec['swap_gate_ok']})",
             flush=True,
         )
         if swap_abort and not args.ignore_swap_abort:
-            print(f"[5C] ABORTING wider B: macOS swap={swap_after} MiB > 0 MiB!", flush=True)
+            print(
+                f"[5C] ABORTING wider B: incremental macOS swap=+{swap_delta} MiB "
+                f"(+{swap_delta_baseline} MiB vs baseline) > 0 MiB!",
+                flush=True,
+            )
             break
 
     summary = {
         "mode": "5c",
+        "batch_api": "n" if use_native_n else "concurrent",
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "platform": platform.platform(),
         "url": args.url,
         "model_id": args.model_id,
         "max_tokens": args.c5c_max_tokens,
+        "swap_baseline_mib": swap_baseline,
         "results": results,
     }
     out_file = out_dir / "c5c_batching_summary.json"
@@ -1382,6 +1491,7 @@ def main() -> int:
     ap.add_argument("--url", default="http://127.0.0.1:8000")
     ap.add_argument("--model-id", default="qwen4-35b-a3b-turbo")
     ap.add_argument("--batch-widths", default="1,2,4,8")
+    ap.add_argument("--batch-api", choices=("auto", "n", "concurrent"), default="auto")
     ap.add_argument("--c5c-max-tokens", type=int, default=512)
     ap.add_argument("--ignore-swap-abort", action="store_true")
     ap.add_argument("--strata", default="medium,hard")
