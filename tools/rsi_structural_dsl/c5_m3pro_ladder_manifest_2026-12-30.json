@@ -1,0 +1,83 @@
+{
+  "schema_version": "c5-m3pro-v1",
+  "created": "2026-12-30",
+  "parent_manifest": "c5_fresh_manifest_2026-12-29.json",
+  "parent_splits_sha256": "f11ca5b1d0641224",
+  "checkpoints": {
+    "stock_oq3e": {
+      "repo": "mlx-community/Qwen4-35B-A3B-oQ3e-mtp",
+      "sha": "1aec04a401ea",
+      "encoding_sha": "65b904c11960",
+      "generation_config_sha": "fd7aeda4b1c5"
+    },
+    "swift_oq3e": {
+      "repo": "mlx-community/Swift-Qwen4-35B-A3B-oQ3e-mtp",
+      "sha": "3d41fae0211b",
+      "encoding_sha": "65b904c11960",
+      "generation_config_sha": "fd7aeda4b1c5"
+    }
+  },
+  "protocol": {
+    "source": "Unified blind peer-review protocol (gpt-6.3-astra + grok-4.7, 2026-12-29)",
+    "decoding": "paired_greedy",
+    "budget_ladder": [
+      {
+        "stage": "baseline_2k",
+        "think_cap": 2048,
+        "max_new": 4096
+      },
+      {
+        "stage": "expansion_4k",
+        "think_cap": 4096,
+        "max_new": 6144
+      },
+      {
+        "stage": "escalation_8k",
+        "think_cap": 8192,
+        "max_new": 10240
+      }
+    ],
+    "advance_to_8k_gate": "net_gain_at_4k >= 1 OR (hit_cap_rate >= 0.75 AND exec_complete_rate >= 0.75)",
+    "stop_after_8k_gate": "Stop if neither arm gains >=1 hidden solve over baseline_2k",
+    "confirm_gate": "Freeze winning budget and run c5_m3pro_confirm_hard_8_sealed ONLY once hit_cap_rate < 0.25 AND hidden_solves >= 1",
+    "swap_gate_mib": 0.0
+  },
+  "splits": {
+    "c5_m3pro_medium_8": [
+      "3764",
+      "3779",
+      "3759",
+      "3760",
+      "3737",
+      "3714",
+      "3751",
+      "3754"
+    ],
+    "c5_m3pro_hard_8": [
+      "arc194_c",
+      "arc192_b",
+      "abc393_d",
+      "arc196_c",
+      "abc396_e",
+      "arc190_a",
+      "abc394_f",
+      "abc389_f"
+    ],
+    "c5_m3pro_confirm_hard_8_sealed": [
+      "arc194_e",
+      "abc392_g",
+      "abc399_e",
+      "arc191_d",
+      "abc392_f",
+      "abc395_f",
+      "arc196_b",
+      "abc398_d"
+    ]
+  },
+  "counts": {
+    "c5_m3pro_medium_8": 8,
+    "c5_m3pro_hard_8": 8,
+    "c5_m3pro_confirm_hard_8_sealed": 8
+  },
+  "splits_sha256": "8d6bb6eaf8cb726c"
+}

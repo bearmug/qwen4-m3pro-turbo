@@ -538,12 +538,22 @@ def format_lcb_prompt(task: Any) -> str:
     )
 
 
-def load_manifest_lcb_tasks(manifest: Dict[str, Any], split_name: str) -> List[Any]:
-    import task_loader as TL
+def load_all_lcb_by_qid() -> Dict[str, Any]:
+    try:
+        import task_loader as TL
+    except ImportError:
+        import lcb_v6_standalone as TL
+    all_lcb = TL.load_lcb_v6_tasks(
+        difficulties=("hard", "medium", "easy"),
+        limit=2000,
+        seed="c5-immutable-2026-12-29",
+    )
+    return {str(t.raw.get("question_id", "")): t for t in all_lcb}
 
+
+def load_manifest_lcb_tasks(manifest: Dict[str, Any], split_name: str) -> List[Any]:
     qids = manifest["splits"][split_name]
-    all_lcb = TL.load_lcb_v6_tasks(difficulties=("hard", "medium", "easy"), limit=2000, seed="c5-immutable-2026-12-29")
-    by_qid = {str(t.raw.get("question_id", "")): t for t in all_lcb}
+    by_qid = load_all_lcb_by_qid()
     tasks = [by_qid[q] for q in qids if q in by_qid]
     if len(tasks) != len(qids):
         missing = [q for q in qids if q not in by_qid]
@@ -1134,7 +1144,17 @@ def run_mode_5b(args: argparse.Namespace, manifest: Dict[str, Any], out_dir: Pat
         )
         base_wall = time.monotonic() - t0
         bf_codes_base = [extract_py_block(fast_tok._enc.decode(base_gens[i]["gen_ids"])) for i in (0, 1)]
-        adv_probes = _parse_json_probes_any(fast_tok._enc.decode(base_gens[2]["gen_ids"]), mode)
+        llm_probes = _parse_json_probes_any(fast_tok._enc.decode(base_gens[2]["gen_ids"]), mode)
+        if mode == "functional":
+            import functional_fuzzer as FF
+            adv_probes = FF.filter_and_merge_functional_probes(
+                tk.raw.get("starter_file", ""),
+                tk.raw.get("public_cases", []),
+                llm_probes=llm_probes,
+                max_probes=16,
+            )
+        else:
+            adv_probes = llm_probes
         valid_base = [c for c in bf_codes_base if _validate_bf_on_public(tk, c)]
 
         repl_wall = 0.0
@@ -1320,11 +1340,23 @@ def run_self_test() -> int:
     return 0
 
 
+def task_io_mode(task: Any) -> str:
+    return _detect_lcb_mode(task)[0]
+
+
+LADDER_MANIFEST_DEFAULT = REPO / "tools" / "rsi_structural_dsl" / "c5_m3pro_ladder_manifest_2026-12-30.json"
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Campaign #5 Turnkey Harness (5A/5B/5C/5D)")
+    ap = argparse.ArgumentParser(description="Campaign #5 Turnkey Harness (5A/5B/5C/5D + Native M3 Pro HTTP modes)")
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--mode", choices=("5a", "5b", "5c", "5d"), default="5d")
+    ap.add_argument(
+        "--mode",
+        choices=("5a", "5b", "5c", "5d", "m3pro-grill", "m3pro-ladder", "m3pro-5b"),
+        default="5d",
+    )
     ap.add_argument("--manifest", default=str(MANIFEST_DEFAULT))
+    ap.add_argument("--ladder-manifest", default=str(LADDER_MANIFEST_DEFAULT))
     ap.add_argument("--out-dir", default="/content/c5_out")
     # Model dirs (CUDA oQ3e)
     ap.add_argument("--stock-dir", default="/content/hf_models/qwen4_oq3e")
@@ -1346,12 +1378,17 @@ def main() -> int:
     ap.add_argument("--tag", default="")
     # 5B
     ap.add_argument("--pool-files", default="")
-    # 5C (HTTP M3 Pro)
+    # 5C & Native M3 Pro HTTP modes
     ap.add_argument("--url", default="http://127.0.0.1:8000")
     ap.add_argument("--model-id", default="qwen4-35b-a3b-turbo")
     ap.add_argument("--batch-widths", default="1,2,4,8")
     ap.add_argument("--c5c-max-tokens", type=int, default=512)
     ap.add_argument("--ignore-swap-abort", action="store_true")
+    ap.add_argument("--strata", default="medium,hard")
+    ap.add_argument("--n-per-stratum", type=int, default=8)
+    ap.add_argument("--k-ladder", type=int, default=1)
+    ap.add_argument("--confirm-sealed", action="store_true")
+    ap.add_argument("--max-probes", type=int, default=16)
     args = ap.parse_args()
 
     if args.self_test:
@@ -1369,6 +1406,45 @@ def main() -> int:
         run_mode_5d(args, manifest, out_dir)
     elif args.mode == "5b":
         run_mode_5b(args, manifest, out_dir)
+    elif args.mode == "m3pro-grill":
+        import m3pro_http_runner as M3
+        M3.run_http_grill(
+            c5_mod=sys.modules[__name__],
+            url=args.url,
+            model_id=args.model_id,
+            out_dir=out_dir,
+            max_tokens=args.max_new,
+            think_cap_ref=args.think_cap,
+            ignore_swap_abort=args.ignore_swap_abort,
+        )
+    elif args.mode == "m3pro-ladder":
+        import m3pro_http_runner as M3
+        l_manifest = json.loads(Path(args.ladder_manifest).read_text(encoding="utf-8"))
+        M3.run_http_ladder(
+            c5_mod=sys.modules[__name__],
+            ladder_manifest=l_manifest,
+            url=args.url,
+            model_id=args.model_id,
+            out_dir=out_dir,
+            k_samples=args.k_ladder,
+            n_per_stratum=args.n_per_stratum,
+            strata=[s.strip() for s in args.strata.split(",") if s.strip()],
+            confirm_sealed=args.confirm_sealed,
+            ignore_swap_abort=args.ignore_swap_abort,
+        )
+    elif args.mode == "m3pro-5b":
+        import m3pro_http_runner as M3
+        pfs = [Path(x.strip()) for x in args.pool_files.split(",") if x.strip()]
+        if not pfs:
+            raise SystemExit("--pool-files is required for --mode m3pro-5b")
+        M3.run_http_5b(
+            c5_mod=sys.modules[__name__],
+            pool_files=pfs,
+            url=args.url,
+            model_id=args.model_id,
+            out_dir=out_dir,
+            max_probes=args.max_probes,
+        )
     return 0
 
 
